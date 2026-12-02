@@ -746,8 +746,6 @@ jobs:
 
       - name: Setup Alire
         uses: alire-project/setup-alire@v6
-        with:
-          version: 'latest'
 
       - name: Build SPARK kernel
         run: alr -n build
