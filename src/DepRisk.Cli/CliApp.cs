@@ -127,6 +127,9 @@ internal static class CliApp
             case "audit":
                 return AuditCommand.Run(args[1..], output, error, context);
 
+            case "bundle":
+                return BundleCommand.Run(args[1..], output, context);
+
             default:
                 error.WriteLine($"{ProductInfo.CommandName}: unknown command '{command}'. Run '{ProductInfo.CommandName} --help'.");
                 return ExitCode.InvalidInput;
@@ -187,12 +190,14 @@ internal static class CliApp
         output.WriteLine("                  --timeout <seconds>  --strict  --format table|json  --out <file>");
         output.WriteLine("  bench calibrate --cases <manifest.json> --out <risk-params.json>  Fit the Reach factor on the dev split (--prior uniform|current, --min-count <n>, --risk-params <file>)");
         output.WriteLine("  audit verify  Verify the audit log (--pubkey <file>, --head <hash>)");
+        output.WriteLine("  bundle create|verify|import  Package, DSSE-sign, verify, and unpack offline data bundles (advisories, epss, kev, symbols, catalog, risk-params)");
+        output.WriteLine("                  create --key <pem> --out <bundle.zip> [--advisories ...] [--epss ...] [--kev ...] [--symbols ...] [--catalog ...] [--risk-params ...]");
+        output.WriteLine("                  verify <bundle.zip> --pubkey <pem> [--format table|json]  |  import <bundle.zip> --pubkey <pem> --dest <dir> [--force]");
         output.WriteLine("  doctor        Check that this installation is healthy (--format table|json)");
         output.WriteLine("  version       Print the version");
         output.WriteLine("  help          Show this help");
         output.WriteLine();
         output.WriteLine("Configuration: analysis commands read ./deprisk.toml when present (--config <file> or --no-config; CLI options override).");
-        output.WriteLine("Planned commands (see the roadmap): bundle");
         output.WriteLine($"Documentation: {ProductInfo.RepositoryUrl}");
     }
 }

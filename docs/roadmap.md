@@ -83,9 +83,16 @@ Items that wait for real data and are not scheduled until it exists: the micro-a
 2. **S40 (DONE, ADR 0045): the Ada/SPARK verification kernel** (`kernel/spark/`, P1–P6 formal contracts, GNATprove CI proof gate).
 3. **S41 (DONE, ADR 0046): `deprisk verify <plan>`** (`KernelProcess` runner, `--kernel <exe>`, `VerifyPlanService`, `KernelVerdictJson`, audit log integration).
 
-## v0.5 to v1.0
+## v0.5: signed offline bundles and GitHub Action
 
-As in the README: signed offline bundles and the GitHub Action (v0.5), stable formats and the preprint (v1.0). Not started.
+Started (after `0.4.0-alpha.1` shipped v0.4 code-complete). Order, each step behind an ADR:
+
+1. **S42 (DONE, ADR 0047): signed offline data bundles** (`bundle.v1`, `schemas/bundle-manifest.v1.schema.json`, `OfflineBundle`, `deprisk bundle create|verify|import`).
+2. **S43: official GitHub Action wrapper** (`action.yml` + CI self-test).
+
+## v1.0
+
+Stable formats and the preprint. Not started.
 
 ## Rules that stay true in every phase
 
