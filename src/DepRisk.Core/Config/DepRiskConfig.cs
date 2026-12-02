@@ -1,3 +1,4 @@
+using DepRisk.Core.Planning;
 using DepRisk.Core.Policy;
 using DepRisk.Core.Reach;
 using DepRisk.Core.Risk;
@@ -14,17 +15,20 @@ public sealed record DepRiskConfig(
     ReachConfig Reach,
     RiskConfig Risk,
     PolicyConfig Policy,
-    VexConfig Vex)
+    VexConfig Vex,
+    PlanConfig Plan)
 {
     public static DepRiskConfig Empty { get; } = new(
         new ProjectConfig(null, false, null),
         new DataConfig(null, null, null, null),
         new ReachConfig(null, null, null, null),
         new RiskConfig(null, null, null, null, null),
-        new PolicyConfig(null, null, null, null),
-        new VexConfig(null, null, null));
+        new PolicyConfig(null, null, null, null, null),
+        new VexConfig(null, null, null),
+        new PlanConfig(null, null, null, null, null));
 
     private static readonly string[] EntrypointModes = ["auto", "public-api", "none"];
+    private static readonly string[] PlanSolvers = ["greedy", "highs", "cbc"];
 
     public static DepRiskConfig Parse(string text, string sourceName = "deprisk.toml")
     {
@@ -41,6 +45,7 @@ public sealed record DepRiskConfig(
         RiskConfig risk = Empty.Risk;
         PolicyConfig policy = Empty.Policy;
         VexConfig vex = Empty.Vex;
+        PlanConfig plan = Empty.Plan;
 
         foreach (TomlTable table in doc.Tables.Values)
         {
@@ -69,12 +74,15 @@ public sealed record DepRiskConfig(
                 case "vex":
                     vex = ParseVex(table, sourceName);
                     break;
+                case "plan":
+                    plan = ParsePlan(table, sourceName);
+                    break;
                 default:
                     throw Error(sourceName, table.LineNumber, $"unknown section '[{SafeText.Clean(table.Name, 40)}]'.");
             }
         }
 
-        return new DepRiskConfig(project, data, reach, risk, policy, vex);
+        return new DepRiskConfig(project, data, reach, risk, policy, vex, plan);
     }
 
     private static ProjectConfig ParseProject(TomlTable table, string sourceName)
@@ -298,6 +306,7 @@ public sealed record DepRiskConfig(
         string? symbolsFailOn = null;
         int? dataFreshnessDays = null;
         bool? onlyNew = null;
+        IReadOnlyList<string>? licenseAllow = null;
 
         foreach (TomlEntry entry in table.Entries.Values)
         {
@@ -350,12 +359,92 @@ public sealed record DepRiskConfig(
                     onlyNew = RequireBool(entry, sourceName);
                     break;
 
+                case "license_allow":
+                    licenseAllow = RequireStringList(entry, sourceName, "policy.license_allow");
+                    break;
+
                 default:
                     throw UnknownKey(sourceName, table.Name, entry);
             }
         }
 
-        return new PolicyConfig(failOn, symbolsFailOn, dataFreshnessDays, onlyNew);
+        return new PolicyConfig(failOn, symbolsFailOn, dataFreshnessDays, onlyNew, licenseAllow);
+    }
+
+    private static PlanConfig ParsePlan(TomlTable table, string sourceName)
+    {
+        int? budgetMinutes = null;
+        string? solver = null;
+        IReadOnlyList<string>? pin = null;
+        IReadOnlyList<string>? noMajor = null;
+        string? catalog = null;
+
+        foreach (TomlEntry entry in table.Entries.Values)
+        {
+            switch (entry.Key)
+            {
+                case "budget":
+                {
+                    string val = RequireNonEmptyString(entry, sourceName);
+
+                    if (!EffortBudget.TryParse(val, out int minutes))
+                    {
+                        throw Error(sourceName, entry.LineNumber, $"plan.budget '{SafeText.Clean(val, 40)}' is invalid (examples: \"6h\", \"90m\", \"2h30m\").");
+                    }
+
+                    budgetMinutes = minutes;
+                    break;
+                }
+
+                case "solver":
+                {
+                    string val = RequireNonEmptyString(entry, sourceName);
+
+                    if (!PlanSolvers.Contains(val, StringComparer.Ordinal))
+                    {
+                        throw Error(sourceName, entry.LineNumber, $"plan.solver must be one of: {string.Join(", ", PlanSolvers)}.");
+                    }
+
+                    solver = val;
+                    break;
+                }
+
+                case "pin":
+                    pin = RequireStringList(entry, sourceName, "plan.pin");
+                    break;
+
+                case "no_major":
+                    noMajor = RequireStringList(entry, sourceName, "plan.no_major");
+                    break;
+
+                case "catalog":
+                    catalog = RequireNonEmptyString(entry, sourceName);
+                    break;
+
+                default:
+                    throw UnknownKey(sourceName, table.Name, entry);
+            }
+        }
+
+        return new PlanConfig(budgetMinutes, solver, pin, noMajor, catalog);
+    }
+
+    private static List<string> RequireStringList(TomlEntry entry, string sourceName, string label)
+    {
+        TomlArray arr = RequireArray(entry, sourceName);
+        List<string> list = new(arr.Items.Count);
+
+        foreach (TomlValue item in arr.Items)
+        {
+            if (item is not TomlString s || string.IsNullOrWhiteSpace(s.Value))
+            {
+                throw Error(sourceName, item.LineNumber, $"{label} must contain non-empty strings.");
+            }
+
+            list.Add(s.Value);
+        }
+
+        return list;
     }
 
     private static VexConfig ParseVex(TomlTable table, string sourceName)
@@ -436,6 +525,8 @@ public sealed record ReachConfig(string? Source, string? EntrypointsMode, IReadO
 
 public sealed record RiskConfig(string? Model, int? Samples, ulong? Seed, string? RankBy, string? Params);
 
-public sealed record PolicyConfig(string? FailOn, string? SymbolsFailOn, int? DataFreshnessDays, bool? OnlyNew);
+public sealed record PolicyConfig(string? FailOn, string? SymbolsFailOn, int? DataFreshnessDays, bool? OnlyNew, IReadOnlyList<string>? LicenseAllow);
 
 public sealed record VexConfig(string? Product, string? Author, string? Role);
+
+public sealed record PlanConfig(int? BudgetMinutes, string? Solver, IReadOnlyList<string>? Pin, IReadOnlyList<string>? NoMajor, string? Catalog);

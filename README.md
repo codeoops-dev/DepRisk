@@ -694,6 +694,7 @@ Legend: ✅ implemented (built, tested, behaves as documented) · 🧪 experimen
 | Risk | Uncertainty model: `rank --model risk` gives each finding a risk distribution (seeded Monte Carlo over Reach x Exploit x Impact; mean, p50, p90, p95, cvar95) next to its baseline rank. The parameters are **uncalibrated placeholders** (shown in every result) until fitted on real labeled cases | 🧪 |
 | Eval | `deprisk bench` and `bench calibrate`: labeled-case benchmark harness with baselines B1/B2/B3, a held-out split, a temporal leakage guard, reachability against ground truth, calibration measures and a fit of the Reach factor (ADR 0017, ADR 0018). Only a synthetic smoke dataset exists; **no benchmark result has been produced yet** | ✅ |
 | Plan | Offline candidate version catalog (`catalog.v1`, `deprisk catalog build\|check`, deterministic candidate pruning, ADR 0039) | ✅ |
+| Plan | Effort cost model (integer minutes, uncalibrated defaults), `plan.v1` schema, and `[plan]` policy config in `deprisk.toml` (ADR 0040) | ✅ |
 | Plan | MILP optimizer with CVaR | 🗺️ |
 | Verify | SPARK kernel (P1–P6) | 🗺️ |
 | Config | `deprisk.toml` (strict TOML subset parsed by DepRisk itself; `[project]`, `[data]`, `[reach]`, `[risk]`, `[policy]`, `[vex]`; CLI overrides; validated by `doctor`, ADR 0035) | ✅ |

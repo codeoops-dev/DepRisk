@@ -1,0 +1,97 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://deprisk.codeoops.com/schemas/plan.v1.schema.json",
+  "title": "DepRisk remediation plan (v1)",
+  "description": "A deterministic remediation plan produced by an untrusted optimizer and verified by DepRisk (ADR 0040, docs/method.md section 7).",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schemaVersion",
+    "tool",
+    "ecosystem",
+    "solver",
+    "effortCalibration",
+    "inputs",
+    "parameters",
+    "changes",
+    "claimedFixed",
+    "summary"
+  ],
+  "properties": {
+    "schemaVersion": { "const": 1 },
+    "tool": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["name", "version"],
+      "properties": {
+        "name": { "type": "string", "minLength": 1 },
+        "version": { "type": "string", "minLength": 1 }
+      }
+    },
+    "ecosystem": { "type": "string", "enum": ["nuget", "npm"] },
+    "solver": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["name", "version"],
+      "properties": {
+        "name": { "type": "string", "minLength": 1 },
+        "version": { "type": "string", "minLength": 1 }
+      }
+    },
+    "effortCalibration": { "type": "string", "minLength": 1 },
+    "inputs": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["scanDigest", "advisoriesDigest", "catalogDigest", "policyDigest"],
+      "properties": {
+        "scanDigest": { "type": "string", "pattern": "^[0-9a-f]{64}$" },
+        "advisoriesDigest": { "type": "string", "pattern": "^[0-9a-f]{64}$" },
+        "catalogDigest": { "type": "string", "pattern": "^[0-9a-f]{64}$" },
+        "policyDigest": { "type": "string", "pattern": "^[0-9a-f]{64}$" }
+      }
+    },
+    "parameters": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["budgetMinutes", "samples", "seed", "riskAversion", "cvarAlpha"],
+      "properties": {
+        "budgetMinutes": { "type": "integer", "minimum": 1 },
+        "samples": { "type": "integer", "minimum": 0 },
+        "seed": { "type": "string", "pattern": "^[0-9]+$" },
+        "riskAversion": { "type": "number", "minimum": 0, "maximum": 1 },
+        "cvarAlpha": { "type": "number", "exclusiveMinimum": 0, "exclusiveMaximum": 1 }
+      }
+    },
+    "changes": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["package", "from", "to", "changeClass", "costMinutes"],
+        "properties": {
+          "package": { "type": "string", "minLength": 1 },
+          "from": { "type": "string", "minLength": 1 },
+          "to": { "type": "string", "minLength": 1 },
+          "changeClass": { "type": "string", "enum": ["patch", "minor", "major", "prerelease", "downgrade"] },
+          "costMinutes": { "type": "integer", "minimum": 0 }
+        }
+      }
+    },
+    "claimedFixed": {
+      "type": "array",
+      "items": { "type": "string", "minLength": 1 }
+    },
+    "summary": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["packagesChanged", "totalCostMinutes", "budgetMinutes", "advisoriesBefore", "advisoriesFixed"],
+      "properties": {
+        "packagesChanged": { "type": "integer", "minimum": 0 },
+        "totalCostMinutes": { "type": "integer", "minimum": 0 },
+        "budgetMinutes": { "type": "integer", "minimum": 1 },
+        "advisoriesBefore": { "type": "integer", "minimum": 0 },
+        "advisoriesFixed": { "type": "integer", "minimum": 0 }
+      }
+    }
+  }
+}
