@@ -1,0 +1,56 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://deprisk.codeoops.com/schemas/optimize-request.v1.schema.json",
+  "title": "DepRisk optimizer request (v1)",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schemaVersion", "ecosystem", "budgetMinutes", "riskAversion", "cvarAlpha", "packages", "advisories"],
+  "properties": {
+    "schemaVersion": { "const": 1 },
+    "ecosystem": { "type": "string", "enum": ["nuget", "npm"] },
+    "budgetMinutes": { "type": "integer", "minimum": 1 },
+    "riskAversion": { "type": "number", "minimum": 0, "maximum": 1 },
+    "cvarAlpha": { "type": "number", "exclusiveMinimum": 0, "exclusiveMaximum": 1 },
+    "packages": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["id", "currentVersion", "candidates"],
+        "properties": {
+          "id": { "type": "string", "minLength": 1 },
+          "currentVersion": { "type": "string", "minLength": 1 },
+          "candidates": {
+            "type": "array",
+            "minItems": 1,
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": ["version", "costMinutes", "fixedAdvisories", "dependencies"],
+              "properties": {
+                "version": { "type": "string", "minLength": 1 },
+                "costMinutes": { "type": "integer", "minimum": 0 },
+                "license": { "type": ["string", "null"] },
+                "fixedAdvisories": { "type": "array", "items": { "type": "string", "minLength": 1 } },
+                "dependencies": { "type": "object", "additionalProperties": { "type": "string" } }
+              }
+            }
+          }
+        }
+      }
+    },
+    "advisories": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["id", "package", "weight"],
+        "properties": {
+          "id": { "type": "string", "minLength": 1 },
+          "package": { "type": "string", "minLength": 1 },
+          "weight": { "type": "number", "minimum": 0 }
+        }
+      }
+    }
+  }
+}

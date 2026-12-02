@@ -1,0 +1,27 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://deprisk.codeoops.com/schemas/optimize-result.v1.schema.json",
+  "title": "DepRisk optimizer result (v1)",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schemaVersion", "solver", "status", "selected", "claimedFixed", "totalCostMinutes"],
+  "properties": {
+    "schemaVersion": { "const": 1 },
+    "solver": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["name", "version"],
+      "properties": {
+        "name": { "type": "string", "minLength": 1 },
+        "version": { "type": "string", "minLength": 1 }
+      }
+    },
+    "status": { "type": "string", "enum": ["optimal", "feasible", "infeasible"] },
+    "selected": {
+      "type": "object",
+      "additionalProperties": { "type": "string", "minLength": 1 }
+    },
+    "claimedFixed": { "type": "array", "items": { "type": "string", "minLength": 1 } },
+    "totalCostMinutes": { "type": "integer", "minimum": 0 }
+  }
+}

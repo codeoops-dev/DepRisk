@@ -71,7 +71,7 @@ Started (after `0.2.0-alpha.2` shipped v0.2 code-complete). The design is in [`d
 
 1. **S34 (DONE, ADR 0039): the catalog of candidate versions** (`catalog.v1`, `deprisk catalog build|check`, deterministic candidate pruning).
 2. **S35 (DONE, ADR 0040): the effort model** (`base(change class)` table and `use` default, integer scaled costs, uncalibrated) + **`plan.v1` and the `[plan]` policy config**.
-3. **S36: the optimizer process and its JSON protocol**, plus the solver-free greedy baseline so the verifier and benchmark have a baseline to compare against.
+3. **S36 (DONE, ADR 0041): the optimizer process and its JSON protocol**, plus the solver-free greedy baseline and independent P1–P5 plan verifier.
 4. **S37: `deprisk plan` and `deprisk apply --dry-run`** with audit entries.
 5. **S38: the MILP and CVaR objective** behind the same protocol.
 

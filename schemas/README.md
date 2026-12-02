@@ -14,6 +14,8 @@ Every file DepRisk writes for other tools or for later runs is described here wi
 | [`store-baseline.v1.schema.json`](store-baseline.v1.schema.json) | local store baseline snapshot (`.deprisk/store/baseline.json`, ADR 0036) | implemented |
 | [`catalog.v1.schema.json`](catalog.v1.schema.json) | offline candidate version catalog (`deprisk catalog build\|check`, input for v0.3 planning, ADR 0039) | implemented |
 | [`plan.v1.schema.json`](plan.v1.schema.json) | remediation plan output (`plan.v1`, integer effort costs, ADR 0040) | implemented |
+| [`optimize-request.v1.schema.json`](optimize-request.v1.schema.json) | untrusted optimizer process request (ADR 0041) | implemented |
+| [`optimize-result.v1.schema.json`](optimize-result.v1.schema.json) | untrusted optimizer process result (ADR 0041) | implemented |
 | [`audit-entry.v1.schema.json`](audit-entry.v1.schema.json) | audit log (`.deprisk/audit.log`, one JSON object per line; format in [`docs/audit-log.md`](../docs/audit-log.md)) | implemented |
 
 Planned: `plan`, `reach-request` / `reach-response` (analyzer protocol), `bundle-manifest`.

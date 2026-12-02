@@ -695,6 +695,7 @@ Legend: ✅ implemented (built, tested, behaves as documented) · 🧪 experimen
 | Eval | `deprisk bench` and `bench calibrate`: labeled-case benchmark harness with baselines B1/B2/B3, a held-out split, a temporal leakage guard, reachability against ground truth, calibration measures and a fit of the Reach factor (ADR 0017, ADR 0018). Only a synthetic smoke dataset exists; **no benchmark result has been produced yet** | ✅ |
 | Plan | Offline candidate version catalog (`catalog.v1`, `deprisk catalog build\|check`, deterministic candidate pruning, ADR 0039) | ✅ |
 | Plan | Effort cost model (integer minutes, uncalibrated defaults), `plan.v1` schema, and `[plan]` policy config in `deprisk.toml` (ADR 0040) | ✅ |
+| Plan | Optimizer protocol (`optimize-request.v1` / `optimize-result.v1`), solver-free greedy baseline, and independent P1–P5 plan verifier (ADR 0041) | ✅ |
 | Plan | MILP optimizer with CVaR | 🗺️ |
 | Verify | SPARK kernel (P1–P6) | 🗺️ |
 | Config | `deprisk.toml` (strict TOML subset parsed by DepRisk itself; `[project]`, `[data]`, `[reach]`, `[risk]`, `[policy]`, `[vex]`; CLI overrides; validated by `doctor`, ADR 0035) | ✅ |
