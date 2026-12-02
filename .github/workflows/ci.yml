@@ -895,9 +895,13 @@ jobs:
           #!/usr/bin/env bash
           set -euo pipefail
           cat > "$WORK/opt-req.json"
-          cat > "$WORK/opt-res.json" <<'RES'
-          {"schemaVersion":1,"solver":{"name":"ci-ext","version":"1.0"},"status":"optimal","selected":{"Newtonsoft.Json":"13.0.1"},"claimedFixed":["DEPRISK-EXAMPLE-0001"],"totalCostMinutes":480}
-          RES
+          python3 - "$WORK/opt-req.json" "$WORK/opt-res.json" <<'PY'
+          import json, sys
+          req = json.load(open(sys.argv[1], encoding="utf-8"))
+          sel = {p["id"]: ("13.0.1" if p["id"] == "Newtonsoft.Json" else p["currentVersion"]) for p in req["packages"]}
+          res = {"schemaVersion": 1, "solver": {"name": "ci-ext", "version": "1.0"}, "status": "optimal", "selected": sel, "claimedFixed": ["DEPRISK-EXAMPLE-0001"], "totalCostMinutes": 480}
+          json.dump(res, open(sys.argv[2], "w", encoding="utf-8"))
+          PY
           cat "$WORK/opt-res.json"
           EOF
           chmod +x "$WORK/ext-opt.sh"
