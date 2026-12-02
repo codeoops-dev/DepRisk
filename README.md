@@ -78,7 +78,7 @@ This is the design. What is built today is in [Feature status](#feature-status);
 
 ## Quick start
 
-What works today (`0.2.0-alpha.1`, everything offline):
+What works today (`0.2.0-alpha.2`, everything offline):
 
 ```bash
 # 1. Install the .NET tool (pre-release)
@@ -506,7 +506,7 @@ jobs:
         with:
           dotnet-version: 10.0.x
       - run: dotnet restore    # deprisk reads obj/project.assets.json
-      - run: dotnet tool install -g DepRisk.Cli --version 0.2.0-alpha.1   # pin the version
+      - run: dotnet tool install -g DepRisk.Cli --version 0.2.0-alpha.2   # pin the version
       - name: Fetch advisory data (check the URLs; see docs/adr/0006 and 0007)
         run: |
           curl -fsSL -o NuGet.zip https://osv-vulnerabilities.storage.googleapis.com/NuGet/all.zip
@@ -712,12 +712,12 @@ Legend: ✅ implemented (built, tested, behaves as documented) · 🧪 experimen
 | Distribution | Run-time SHA-256 checksum of the bundled analyzer embedded in `deprisk.dll` at pack time and checked before every run (exit code 3 on mismatch; `--analyzer` exempt, ADR 0034) | ✅ |
 | CLI | `doctor --format json`, a different key location for `init` (`--key-file`, `DEPRISK_KEY_FILE`) | ✅ |
 
-*(Update this table as features land; it is the source of truth for what works today. ✅ means the feature does what its documentation says; it does not mean the numbers it produces have been validated. Where they have not been, the row is 🧪, and no accuracy figure appears anywhere in this README until a benchmark on real data has produced one. Shipped in `0.1.0-alpha.1`: the rows that were ✅ then; `0.2.0-alpha.1` adds the reachability, uncertainty, `explain`, `vex`, `symbols` and `bench` rows.)*
+*(Update this table as features land; it is the source of truth for what works today. ✅ means the feature does what its documentation says; it does not mean the numbers it produces have been validated. Where they have not been, the row is 🧪, and no accuracy figure appears anywhere in this README until a benchmark on real data has produced one. Shipped in `0.1.0-alpha.1`: the rows that were ✅ then; `0.2.0-alpha.1` added reachability, uncertainty, `explain`, `vex`, `symbols` and `bench`; `0.2.0-alpha.2` completes the v0.2 code-complete milestone with lockfiles/SBOMs, CVSS v4.0, encrypted audit keys, 7 bundled platforms with run-time SHA-256 verification, `deprisk.toml`, local store + `--only-new` + `--max-data-age`, path consistency, and `symbols mine`.)*
 
 ## Roadmap
 
 - **v0.1** CLI skeleton, NuGet + npm ingest, hypergraph, advisory matching, risk ranking (CVSS+EPSS+KEV baseline), audit log, `ci` policy gate, SARIF. First pre-release: `0.1.0-alpha.1`.
-- **v0.2** Reachability (C#, JS/TS), uncertainty model, `explain`, OpenVEX export (signed as a DSSE attestation, ADR 0021), the benchmark harness (`deprisk bench`, ADR 0017), and the analyzer bundled with the NuGet package for seven platforms (ADR 0022, ADR 0033). First pre-release: `0.2.0-alpha.1`. Still to do: real symbol data for real advisories, a real labeled benchmark dataset, calibration of the placeholder parameters, and the engineering items listed in [docs/roadmap.md](docs/roadmap.md).
+- **v0.2** *(code-complete in `0.2.0-alpha.2`)* Reachability (C#, JS/TS), uncertainty model, `explain`, signed OpenVEX (DSSE, ADR 0021), `bench`, `symbols template|check|mine`, CVSS v4.0, CycloneDX/SPDX SBOMs, `deprisk.toml`, local store + `--only-new` + freshness gate, encrypted audit key, and the analyzer bundled for seven platforms with run-time SHA-256 verification (ADR 0022, ADR 0033, ADR 0034). Still to do for the research milestone (published with v0.4): real symbol data for real advisories, a real labeled benchmark dataset, and calibration of the placeholder parameters ([docs/roadmap.md](docs/roadmap.md)).
 - **v0.3** Optimizer (MILP + CVaR), plan format, `plan`/`apply --dry-run`. Not started; the proposed order is in [docs/roadmap.md](docs/roadmap.md).
 - **v0.4** SPARK kernel and proofs, `verify`, first published benchmark results (the harness itself is already in the repository, see v0.2).
 - **v0.5** Signed offline bundles, GitHub Action (the `ci` command and SARIF output already ship with v0.1).
