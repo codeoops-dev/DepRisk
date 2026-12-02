@@ -96,7 +96,7 @@ In progress (after `0.5.0-alpha.1` shipped v0.5 code-complete):
 
 1. **S44 (DONE, ADR 0049):** calibrated risk-quantile policy gate terms (`risk-mean>=`, `risk-p95>=`, `risk-cvar95>=`) and verified `deprisk apply --write` with atomic rollback.
 2. **S45 (DONE):** lock all 21 JSON schema contracts in CI (`check-jsonschema`) + real E2E `deprisk plan` -> Ada/SPARK `deprisk-kernel` verify & `apply --write` CI gate.
-3. **S46:** hardening & stress test suite (MILP+CVaR brute-force oracle, P1–P5 encoder/verifier parity, bundle zip-slip/tamper matrix).
+3. **S46 (DONE):** hardening & stress test suite (MILP+CVaR brute-force oracle across 25 random instances, P0–P5 encoder/verifier parity, bundle zip-slip/DSSE replay/tamper matrix).
 4. **S47:** real-world validation kit (starter curated real-world symbol maps + `docs/real-world-validation.md` + reproducible validation script).
 5. **S48:** v1.0 stability contract (`docs/stability.md`, `schemas/README.md`) and `1.0.0` release.
 
