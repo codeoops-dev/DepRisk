@@ -698,7 +698,7 @@ Legend: ✅ implemented (built, tested, behaves as documented) · 🧪 experimen
 | Plan | Optimizer protocol (`optimize-request.v1` / `optimize-result.v1`), solver-free greedy baseline, and independent P1–P5 plan verifier (ADR 0041) | ✅ |
 | Plan | `deprisk plan` (with P1–P5 verification, exit 2 on failure) and `deprisk apply --dry-run` (read-only manifest preview, ADR 0042) | ✅ |
 | Plan | Exact MILP + CVaR remediation objective (`--solver milp`, CPLEX LP writer for HiGHS/CBC, and untrusted `--solver external --optimizer <exe>` process runner with mandatory P1–P5 verification, ADR 0043) | ✅ |
-| Verify | SPARK kernel (P1–P6) | 🗺️ |
+| Verify | Formally verified Ada/SPARK plan verification kernel (`kernel/spark/`, P1–P6 proven by GNATprove in CI, ADR 0044, ADR 0045) | ✅ |
 | Config | `deprisk.toml` (strict TOML subset parsed by DepRisk itself; `[project]`, `[data]`, `[reach]`, `[risk]`, `[policy]`, `[vex]`; CLI overrides; validated by `doctor`, ADR 0035) | ✅ |
 | Store | Local store under `.deprisk/store/` (`ILocalStore` / `FileLocalStore`), gate on new findings only (`ci --save-baseline`, `--only-new`), and data freshness policy (`--max-data-age`, `[policy] data_freshness_days`, ADR 0036) | ✅ |
 | Audit | Hash-chained signed log, `init`, `audit verify` (head pinning included) | ✅ |

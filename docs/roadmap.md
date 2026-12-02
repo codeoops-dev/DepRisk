@@ -80,7 +80,7 @@ Items that wait for real data and are not scheduled until it exists: the micro-a
 Started (after `0.3.0-alpha.1` shipped v0.3 code-complete). Order, each step behind an ADR:
 
 1. **S39 (DONE, ADR 0044): minimal integer-only kernel interchange format** (`kernel-input.v1`, `schemas/kernel-verdict.v1.schema.json`, `KernelInputEncoder`, `KernelOutputParser`).
-2. **S40: the Ada/SPARK verification kernel** (`kernel/spark/`, P1–P6 formal contracts, GNATprove CI proof gate).
+2. **S40 (DONE, ADR 0045): the Ada/SPARK verification kernel** (`kernel/spark/`, P1–P6 formal contracts, GNATprove CI proof gate).
 3. **S41: `deprisk verify <plan>`** (`KernelProcess` runner, `--kernel <exe>`, audit log integration, and `apply` verification gate).
 
 ## v0.5 to v1.0

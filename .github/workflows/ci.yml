@@ -732,3 +732,104 @@ jobs:
   package:
     needs: analyzers
     uses: ./.github/workflows/package.yml
+
+  # Formally verified Ada/SPARK remediation plan verification kernel (P1-P6, ADR 0003, ADR 0045).
+  # The build fails if any verification condition is unproven.
+  spark-kernel:
+    name: Ada/SPARK kernel (build, GNATprove P1-P6, smoke)
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: kernel/spark
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Setup Alire
+        uses: alire-project/setup-alire@v6
+        with:
+          version: 'latest'
+
+      - name: Build SPARK kernel
+        run: alr -n build
+
+      - name: Prove P1-P6 with GNATprove (zero unproven VCs)
+        run: alr -n exec -- gnatprove -P deprisk_kernel.gpr --mode=prove --level=2 --warnings=error
+
+      - name: Smoke test ACCEPT and REJECT (P2, P3, P5, malformed)
+        run: |
+          set -e
+          out=$(./bin/deprisk-kernel <<'EOF'
+          KERNEL_INPUT 1
+          COUNTS 2 1 1 0 1 1
+          BUDGET 120 90
+          PKG 1 2 2 0
+          PKG 2 2 2 0
+          CAND 1 1 0
+          CAND 1 2 60
+          CAND 2 1 0
+          CAND 2 2 30
+          DEP 1 2 2 1 2
+          FIX 1 1 2
+          CLAIM 1
+          END
+          EOF
+          )
+          echo "valid: $out"
+          test "$out" = "ACCEPT"
+
+          set +e
+          out_p2=$(./bin/deprisk-kernel <<'EOF'
+          KERNEL_INPUT 1
+          COUNTS 2 1 1 0 1 1
+          BUDGET 120 60
+          PKG 1 2 2 0
+          PKG 2 2 1 0
+          CAND 1 1 0
+          CAND 1 2 60
+          CAND 2 1 0
+          CAND 2 2 30
+          DEP 1 2 2 1 2
+          FIX 1 1 2
+          CLAIM 1
+          END
+          EOF
+          )
+          rc_p2=$?
+          out_p3=$(./bin/deprisk-kernel <<'EOF'
+          KERNEL_INPUT 1
+          COUNTS 1 1 0 0 1 1
+          BUDGET 30 60
+          PKG 1 2 2 0
+          CAND 1 1 0
+          CAND 1 2 60
+          FIX 1 1 2
+          CLAIM 1
+          END
+          EOF
+          )
+          rc_p3=$?
+          out_p5=$(./bin/deprisk-kernel <<'EOF'
+          KERNEL_INPUT 1
+          COUNTS 1 1 0 0 1 1
+          BUDGET 120 0
+          PKG 1 2 1 0
+          CAND 1 1 0
+          CAND 1 2 60
+          FIX 1 1 2
+          CLAIM 1
+          END
+          EOF
+          )
+          rc_p5=$?
+          out_err=$(printf 'GARBAGE\n' | ./bin/deprisk-kernel)
+          rc_err=$?
+          set -e
+
+          echo "p2 ($rc_p2): $out_p2"
+          echo "p3 ($rc_p3): $out_p3"
+          echo "p5 ($rc_p5): $out_p5"
+          echo "err ($rc_err): $out_err"
+          test "$rc_p2" = "2" && echo "$out_p2" | grep -q "REJECT P2"
+          test "$rc_p3" = "2" && echo "$out_p3" | grep -q "REJECT P3"
+          test "$rc_p5" = "2" && echo "$out_p5" | grep -q "REJECT P5"
+          test "$rc_err" = "4" && echo "$out_err" | grep -q "ERROR "
