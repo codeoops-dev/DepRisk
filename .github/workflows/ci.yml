@@ -832,6 +832,114 @@ jobs:
           test "$rc_p5" = "2" && echo "$out_p5" | grep -q "REJECT P5"
           test "$rc_err" = "4" && echo "$out_err" | grep -q "ERROR "
 
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 10.0.x
+
+      - name: E2E C# CLI <-> Ada/SPARK kernel & validate all remaining v1 schemas (S45)
+        working-directory: .
+        run: |
+          set -euo pipefail
+          dotnet build src/DepRisk.Cli/DepRisk.Cli.csproj -c Release
+          python3 -m pip install --user check-jsonschema==0.38.2
+          CLI="$GITHUB_WORKSPACE/src/DepRisk.Cli/bin/Release/net10.0/deprisk.dll"
+          KERNEL="$GITHUB_WORKSPACE/kernel/spark/bin/deprisk-kernel"
+
+          WORK="$(mktemp -d)"
+          mkdir -p "$WORK/proj" "$WORK/osv"
+          cp tests/fixtures/reach/assets/project.assets.json "$WORK/proj/"
+          cp tests/fixtures/reach/osv/DEPRISK-EXAMPLE-0001.json "$WORK/osv/"
+          cat > "$WORK/proj/App.csproj" <<'EOF'
+          <Project Sdk="Microsoft.NET.Sdk">
+            <ItemGroup>
+              <PackageReference Include="Newtonsoft.Json" Version="12.0.1" />
+            </ItemGroup>
+          </Project>
+          EOF
+
+          cat > "$WORK/catalog.json" <<'EOF'
+          {
+            "schemaVersion": 1,
+            "ecosystem": "nuget",
+            "source": "ci-e2e",
+            "packages": [
+              {
+                "id": "Newtonsoft.Json",
+                "versions": [
+                  { "version": "12.0.1", "license": "MIT", "dependencies": {} },
+                  { "version": "13.0.1", "license": "MIT", "dependencies": {} }
+                ]
+              }
+            ]
+          }
+          EOF
+
+          # 1. doctor.v1.schema.json
+          dotnet "$CLI" doctor --format json > "$WORK/doctor.json"
+          python3 -m check_jsonschema --schemafile schemas/doctor.v1.schema.json "$WORK/doctor.json"
+
+          # 2. store-baseline.v1.schema.json
+          dotnet "$CLI" ci "$WORK/proj" --advisories "$WORK/osv" --save-baseline --store "$WORK/store" --format json > "$WORK/ci.json"
+          python3 -m check_jsonschema --schemafile schemas/store-baseline.v1.schema.json "$WORK/store/store/baseline.json"
+
+          # 3. catalog.v1.schema.json
+          dotnet "$CLI" catalog check "$WORK/catalog.json"
+          python3 -m check_jsonschema --schemafile schemas/catalog.v1.schema.json "$WORK/catalog.json"
+
+          # 4. plan.v1.schema.json (MILP+CVaR)
+          dotnet "$CLI" plan "$WORK/proj" --advisories "$WORK/osv" --catalog "$WORK/catalog.json" --budget 10h --solver milp --format json --out "$WORK/plan.json"
+          python3 -m check_jsonschema --schemafile schemas/plan.v1.schema.json "$WORK/plan.json"
+
+          # 5. optimize-request.v1.schema.json & optimize-result.v1.schema.json via external optimizer protocol
+          cat > "$WORK/ext-opt.sh" <<EOF
+          #!/usr/bin/env bash
+          set -euo pipefail
+          cat > "$WORK/opt-req.json"
+          cat > "$WORK/opt-res.json" <<'RES'
+          {"schemaVersion":1,"solver":{"name":"ci-ext","version":"1.0"},"status":"optimal","selected":{"Newtonsoft.Json":"13.0.1"},"claimedFixed":["DEPRISK-EXAMPLE-0001"],"totalCostMinutes":480}
+          RES
+          cat "$WORK/opt-res.json"
+          EOF
+          chmod +x "$WORK/ext-opt.sh"
+          dotnet "$CLI" plan "$WORK/proj" --advisories "$WORK/osv" --catalog "$WORK/catalog.json" --budget 10h --solver external --optimizer "$WORK/ext-opt.sh" --format json --out "$WORK/plan-ext.json"
+          python3 -m check_jsonschema --schemafile schemas/optimize-request.v1.schema.json "$WORK/opt-req.json"
+          python3 -m check_jsonschema --schemafile schemas/optimize-result.v1.schema.json "$WORK/opt-res.json"
+
+          # 6. kernel-verdict.v1.schema.json (REAL C# CLI <-> REAL GNATprove-verified Ada/SPARK binary!)
+          dotnet "$CLI" verify "$WORK/plan.json" "$WORK/proj" --advisories "$WORK/osv" --catalog "$WORK/catalog.json" --kernel "$KERNEL" --format json --out "$WORK/verdict-ok.json"
+          python3 -m check_jsonschema --schemafile schemas/kernel-verdict.v1.schema.json "$WORK/verdict-ok.json"
+          grep -q '"kind": "spark-kernel"' "$WORK/verdict-ok.json"
+          grep -q '"accepted": true' "$WORK/verdict-ok.json"
+          grep -q '"P6"' "$WORK/verdict-ok.json"
+
+          # Tampered plan MUST be rejected by Ada/SPARK binary with exit code 2!
+          sed 's/"totalCostMinutes": 480/"totalCostMinutes": 0/' "$WORK/plan.json" > "$WORK/tampered.json"
+          set +e
+          dotnet "$CLI" verify "$WORK/tampered.json" "$WORK/proj" --advisories "$WORK/osv" --catalog "$WORK/catalog.json" --kernel "$KERNEL" --format json --out "$WORK/verdict-bad.json"
+          RC_BAD=$?
+          set -e
+          test "$RC_BAD" = "2"
+          python3 -m check_jsonschema --schemafile schemas/kernel-verdict.v1.schema.json "$WORK/verdict-bad.json"
+          grep -q '"accepted": false' "$WORK/verdict-bad.json"
+
+          # Verified apply --write with Ada/SPARK kernel updates App.csproj to 13.0.1
+          dotnet "$CLI" apply "$WORK/plan.json" --write "$WORK/proj" --advisories "$WORK/osv" --catalog "$WORK/catalog.json" --kernel "$KERNEL"
+          grep -q 'Version="13.0.1"' "$WORK/proj/App.csproj"
+
+          # 7. bundle-manifest.v1.schema.json
+          openssl ecparam -name prime256v1 -genkey -noout -out "$WORK/b.key"
+          openssl ec -in "$WORK/b.key" -pubout -out "$WORK/b.pub"
+          dotnet "$CLI" bundle create --key "$WORK/b.key" --out "$WORK/bundle.zip" --advisories "$WORK/osv" --catalog "$WORK/catalog.json"
+          dotnet "$CLI" bundle verify "$WORK/bundle.zip" --pubkey "$WORK/b.pub"
+          python3 - "$WORK/bundle.zip" "$WORK/bundle-manifest.json" <<'PY'
+          import base64, json, sys, zipfile
+          with zipfile.ZipFile(sys.argv[1]) as zf:
+              env = json.loads(zf.read("manifest.dsse.json"))
+          payload = base64.b64decode(env["payload"]).decode("utf-8")
+          open(sys.argv[2], "w", encoding="utf-8").write(payload)
+          PY
+          python3 -m check_jsonschema --schemafile schemas/bundle-manifest.v1.schema.json "$WORK/bundle-manifest.json"
+
   # Self-test of the official composite GitHub Action (action.yml, ADR 0048) using a DSSE-signed offline bundle.
   github-action:
     name: GitHub Action wrapper self-test
