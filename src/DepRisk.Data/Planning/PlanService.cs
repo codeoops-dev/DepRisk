@@ -2,6 +2,7 @@ using DepRisk.Core;
 using DepRisk.Core.Advisories;
 using DepRisk.Core.Model;
 using DepRisk.Core.Planning;
+using DepRisk.Core.Risk;
 using DepRisk.Core.Versioning;
 using DepRisk.Data.Osv;
 using DepRisk.Data.Reach;
@@ -16,25 +17,31 @@ public sealed record PlanOptions(
     double CvarAlpha,
     IReadOnlySet<string> PinnedPackages,
     IReadOnlySet<string> NoMajorPackages,
-    IReadOnlySet<string>? AllowedLicenses);
+    IReadOnlySet<string>? AllowedLicenses,
+    string Solver = "greedy",
+    string? ExternalOptimizerPath = null,
+    TimeSpan? OptimizerTimeout = null);
 
 public sealed record PlanOutcome(
     RemediationPlan Plan,
     string InputsDigest);
 
 /// <summary>
-/// End-to-end offline remediation planning pipeline (ADR 0042):
+/// End-to-end offline remediation planning pipeline (ADR 0042, ADR 0043):
 /// rank -> load catalog -> prune candidates -> optimize -> verify P1–P5 -> emit <c>plan.v1</c>.
 /// </summary>
 public static class PlanService
 {
+    public const int MaxOptimizationScenarios = 200;
+
     public static PlanOutcome Run(
         PlanOptions options,
         ToolInfo tool,
         IAnalyzerProcess analyzerProcess,
         Func<string, string?> getEnvironmentVariable,
         string baseDirectory,
-        IPlanOptimizer? optimizer = null)
+        IPlanOptimizer? optimizer = null,
+        IOptimizerProcess? optimizerProcess = null)
     {
         ArgumentNullException.ThrowIfNull(options);
         ArgumentNullException.ThrowIfNull(tool);
@@ -163,9 +170,7 @@ public static class PlanService
             optPackages.Add(new OptimizePackage(pkgId, currentVerText, optCandidates));
         }
 
-        List<OptimizeAdvisory> optAdvisories = ranking.Findings
-            .Select(f => new OptimizeAdvisory(f.Id, f.Package.Id, WeightOf(f)))
-            .ToList();
+        List<OptimizeAdvisory> optAdvisories = BuildOptimizeAdvisories(ranking, options.Analysis.Risk);
 
         OptimizeRequest request = new(
             OptimizeRequest.CurrentSchemaVersion,
@@ -176,7 +181,7 @@ public static class PlanService
             optPackages,
             optAdvisories);
 
-        IPlanOptimizer solver = optimizer ?? new GreedyOptimizer(tool.Version);
+        IPlanOptimizer solver = optimizer ?? CreateSolver(options, tool.Version, optimizerProcess);
         OptimizeResult result = solver.Solve(request);
 
         PlanVerificationPolicy verificationPolicy = new(options.PinnedPackages, options.NoMajorPackages, options.AllowedLicenses);
@@ -225,6 +230,56 @@ public static class PlanService
 
         string inputsDigest = Digest.Sha256Hex($"rank:{ranked.Ranking.InputsDigest}\ncatalog:{loadedCatalog.Digest}\npolicy:{policyDigest}\n");
         return new PlanOutcome(plan, inputsDigest);
+    }
+
+    private static IPlanOptimizer CreateSolver(PlanOptions options, string toolVersion, IOptimizerProcess? optimizerProcess)
+    {
+        return options.Solver.ToLowerInvariant() switch
+        {
+            "greedy" or "greedy-baseline" => new GreedyOptimizer(toolVersion),
+            "milp" or "milp-cvar" => new MilpCvarOptimizer(toolVersion),
+            "external" => !string.IsNullOrWhiteSpace(options.ExternalOptimizerPath)
+                ? new ExternalOptimizer(options.ExternalOptimizerPath, optimizerProcess ?? new OptimizerProcess(), options.OptimizerTimeout ?? ExternalOptimizer.DefaultTimeout)
+                : throw new InvalidInputException("--solver external requires --optimizer <executable>."),
+            _ => throw new InvalidInputException($"unknown solver '{SafeText.Clean(options.Solver, 40)}' (supported: greedy, milp, external)."),
+        };
+    }
+
+    private static List<OptimizeAdvisory> BuildOptimizeAdvisories(RankingResult ranking, RiskRequest? riskRequest)
+    {
+        bool useRiskScenarios = riskRequest is not null
+            && ranking.Model is { Samples: > 0 }
+            && string.Equals(ranking.Method, RankingResult.RiskMethod, StringComparison.OrdinalIgnoreCase);
+
+        if (!useRiskScenarios)
+        {
+            return ranking.Findings
+                .Select(f => new OptimizeAdvisory(f.Id, f.Package.Id, WeightOf(f)))
+                .ToList();
+        }
+
+        RiskParameters parameters = ranking.Model!.Parameters;
+        ulong seed = ulong.TryParse(ranking.Model.Seed, out ulong parsedSeed) ? parsedSeed : 0UL;
+        int scenarioCount = Math.Min(MaxOptimizationScenarios, ranking.Model.Samples);
+        List<OptimizeAdvisory> list = new(ranking.Findings.Count);
+
+        foreach (RankedFinding f in ranking.Findings)
+        {
+            string key = $"{f.Id}|{f.Package.Id}|{f.Package.Version}";
+            RiskInput input = new(
+                key,
+                f.Reachability?.Label,
+                f.Signals.Epss?.Probability,
+                f.Signals.Kev is not null,
+                f.Signals.Kev?.KnownRansomwareUse ?? false,
+                f.Signals.Cvss?.BaseScore,
+                f.Severity);
+
+            double[] scenarios = RiskModel.SampleScenarios(input, parameters, seed, scenarioCount);
+            list.Add(new OptimizeAdvisory(f.Id, f.Package.Id, WeightOf(f), scenarios));
+        }
+
+        return list;
     }
 
     private static double WeightOf(RankedFinding finding)

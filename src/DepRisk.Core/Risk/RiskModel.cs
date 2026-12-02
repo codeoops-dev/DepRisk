@@ -58,6 +58,39 @@ public static class RiskModel
         return inputs.Select(input => EvaluateOne(input, parameters, seed, samples)).ToList();
     }
 
+    /// <summary>
+    /// Draws the raw per-scenario risk values <c>R_a^s</c> for one finding using the exact same PRNG stream as <see cref="Evaluate"/>.
+    /// Used by the MILP+CVaR remediation optimizer (ADR 0043).
+    /// </summary>
+    public static double[] SampleScenarios(RiskInput input, RiskParameters parameters, ulong seed, int samples)
+    {
+        ArgumentNullException.ThrowIfNull(input);
+        ArgumentNullException.ThrowIfNull(parameters);
+
+        if (samples < 1 || samples > MaxSamples)
+        {
+            throw new ArgumentOutOfRangeException(nameof(samples), $"samples must be between 1 and {MaxSamples}.");
+        }
+
+        Prng random = new(Prng.StreamSeed(seed, input.Key.ToUpperInvariant()));
+        BetaParams reach = ReachFor(input.ReachLabel, parameters.Reach);
+        BetaParams exploit = ExploitFor(input, parameters.Exploit);
+        (double impactLow, double impactHigh) = (parameters.Impact.Low, parameters.Impact.High);
+
+        double[] risk = new double[samples];
+
+        for (int s = 0; s < samples; s++)
+        {
+            double r = random.NextBeta(reach.Alpha, reach.Beta);
+            double e = random.NextBeta(exploit.Alpha, exploit.Beta);
+            double scale = impactLow + ((impactHigh - impactLow) * random.NextOpenUnit());
+            double impact = scale * SeverityFactor(input, parameters.Impact, random);
+            risk[s] = r * e * impact;
+        }
+
+        return risk;
+    }
+
     private static RiskDistribution EvaluateOne(RiskInput input, RiskParameters p, ulong seed, int samples)
     {
         Prng random = new(Prng.StreamSeed(seed, input.Key.ToUpperInvariant()));

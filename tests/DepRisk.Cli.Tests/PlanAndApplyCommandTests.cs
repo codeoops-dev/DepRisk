@@ -111,4 +111,29 @@ public sealed class PlanAndApplyCommandTests : IDisposable
         Assert.Equal(string.Empty, err);
         Assert.Contains("0 package change(s)", stdout);
     }
+
+    [Fact]
+    public void Plan_supports_milp_cvar_solver_and_rejects_optimizer_without_external_solver()
+    {
+        (string proj, string osv, string catalog) = Setup();
+
+        (int milpCode, string milpOut, string milpErr) = Run(
+            proj, "plan", ".", "--advisories", osv, "--catalog", catalog, "--budget", "10h",
+            "--solver", "milp", "--risk-aversion", "0.8", "--cvar-alpha", "0.9", "--format", "json");
+
+        Assert.Equal((int)ExitCode.Success, milpCode);
+        Assert.Equal(string.Empty, milpErr);
+
+        using (JsonDocument doc = JsonDocument.Parse(milpOut))
+        {
+            Assert.Equal("milp-cvar", doc.RootElement.GetProperty("solver").GetProperty("name").GetString());
+            Assert.Equal("13.0.1", doc.RootElement.GetProperty("changes")[0].GetProperty("to").GetString());
+        }
+
+        (int badCode, _, string badErr) = Run(
+            proj, "plan", ".", "--advisories", osv, "--catalog", catalog, "--optimizer", "solver.exe");
+
+        Assert.Equal((int)ExitCode.InvalidInput, badCode);
+        Assert.Contains("--solver external", badErr);
+    }
 }

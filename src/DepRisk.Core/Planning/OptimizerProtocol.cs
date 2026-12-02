@@ -14,7 +14,7 @@ public sealed record OptimizePackage(
     string CurrentVersion,
     IReadOnlyList<OptimizeCandidate> Candidates);
 
-public sealed record OptimizeAdvisory(string Id, string Package, double Weight);
+public sealed record OptimizeAdvisory(string Id, string Package, double Weight, IReadOnlyList<double>? Scenarios = null);
 
 /// <summary>Input to any remediation optimizer (<c>schemas/optimize-request.v1.schema.json</c>, ADR 0041).</summary>
 public sealed record OptimizeRequest(
@@ -340,7 +340,7 @@ public static class PlanVerifier
         return true;
     }
 
-    private static bool Satisfies(Ecosystem ecosystem, string rangeText, string versionText)
+    internal static bool Satisfies(Ecosystem ecosystem, string rangeText, string versionText)
     {
         if (!ecosystem.TryParseVersion(versionText, out NuGetVersion? version) || version is null)
         {

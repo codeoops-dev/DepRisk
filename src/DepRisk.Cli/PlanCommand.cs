@@ -1,3 +1,4 @@
+using System.Globalization;
 using System.Text;
 using DepRisk.Audit;
 using DepRisk.Core;
@@ -25,6 +26,10 @@ internal static class PlanCommand
         bool pathSet = false;
         string? catalogPath = null;
         int? budgetMinutes = null;
+        string? solver = null;
+        string? externalOptimizer = null;
+        double riskAversion = 0.3;
+        double cvarAlpha = 0.95;
         string format = "table";
         string? outFile = null;
         List<string> cliPins = [];
@@ -53,6 +58,32 @@ internal static class PlanCommand
                 }
 
                 budgetMinutes = mins;
+            }
+            else if (OptionValue.TryValue(args, ref i, arg, "--solver", null, out value))
+            {
+                solver = value;
+            }
+            else if (OptionValue.TryValue(args, ref i, arg, "--optimizer", null, out value))
+            {
+                externalOptimizer = value;
+            }
+            else if (OptionValue.TryValue(args, ref i, arg, "--risk-aversion", null, out value))
+            {
+                if (!double.TryParse(value, NumberStyles.Float, CultureInfo.InvariantCulture, out double rho) || double.IsNaN(rho) || rho < 0 || rho > 1)
+                {
+                    throw new InvalidInputException($"--risk-aversion '{TerminalText.Safe(value ?? string.Empty, 40)}' must be a number in [0, 1].");
+                }
+
+                riskAversion = rho;
+            }
+            else if (OptionValue.TryValue(args, ref i, arg, "--cvar-alpha", null, out value))
+            {
+                if (!double.TryParse(value, NumberStyles.Float, CultureInfo.InvariantCulture, out double alpha) || double.IsNaN(alpha) || alpha <= 0 || alpha >= 1)
+                {
+                    throw new InvalidInputException($"--cvar-alpha '{TerminalText.Safe(value ?? string.Empty, 40)}' must be a number in (0, 1).");
+                }
+
+                cvarAlpha = alpha;
             }
             else if (OptionValue.TryValue(args, ref i, arg, "--pin", null, out value))
             {
@@ -97,6 +128,12 @@ internal static class PlanCommand
         LoadedConfig? loadedConfig = analysis.LoadAndApplyConfig(context);
         catalogPath ??= loadedConfig?.ResolvePath(loadedConfig.Config.Plan.Catalog);
         budgetMinutes ??= loadedConfig?.Config.Plan.BudgetMinutes ?? DefaultBudgetMinutes;
+        solver ??= loadedConfig?.Config.Plan.Solver ?? "greedy";
+
+        if (externalOptimizer is not null && !string.Equals(solver, "external", StringComparison.OrdinalIgnoreCase))
+        {
+            throw new InvalidInputException("--optimizer can only be used with --solver external.");
+        }
 
         if (catalogPath is null)
         {
@@ -110,16 +147,19 @@ internal static class PlanCommand
 
         string scanPath = Path.GetFullPath(path, context.WorkingDirectory);
         RankPipelineOptions pipelineOptions = analysis.ToPipelineOptions("plan", scanPath, context);
+        string? resolvedOptimizer = externalOptimizer is not null ? Path.GetFullPath(externalOptimizer, context.WorkingDirectory) : null;
 
         PlanOptions planOptions = new(
             pipelineOptions,
             Path.GetFullPath(catalogPath, context.WorkingDirectory),
             budgetMinutes.Value,
-            RiskAversion: 0.3,
-            CvarAlpha: 0.95,
+            riskAversion,
+            cvarAlpha,
             pins,
             noMajor,
-            allowedLicenses);
+            allowedLicenses,
+            solver,
+            resolvedOptimizer);
 
         PlanOutcome outcome = PlanService.Run(
             planOptions,

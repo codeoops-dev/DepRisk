@@ -80,6 +80,19 @@ public static class OptimizerProtocolJson
                 writer.WriteString("id", adv.Id);
                 writer.WriteString("package", adv.Package);
                 writer.WriteNumber("weight", adv.Weight);
+
+                if (adv.Scenarios is { Count: > 0 } scenarios)
+                {
+                    writer.WriteStartArray("scenarios");
+
+                    foreach (double s in scenarios)
+                    {
+                        writer.WriteNumberValue(s);
+                    }
+
+                    writer.WriteEndArray();
+                }
+
                 writer.WriteEndObject();
             }
 

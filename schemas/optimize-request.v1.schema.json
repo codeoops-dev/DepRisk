@@ -48,7 +48,11 @@
         "properties": {
           "id": { "type": "string", "minLength": 1 },
           "package": { "type": "string", "minLength": 1 },
-          "weight": { "type": "number", "minimum": 0 }
+          "weight": { "type": "number", "minimum": 0 },
+          "scenarios": {
+            "type": "array",
+            "items": { "type": "number", "minimum": 0 }
+          }
         }
       }
     }
