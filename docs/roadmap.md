@@ -75,9 +75,17 @@ Items that wait for real data and are not scheduled until it exists: the micro-a
 4. **S37 (DONE, ADR 0042): `deprisk plan` and `deprisk apply --dry-run`** with P1–P5 verification (exit 2 on failure) and audit entries.
 5. **S38 (DONE, ADR 0043): the MILP and CVaR objective** (`CvarObjective`, `MilpCvarLpWriter`, `MilpCvarOptimizer`, and untrusted `ExternalOptimizer` behind `optimize-request.v1` / `optimize-result.v1`).
 
-## v0.4 to v1.0
+## v0.4: formally verified Ada/SPARK kernel and `deprisk verify`
 
-As in the README: the SPARK kernel and `verify` (v0.4), signed offline bundles and the GitHub Action (v0.5), stable formats and the preprint (v1.0). Not started.
+Started (after `0.3.0-alpha.1` shipped v0.3 code-complete). Order, each step behind an ADR:
+
+1. **S39 (DONE, ADR 0044): minimal integer-only kernel interchange format** (`kernel-input.v1`, `schemas/kernel-verdict.v1.schema.json`, `KernelInputEncoder`, `KernelOutputParser`).
+2. **S40: the Ada/SPARK verification kernel** (`kernel/spark/`, P1–P6 formal contracts, GNATprove CI proof gate).
+3. **S41: `deprisk verify <plan>`** (`KernelProcess` runner, `--kernel <exe>`, audit log integration, and `apply` verification gate).
+
+## v0.5 to v1.0
+
+As in the README: signed offline bundles and the GitHub Action (v0.5), stable formats and the preprint (v1.0). Not started.
 
 ## Rules that stay true in every phase
 

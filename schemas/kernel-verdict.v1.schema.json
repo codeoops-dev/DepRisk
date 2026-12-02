@@ -1,0 +1,41 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://deprisk.codeoops.com/schemas/kernel-verdict.v1.schema.json",
+  "title": "DepRisk plan verification verdict (v1)",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schemaVersion", "tool", "verifier", "accepted", "propertiesChecked", "planDigest", "violations"],
+  "properties": {
+    "schemaVersion": { "const": 1 },
+    "tool": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["name", "version"],
+      "properties": {
+        "name": { "type": "string", "minLength": 1 },
+        "version": { "type": "string", "minLength": 1 }
+      }
+    },
+    "verifier": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["kind", "name", "version"],
+      "properties": {
+        "kind": { "type": "string", "enum": ["spark-kernel", "csharp-reference"] },
+        "name": { "type": "string", "minLength": 1 },
+        "version": { "type": "string", "minLength": 1 }
+      }
+    },
+    "accepted": { "type": "boolean" },
+    "propertiesChecked": {
+      "type": "array",
+      "items": { "type": "string", "enum": ["P1", "P2", "P3", "P4", "P5", "P6"] },
+      "minItems": 5
+    },
+    "planDigest": { "type": "string", "pattern": "^[0-9a-f]{64}$" },
+    "violations": {
+      "type": "array",
+      "items": { "type": "string", "minLength": 1 }
+    }
+  }
+}
