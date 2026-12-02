@@ -157,17 +157,6 @@ public sealed partial class DocsConsistencyTests
         }
     }
 
-    [Theory]
-    [InlineData("Configuration")]
-    [InlineData("Air-gapped operation")]
-    public void Sections_that_describe_unbuilt_behavior_say_so_at_the_top(string heading)
-    {
-        string section = Section(Read("README.md"), heading);
-        string firstLines = string.Join('\n', section.Split('\n').Skip(1).Take(4));
-
-        Assert.True(firstLines.Contains("lanned", StringComparison.Ordinal), $"the '{heading}' section does not say at its top that it is (partly) planned");
-    }
-
     [Fact]
     public void The_readme_no_longer_makes_claims_that_were_found_to_be_stale()
     {
@@ -180,6 +169,11 @@ public sealed partial class DocsConsistencyTests
             "deprisk vex --status",
             "Probability quantiles do not exist yet",
             "deprisk bench --suite quick     #",
+            "status-pre--alpha",
+            "the verification kernel does not exist yet",
+            "Decision optimization** *(planned)*",
+            "Verified plans** *(planned)*",
+            "Partially implemented (v0.3/v0.4 sections still planned)",
         })
         {
             Assert.DoesNotContain(stale, readme);

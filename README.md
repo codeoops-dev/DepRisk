@@ -8,7 +8,7 @@
 
 A command-line framework for **risk-aware, uncertainty-driven prioritization and safe remediation of software dependency vulnerabilities**, built on reachability analysis, dependency hypergraphs, and decision optimization, with a **formally verified plan checker** and a **tamper-evident audit log**.
 
-![status](https://img.shields.io/badge/status-pre--alpha-orange)
+![status](https://img.shields.io/badge/status-v1.0.0-brightgreen)
 ![license](https://img.shields.io/badge/license-Apache--2.0-blue)
 ![offline](https://img.shields.io/badge/works-air--gapped-success)
 ![telemetry](https://img.shields.io/badge/telemetry-none-brightgreen)
@@ -64,96 +64,73 @@ DepRisk answers all three, from the terminal, offline if you need it.
 
 ## What DepRisk does differently
 
-This is the design. What is built today is in [Feature status](#feature-status); parts that are not built yet are marked *(planned)*.
+Every capability below is implemented and tested in `1.0.0`; full status (including which statistical priors remain uncalibrated until fitted on real data) is tracked in [Feature status](#feature-status) and [docs/stability.md](docs/stability.md).
 
-- **Reachability-aware** *(experimental)*. Maps each advisory to vulnerable symbols and checks whether your code can reach them. Findings are labeled `reachable`, `possibly-reachable`, `unreachable`, or `unknown`, never silently dropped.
-- **Uncertainty-driven** *(experimental)*. Risk is modeled as a probability distribution (not a point score). Plans that optimize expected risk *and* tail risk (CVaR) are *planned*.
-- **Decision optimization** *(planned)*. Remediation is solved as a constrained optimization problem: minimize residual risk under an effort budget and compatibility constraints.
-- **Hypergraph model.** Multi-package constraints (for example, three packages that must move together) are first-class hyperedges, not flattened into pairwise edges. The hypergraph of what is installed exists today; candidate versions and allowed tuples for plans are *planned*.
-- **Verified plans** *(planned)*. A small, formally proven kernel (Ada/SPARK) independently checks every plan. The optimizer is *untrusted*; the checker is *proven*.
-- **Auditable.** Every decision is recorded in a hash-chained, signed log you can verify offline.
-- **Air-gapped ready.** Zero network calls during analysis today (you supply the data files). Signed offline data bundles are *planned*.
-- **Interoperable.** Reads NuGet and npm lockfiles and CycloneDX/SPDX SBOMs (JSON) and emits SARIF, JSON, and OpenVEX.
-- **Deterministic.** Same inputs, same seed, same output. Optional local-model explanations are *planned* and will never influence the plan.
+- **Reachability-aware** *(experimental calibration)*. Maps each advisory to vulnerable symbols and checks whether your code can reach them (C# and JS/TS via the bundled Rust analyzer with run-time SHA-256 verification). Findings are labeled `reachable`, `possibly-reachable`, `unreachable`, or `unknown`, never silently dropped.
+- **Uncertainty-driven** *(experimental defaults)*. Risk is modeled as a probability distribution (seeded Monte Carlo `R = Reach x Exploit x Impact`), and `deprisk plan --solver milp` optimizes expected risk *and* tail risk (Rockafellar–Uryasev CVaR).
+- **Decision optimization.** Remediation is solved as a constrained optimization problem (`deprisk plan --solver greedy|milp|external`): minimize residual risk under an exact integer-minute effort budget, dependency ranges, and policy constraints (`--pin`, `--no-major`, `--license-allow`).
+- **Hypergraph model.** Multi-package constraints are modeled as hyperedges (`deprisk graph` with table, JSON, and Graphviz DOT output), and candidate versions with allowed dependency ranges drive both the optimizer and the verifier.
+- **Verified plans (Ada/SPARK).** A small, formally proven kernel (`kernel/spark/`, P1–P6 proven by GNATprove in CI) independently checks every plan (`deprisk verify --kernel`). The optimizer is *untrusted*; the checker is *proven*.
+- **Auditable.** Every command is recorded in a hash-chained, ECDSA-signed log (`deprisk audit verify`) with optional passphrase-encrypted keys (`init --encrypt`).
+- **Air-gapped ready.** Zero network calls during analysis, DSSE-signed offline data bundles (`deprisk bundle create|verify|import`), and data-freshness enforcement (`--max-data-age`).
+- **Interoperable.** Reads NuGet (`project.assets.json`, `packages.lock.json`), npm (`package-lock.json` v1–v3), and CycloneDX/SPDX SBOMs (JSON) and emits SARIF 2.1.0, JSON (21/21 CI-validated schemas), Graphviz DOT, and signed OpenVEX 0.2.0 (DSSE/in-toto).
+- **Deterministic.** Same inputs, same seed, same output. Optional post-v1.0 local-LLM narrative explanations are *planned* and will never influence any plan or verdict.
 
 ## Quick start
 
-What works today (`0.2.0-alpha.2`, everything offline):
+Everything works offline in **`1.0.0`**:
 
 ```bash
-# 1. Install the .NET tool (pre-release)
-dotnet tool install -g DepRisk.Cli --prerelease
+# 1. Install the .NET global tool
+dotnet tool install -g DepRisk.Cli
+deprisk doctor
 
 # 2. Inside your project
 cd my-project
-dotnet restore                    # NuGet: scan reads the restore output (obj/project.assets.json)
+dotnet restore                    # NuGet: scan reads obj/project.assets.json (or packages.lock.json)
                                   # npm: scan reads package-lock.json (npm install --package-lock-only is enough)
 deprisk init                      # optional: start a signed audit log (.deprisk/)
 
-# 3. Analyze
-deprisk scan                      # the resolved dependency graph; --ecosystem nuget|npm if both are present
-deprisk graph                     # its hypergraph: every requirement checked against what is installed
-deprisk match --advisories NuGet.zip   # (npm: npm.zip) known vulnerabilities, from OSV data you supply
-deprisk rank --advisories NuGet.zip --epss epss_scores-current.csv.gz --kev known_exploited_vulnerabilities.json   # baseline priority order
-deprisk ci --advisories NuGet.zip --fail-on "kev&fixable,cvss>=9" --format sarif --out deprisk.sarif   # CI gate + code scanning
-deprisk audit verify              # verify the audit log
-```
+# 3. Scan, visualize the hypergraph, match, rank, and gate CI
+deprisk scan                      # resolved dependency graph (--ecosystem nuget|npm if both are present)
+deprisk graph                     # hypergraph table (--format dot --out graph.dot for Graphviz SVG/PNG)
+deprisk match --advisories NuGet.zip   # (npm: npm.zip) known vulnerabilities from local OSV data
+deprisk rank --advisories NuGet.zip --epss epss_scores-current.csv.gz --kev known_exploited_vulnerabilities.json
+deprisk ci --advisories NuGet.zip --fail-on "kev&fixable,cvss>=9" --format sarif --out deprisk.sarif
+deprisk audit verify              # verify the signed audit log
 
-Reachability, risk distributions, explanations, VEX and the benchmark harness (**experimental**: the code is built and tested, but its accuracy has not been measured on real data, and you write the symbol maps; see [Feature status](#feature-status)):
-
-```bash
-# 4. Reachability: which advisory/package pairs still need a symbol map entry, and a draft for them
+# 4. Reachability, risk distributions, explanations, VEX, and benchmarks
 deprisk symbols template --advisories NuGet.zip --out symbols-draft.json
-#    fill in "symbols", "complete" and "source" for each entry (docs/symbol-maps.md) and save the maps under symbols/
-#    (the draft is refused by every command until you have: an unfinished draft can never read as "no symbols known")
-deprisk symbols check --advisories NuGet.zip --symbols symbols/       # do the maps still fit the project? add --fail-on missing,unused to gate on it
-deprisk reach --advisories NuGet.zip --symbols symbols/               # reachable / possibly-reachable / unreachable / unknown, per advisory
+deprisk symbols check --advisories NuGet.zip --symbols data/symbols/nuget-starter.json
+deprisk reach --advisories NuGet.zip --symbols data/symbols/nuget-starter.json
+deprisk rank --advisories NuGet.zip --symbols data/symbols/nuget-starter.json --model risk --seed 42
+deprisk explain GHSA-xxxx-xxxx-xxxx --advisories NuGet.zip --symbols data/symbols/nuget-starter.json
+deprisk vex --product pkg:nuget/App@1.0.0 --author "Example Corp" --advisories NuGet.zip --symbols data/symbols/nuget-starter.json --out vex.json
+deprisk bench --cases cases.json
 
-# 5. Risk distributions, explanations, VEX, benchmark
-deprisk rank --advisories NuGet.zip --symbols symbols/ --model risk   # seeded Monte Carlo; the parameters are uncalibrated placeholders
-deprisk explain GHSA-xxxx-xxxx-xxxx --advisories NuGet.zip --symbols symbols/
-deprisk vex --product pkg:nuget/App@1.0.0 --author "Example Corp" --advisories NuGet.zip --symbols symbols/ --out vex.json
-deprisk bench --cases cases.json                                       # labeled-case benchmark (docs/benchmarks.md)
+# 5. Verified remediation planning (MILP+CVaR + Ada/SPARK kernel + safe apply)
+deprisk catalog build . --out catalog.json
+deprisk plan . --advisories NuGet.zip --catalog catalog.json --budget 6h --solver milp --format json --out plan.json
+deprisk verify plan.json . --advisories NuGet.zip --catalog catalog.json --kernel kernel/spark/bin/deprisk-kernel
+deprisk apply plan.json --dry-run .
+deprisk apply plan.json --write . --advisories NuGet.zip --catalog catalog.json --kernel kernel/spark/bin/deprisk-kernel
+
+# 6. Signed offline data bundles (air-gapped transfer)
+deprisk bundle create --key bundle.key --out offline-bundle.zip --advisories NuGet.zip --kev kev.json --epss epss.csv.gz
+deprisk bundle verify offline-bundle.zip --pubkey bundle.pub
+deprisk bundle import offline-bundle.zip --pubkey bundle.pub --dest ./offline-data
 ```
 
-Advisory data (OSV dumps), EPSS scores, and the CISA KEV list are files you download on a connected machine and pass in; DepRisk never downloads anything.
-
-Planned (not in any release yet; see [Feature status](#feature-status)):
-
-```bash
-
-# Get a provably consistent fix plan within 6 engineer-hours
-deprisk plan --budget 6h --out plan.json
-deprisk verify plan.json          # formally checked by the SPARK kernel
-
-# Preview or apply
-deprisk apply plan.json --dry-run
-deprisk apply plan.json --branch deprisk/fix-2026-10
-```
-
-Illustrative output of a planned view (format only; numbers are made up for this example). `rank --top` does not exist yet; `rank --model risk` already prints the reachability verdict and the risk statistics of each finding, in its own layout:
-
-```text
-$ deprisk rank --top 5
-
- #  ADVISORY            PACKAGE              REACH       P(exploit)  RISK p50  RISK p95
- 1  GHSA-xxxx-xxxx      lib-a 2.3.1          reachable   0.41        8.7       12.4
- 2  CVE-2025-XXXXX      lib-b 1.9.0          possibly    0.18        3.1        9.8
- 3  CVE-2024-XXXXX      lib-c 4.0.2          reachable   0.02        1.4        3.3
- 4  CVE-2025-XXXXX      lib-d 0.8.7          unreachable 0.60        0.0        0.9
- 5  GHSA-xxxx-xxxx      lib-e 5.1.0          unknown     0.07        0.8        4.1
-
- 38 findings total | 6 reachable | 9 possibly | 17 unreachable | 6 unknown
-```
+Advisory data (OSV dumps), EPSS scores, and the CISA KEV list are files you download on a connected machine and pass in; DepRisk never downloads anything. For a full end-to-end validation harness on real repositories, see [docs/real-world-validation.md](docs/real-world-validation.md).
 
 ## Installation
 
-> **Pre-alpha:** only Option A (as a pre-release) and Option D work today. Options B and C describe the intended distribution and become valid when they ship (see [Feature status](#feature-status) and [Roadmap](#roadmap)). The reachability analyzer is bundled with the NuGet package for linux-x64, linux-musl-x64 (Alpine), linux-arm64, osx-x64, osx-arm64, win-x64, and win-arm64 (ADR 0022, ADR 0033); the verification kernel does not exist yet.
+> **Stable `1.0.0`:** Option A (NuGet global tool) and Option D (from source) ship today. Options B (standalone archives) and C (Docker image) are post-v1.0 distribution extras. The Rust reachability analyzer is bundled with the NuGet package for linux-x64, linux-musl-x64 (Alpine), linux-arm64, osx-x64, osx-arm64, win-x64, and win-arm64 with run-time SHA-256 verification (ADR 0022, ADR 0033, ADR 0034). The formally verified Ada/SPARK kernel lives in `kernel/spark/` and builds/proves with Alire + GNATprove (ADR 0045).
 
 ### Option A: .NET global tool
 
 ```bash
-dotnet tool install -g DepRisk.Cli --prerelease
+dotnet tool install -g DepRisk.Cli
 deprisk doctor        # checks the installation
 ```
 
@@ -390,32 +367,38 @@ flowchart LR
 | C# core | Fast to evolve; strong typing for the model and optimizer glue. |
 | Rust analyzer | Performance and memory safety for parsing untrusted source at scale. |
 | SPARK kernel | Small trusted base with machine-checked proofs; keeps the optimizer out of the trust boundary. |
-| Local store *(planned)* | Plain files under `.deprisk/` first (no database to install, no dependency); SQLite, and a PostgreSQL backend for team/server mode, later, behind the same storage interface ([roadmap](#roadmap)). |
-| No code execution of scanned projects | Static analysis only. Build/test execution happens only in `apply --validate`, in an explicit sandbox. |
+| Local store | Plain files under `.deprisk/store/` (`ILocalStore` / `FileLocalStore`, ADR 0036); zero database setup. SQLite/PostgreSQL backends for team mode remain on the post-v1.0 roadmap. |
+| No code execution of scanned projects | Static analysis only. `apply --write` updates manifest files only after independent plan verification (with automatic rollback on I/O error). |
 
-**Repository layout** (what exists today; planned entries are listed after the tree)
+**Repository layout**
 
 ```text
 deprisk/
+├── action.yml                  # Official composite GitHub Action wrapper (ADR 0048)
 ├── src/
-│   ├── DepRisk.Cli/            # commands, option parsing, output formats
-│   ├── DepRisk.Core/           # hypergraph, risk model, policy, reachability model
-│   ├── DepRisk.Audit/          # hash-chained signed log
-│   └── DepRisk.Data/           # advisory ingestion, scanning, analyzer protocol, risk pipeline
+│   ├── DepRisk.Cli/            # commands, option parsing, output formats (SARIF, JSON, DOT, OpenVEX)
+│   ├── DepRisk.Core/           # hypergraph, risk model, policy, MILP+CVaR optimizer, PlanVerifier, kernel encoder
+│   ├── DepRisk.Audit/          # hash-chained ECDSA audit log, DSSE signing, offline bundles
+│   └── DepRisk.Data/           # advisory ingestion, scanning, catalog builder, analyzer/optimizer/kernel runners
 ├── analyzers/
-│   └── reach/                  # Rust reachability analyzer
-├── schemas/                    # JSON Schemas of the file formats
-├── build/                      # packaging checks
+│   └── reach/                  # Rust reachability analyzer (C#, JS/TS)
+├── kernel/
+│   └── spark/                  # Formally verified Ada/SPARK plan checker (P1–P6, GNATprove)
+├── data/
+│   └── symbols/                # Starter real-world NuGet & npm symbol maps (complete: false)
+├── schemas/                    # 21 frozen v1 JSON Schemas (21/21 validated in CI)
+├── scripts/                    # Reproducible real-world validation scripts (.ps1 / .sh)
+├── build/                      # packaging and bundled-checksum verification scripts
 ├── docs/
-│   ├── adr/                    # architecture decision records
+│   ├── adr/                    # 49 architecture decision records (ADR 0001–0049)
+│   ├── stability.md            # v1.0 stability & compatibility contract
+│   ├── real-world-validation.md # end-to-end validation protocol for real repositories
 │   ├── method.md               # full mathematical specification
-│   ├── roadmap.md              # what is done and what remains
-│   ├── symbol-maps.md, benchmarks.md, audit-log.md, threat-model.md
-├── tests/                      # unit tests and fixtures
-└── .github/                    # CI workflows
+│   ├── roadmap.md              # release history and post-v1.0 items
+│   └── symbol-maps.md, benchmarks.md, audit-log.md, threat-model.md
+├── tests/                      # 1950+ unit, hardening, oracle, and CLI tests + fixtures
+└── .github/                    # CI workflows (build/test, Rust, Ada/SPARK GNATprove, 21 schemas, Action)
 ```
-
-*(Planned, not in the repository yet)*: the optimizer and the bundle format in `DepRisk.Core` and `DepRisk.Data`, `kernel/spark/` (Ada/SPARK plan checker and proofs), `benchmarks/` (pinned datasets and generated results), `paper/` (preprint sources), `deprisk.toml.example` and a `Makefile`.
 
 ## Formal verification
 
@@ -432,7 +415,15 @@ The kernel takes the hypergraph, the current configuration, the plan, and the bu
 | **P5: Fix claims** | Every advisory the plan claims to fix is actually outside its affected range after the plan. |
 | **P6: Absence of runtime errors** | No overflow, out-of-bounds, or uninitialized reads (SPARK AoRTE). |
 
-Design choices that keep the proofs tractable: scaled-integer arithmetic (no floating point in the kernel), bounded collections, and a deliberately small input format. Proof status is reproducible with `make prove`; the CI pipeline fails if any verification condition is unproven.
+Design choices that keep the proofs tractable: scaled-integer arithmetic (no floating point in the kernel), bounded collections, and a deliberately small integer-only input format (`kernel-input.v1`, ADR 0044). Proof status is reproducible locally and enforced in CI (`spark-kernel` job) with:
+
+```bash
+cd kernel/spark
+alr -n build
+alr -n exec -- gnatprove -P deprisk_kernel.gpr --mode=prove --level=2 --warnings=error
+```
+
+The CI pipeline fails if any verification condition is unproven.
 
 > What is *not* proven: that the plan is *optimal* (that is the optimizer's job and is evaluated empirically), or that reachability labels are correct (see [limitations](#threat-model-and-limitations)).
 
@@ -461,21 +452,19 @@ Editing, deleting, inserting, or reordering entries is detected. A log alone can
 
 ## Air-gapped operation
 
-> **Partly planned.** Every command that exists today (`scan`, `graph`, `match`, `reach`, `symbols`, `rank`, `explain`, `vex`, `ci`, `bench`, `audit verify`) makes **no network calls**: you supply the advisory, EPSS and KEV files. The signed bundles below, the `bundle` commands and the data-freshness warning are *planned* (v0.5) and do not exist yet.
-
-DepRisk makes **no network calls** during `scan`, `reach`, `rank`, `plan`, `verify`, or `audit`. Fresh data will enter through signed bundles *(planned)*:
+DepRisk makes **no network calls** during any command (`scan`, `graph`, `match`, `reach`, `symbols`, `rank`, `explain`, `vex`, `catalog`, `plan`, `verify`, `apply`, `ci`, `bench`, `bundle`, or `audit`). Fresh data enters isolated environments through **DSSE-signed offline bundles** (ECDSA P-256 + per-file SHA-256 verification before a single byte is extracted, ADR 0047):
 
 ```bash
-# On a connected machine
-deprisk bundle create --sources osv,epss,kev,symbols --out deprisk-bundle-2026-10-27.tar
-deprisk bundle sign   deprisk-bundle-2026-10-27.tar --key release.key
+# On a connected machine: package and sign all feeds into one tamper-evident archive
+deprisk bundle create --key release.key --out deprisk-bundle.zip \
+  --advisories NuGet.zip --epss epss.csv.gz --kev kev.json --symbols data/symbols/
 
-# Transfer via approved media, then on the isolated machine
-deprisk bundle verify deprisk-bundle-2026-10-27.tar --pubkey release.pub
-deprisk bundle import deprisk-bundle-2026-10-27.tar
+# Transfer via approved media, then verify and unpack on the isolated machine
+deprisk bundle verify deprisk-bundle.zip --pubkey release.pub
+deprisk bundle import deprisk-bundle.zip --pubkey release.pub --dest ./offline-data
 ```
 
-Bundles will be versioned and timestamped, and DepRisk will warn when your data is older than the configured freshness window *(planned)*. No telemetry is collected, ever.
+Bundles are timestamped and tamper-evident (any modified file, wrong key, zip-slip attempt, or unsigned extra entry fails with exit code `3`). Combined with `--max-data-age <days>` (or `[policy] data_freshness_days` in `deprisk.toml`), DepRisk also enforces data freshness offline. No telemetry is collected, ever.
 
 ## CI/CD integration
 
@@ -500,14 +489,17 @@ Clauses separated by `,` (any clause may fail the gate); each clause is terms jo
 | `reach-unknown` | the verdict is `unknown` (needs `--symbols`) |
 | `unreachable` | the verdict is `unreachable` (needs `--symbols`) |
 | `not-unreachable` | the verdict is anything but `unreachable`: `reachable`, `possibly-reachable`, or `unknown`. The safe way to gate: only what is *proven* unreachable is let through (needs `--symbols`) |
+| `risk-mean>=N`, `risk-p50>=N`, `risk-p90>=N`, `risk-p95>=N`, `risk-cvar95>=N` | Monte Carlo risk statistic compares so (also `>`). Strictly requires `--model risk` **and** a calibrated `--risk-params <file>`; refused with exit code `4` on uncalibrated placeholder defaults (ADR 0049) |
 
-A term about a signal that is not available for a finding is false for it (never "zero"). Examples: `kev` · `kev&fixable,cvss>=9` · `direct&severity>=high`. The reachability terms need `--symbols` (and the analyzer); without it the command stops with an input error instead of letting them silently match nothing, and a finding that was not analyzed matches none of them. Risk quantiles (for example `p95>=7`) are not gate terms: `rank --model risk` shows them, and `--fail-on` rejects them with an error instead of ignoring them. They are planned for the gate only together with calibrated parameters, so that a build never fails on a placeholder number ([docs/roadmap.md](docs/roadmap.md)). Reachability never changes the order of `rank`; it is shown and can be used in the gate. A typical gate: `kev&fixable,cvss>=9&not-unreachable`.
+A term about a signal that is not available for a finding is false for it (never "zero"). Examples: `kev` · `kev&fixable,cvss>=9` · `direct&severity>=high` · `kev&fixable,cvss>=9&not-unreachable` · `risk-cvar95>=0.5`. The reachability terms need `--symbols` (and the analyzer); without it the command stops with an input error instead of letting them silently match nothing, and a finding that was not analyzed matches none of them. Reachability never changes the order of `rank`; it is shown and can be used in the gate.
 
 ### SARIF levels
 
 `error` if the finding is in KEV, or its CVSS rating (else the database rating) is critical or high; `warning` for medium or moderate and for unknown ratings; `note` for low. Rules carry GitHub's `security-severity` (the CVSS base score) when known. Results point at the project files that use the package.
 
 ### GitHub Actions example
+
+Use the official composite GitHub Action (`action.yml`, ADR 0048) with either direct feeds or a DSSE-signed offline bundle:
 
 ```yaml
 # .github/workflows/deprisk.yml
@@ -525,29 +517,28 @@ jobs:
         with:
           dotnet-version: 10.0.x
       - run: dotnet restore    # deprisk reads obj/project.assets.json
-      - run: dotnet tool install -g DepRisk.Cli --version 0.2.0-alpha.2   # pin the version
-      - name: Fetch advisory data (check the URLs; see docs/adr/0006 and 0007)
-        run: |
-          curl -fsSL -o NuGet.zip https://osv-vulnerabilities.storage.googleapis.com/NuGet/all.zip
-          curl -fsSL -o kev.json https://www.cisa.gov/sites/default/files/feeds/known_exploited_vulnerabilities.json
-          curl -fsSL -o epss.csv.gz https://epss.empiricalsecurity.com/epss_scores-current.csv.gz
-      - name: DepRisk gate
-        run: >
-          deprisk ci --advisories NuGet.zip --epss epss.csv.gz --kev kev.json
-          --fail-on "kev&fixable,cvss>=9" --format sarif --out deprisk.sarif
+      - name: DepRisk gate (official Action)
+        uses: codeoops-dev/DepRisk@v1.0.0
+        with:
+          version: 1.0.0
+          bundle: offline-bundle.zip
+          bundle-pubkey: release.pub
+          fail-on: 'kev&fixable,cvss>=9'
+          format: sarif
+          out: deprisk.sarif
       - uses: github/codeql-action/upload-sarif@v3
         if: always()           # upload findings even when the gate fails
         with:
           sarif_file: deprisk.sarif
 ```
 
-The advisory, EPSS, and KEV files are third-party data fetched by *your* workflow; DepRisk itself never downloads anything. Their digests and published dates are recorded in the output. A GitHub Action wrapper is on the roadmap.
+The advisory, EPSS, and KEV files (or signed bundle) are supplied by *your* workflow; DepRisk itself never downloads anything. Their digests and published dates are recorded in the output.
 
 ## Configuration
 
-> **Partially implemented (v0.3/v0.4 sections still planned).** Analysis commands (`scan`, `graph`, `match`, `rank`, `ci`, `reach`, `explain`, `vex`, `symbols`) read `./deprisk.toml` when present (`--config <file>` to choose another file, `--no-config` to ignore it; CLI options always override, and `deprisk doctor` validates it; ADR 0035). It is a strict subset of TOML read by DepRisk itself (zero dependencies; anything outside the subset or any unknown key is an error, exit code 4). For security reasons, executable paths (`--analyzer`), signing keys, and output paths cannot be set in `deprisk.toml`. Sections for unbuilt commands (`[assets]`, `[plan]`, `[apply]`, `[audit]`) remain *planned* ([docs/roadmap.md](docs/roadmap.md)).
+All analysis and planning commands (`scan`, `graph`, `match`, `rank`, `ci`, `reach`, `explain`, `vex`, `symbols`, `plan`, `verify`, `apply`) read `./deprisk.toml` when present (`--config <file>` to choose another file, `--no-config` to ignore it; CLI options always override, and `deprisk doctor` validates it; ADR 0035, ADR 0040). It is a strict subset of TOML parsed by DepRisk itself (zero dependencies; any unknown key is an error, exit code 4). For security reasons, executable paths (`--analyzer`, `--optimizer`, `--kernel`, `--git`), signing keys (`--key`), and output paths (`--out`) cannot be set in `deprisk.toml`.
 
-Works today (`deprisk.toml`):
+Complete `deprisk.toml` (`1.0.0`):
 
 ```toml
 [project]
@@ -558,7 +549,7 @@ strict = false
 advisories = "data/NuGet.zip"
 epss = "data/epss.csv.gz"
 kev = "data/kev.json"
-symbols = "symbols/"
+symbols = "data/symbols/"
 
 [reach]
 source = "src"
@@ -578,50 +569,19 @@ fail_on = "kev&fixable,cvss>=9"
 symbols_fail_on = "missing,incomplete"
 only_new = false
 data_freshness_days = 14
+license_allow = ["MIT", "Apache-2.0", "BSD-3-Clause"]
+
+[plan]
+budget = "6h"
+solver = "milp"            # greedy | milp
+catalog = "data/catalog.json"
+pin = ["lib-x"]
+no_major = ["lib-y"]
 
 [vex]
 product = "pkg:nuget/MyApp@1.0.0"
 author = "Example Corp"
 role = "vendor"
-```
-
-Planned sections for v0.3/v0.4 (not accepted yet):
-
-```toml
-[project]
-name = "my-service"
-entrypoints = ["src/Api/Program.cs", "src/Worker/Main.cs"]
-ecosystems = ["nuget", "npm"]
-
-[assets]
-# Impact tiers feed the risk model (ranges express uncertainty)
-default_impact = [3.0, 6.0]
-[assets.overrides]
-"src/Payments/**" = [8.0, 10.0]
-
-[risk]
-samples = 5000
-seed = 42
-cvar_alpha = 0.95
-risk_aversion = 0.3
-
-[plan]
-budget = "6h"
-solver = "highs"
-no_major = ["lib-y"]
-pin = ["lib-x"]
-
-[policy]
-fail_on = "reachable:p95>=7"
-license_allow = ["MIT", "Apache-2.0", "BSD-3-Clause"]
-data_freshness_days = 14
-
-[apply]
-validate_cmd = "dotnet test"
-sandbox = true
-
-[audit]
-key = ".deprisk/audit.key"
 ```
 
 ## Evaluation and reproducibility
@@ -720,12 +680,12 @@ Legend: ✅ implemented (built, tested, behaves as documented) · 🧪 experimen
 | Store | Local store under `.deprisk/store/` (`ILocalStore` / `FileLocalStore`), gate on new findings only (`ci --save-baseline`, `--only-new`), and data freshness policy (`--max-data-age`, `[policy] data_freshness_days`, ADR 0036) | ✅ |
 | Audit | Hash-chained signed log, `init`, `audit verify` (head pinning included) | ✅ |
 | Audit | Passphrase-protected audit key (`init --encrypt`, environment variable or file, interoperable with OpenSSL); streaming verification of large logs | ✅ |
-| Audit | Merkle checkpoints and external anchoring | 🗺️ |
+| Audit | Merkle checkpoints and external anchoring *(post-v1.0 / Later)* | 🗺️ |
 | Offline | Signed offline data bundles (`deprisk bundle create\|verify\|import`, DSSE ECDSA P-256 manifest + SHA-256 verification before extraction, ADR 0047) | ✅ |
 | Output | SARIF 2.1.0 and JSON for ranked findings (`rank`, `ci`) | ✅ |
 | Output | OpenVEX 0.2.0 export via `deprisk vex` (`not_affected` only under strict conditions, ADR 0016), checked in CI against the official OpenVEX JSON schema; signed as a DSSE envelope with an in-toto statement and verifiable with `deprisk vex verify` (ADR 0021). A statement is only as sound as the reachability verdict under it | ✅ |
 | Output | `deprisk explain`: evidence, reachability path, risk, and what would change it, as text or JSON (every sentence from a fixed template) | ✅ |
-| Output | Optional local-LLM narrative | 🗺️ |
+| Output | Optional local-LLM narrative *(post-v1.0 / Later)* | 🗺️ |
 | CI | `deprisk ci` + policy gate (`kev`, `ransomware`, `direct`, `fixable`, `cvss`, `epss`, `severity`) | ✅ |
 | CI | Reachability terms in the policy gate (`reachable`, `possibly-reachable`, `reach-unknown`, `unreachable`, `not-unreachable`) | ✅ |
 | CI | Risk quantiles as gate terms (`risk-mean>=`, `risk-p50>=`, `risk-p90>=`, `risk-p95>=`, `risk-cvar95>=`; strictly requires `--model risk` and a calibrated `--risk-params <file>`, ADR 0049) | ✅ |
