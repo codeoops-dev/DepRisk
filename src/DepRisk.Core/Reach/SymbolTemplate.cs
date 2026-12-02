@@ -88,7 +88,7 @@ public static class SymbolTemplate
     }
 
     /// <summary>Why an advisory id and package cannot be an entry of a symbol map of this language; null if they can.</summary>
-    internal static string? ProblemOf(string advisory, string package, string language)
+    public static string? ProblemOf(string advisory, string package, string language)
     {
         if (advisory.Length is 0 or > MaxAdvisoryLength || !advisory.All(c => char.IsAsciiLetterOrDigit(c) || c is '.' or '_' or ':' or '-'))
         {

@@ -20,15 +20,20 @@ internal static class SymbolsCommand
 
     public static ExitCode Run(string[] args, TextWriter output, TextWriter error, CliContext context)
     {
-        if (args.Length == 0 || args[0] is not ("template" or "check"))
+        if (args.Length == 0 || args[0] is not ("template" or "check" or "mine"))
         {
             throw new InvalidInputException(
                 args.Length == 0
-                    ? "'symbols' needs a subcommand. Available: template, check."
-                    : $"unknown symbols subcommand '{SafeText.Clean(args[0], 40)}'. Available: template, check.");
+                    ? "'symbols' needs a subcommand. Available: template, check, mine."
+                    : $"unknown symbols subcommand '{SafeText.Clean(args[0], 40)}'. Available: template, check, mine.");
         }
 
-        return args[0] == "check" ? RunCheck(args, output, error, context) : RunTemplate(args, output, context);
+        return args[0] switch
+        {
+            "check" => RunCheck(args, output, error, context),
+            "mine" => RunMine(args, output, context),
+            _ => RunTemplate(args, output, context),
+        };
     }
 
     private static ExitCode RunTemplate(string[] args, TextWriter output, CliContext context)
@@ -421,6 +426,178 @@ internal static class SymbolsCommand
         }
 
         text.Append("\nThis checks that the maps still fit the project, not that the symbols are right or the lists really complete (ADR 0025).\n");
+        return text.ToString();
+    }
+
+    private static ExitCode RunMine(string[] args, TextWriter output, CliContext context)
+    {
+        string? repo = null;
+        string? commit = null;
+        string? advisory = null;
+        string? package = null;
+        string language = SymbolLanguages.CSharp;
+        string format = "table";
+        string? outFile = null;
+        string? gitPath = null;
+        bool force = false;
+
+        for (int i = 1; i < args.Length; i++)
+        {
+            string arg = args[i];
+
+            if (OptionValue.TryValue(args, ref i, arg, "--repo", null, out string? value))
+            {
+                repo = value;
+            }
+            else if (OptionValue.TryValue(args, ref i, arg, "--commit", null, out value))
+            {
+                commit = value;
+            }
+            else if (OptionValue.TryValue(args, ref i, arg, "--advisory", null, out value))
+            {
+                advisory = value;
+            }
+            else if (OptionValue.TryValue(args, ref i, arg, "--package", "-p", out value))
+            {
+                package = value;
+            }
+            else if (OptionValue.TryValue(args, ref i, arg, "--language", null, out value))
+            {
+                language = value!;
+            }
+            else if (OptionValue.TryValue(args, ref i, arg, "--format", "-f", out value))
+            {
+                format = value!;
+            }
+            else if (OptionValue.TryValue(args, ref i, arg, "--out", "-o", out value))
+            {
+                outFile = value;
+            }
+            else if (OptionValue.TryValue(args, ref i, arg, "--git", null, out value))
+            {
+                gitPath = value;
+            }
+            else if (arg == "--force")
+            {
+                force = true;
+            }
+            else if (arg.StartsWith('-'))
+            {
+                throw new InvalidInputException($"unknown option '{SafeText.Clean(arg, 60)}' for 'symbols mine'.");
+            }
+            else
+            {
+                throw new InvalidInputException($"'symbols mine' takes named options (--repo, --commit, --advisory, --package), not positional '{SafeText.Clean(arg, 60)}'.");
+            }
+        }
+
+        if (!SupportedFormats.Contains(format, StringComparer.Ordinal))
+        {
+            throw new InvalidInputException($"format '{SafeText.Clean(format, 40)}' is not supported for 'symbols mine' (supported: {string.Join(", ", SupportedFormats)}).");
+        }
+
+        if (string.IsNullOrWhiteSpace(repo))
+        {
+            throw new InvalidInputException("'symbols mine' needs a local git clone: pass --repo <directory>.");
+        }
+
+        if (string.IsNullOrWhiteSpace(commit))
+        {
+            throw new InvalidInputException("'symbols mine' needs the fix commit: pass --commit <sha|ref>.");
+        }
+
+        if (string.IsNullOrWhiteSpace(advisory))
+        {
+            throw new InvalidInputException("'symbols mine' needs the advisory id: pass --advisory <id>.");
+        }
+
+        if (string.IsNullOrWhiteSpace(package))
+        {
+            throw new InvalidInputException("'symbols mine' needs the package name: pass --package <name>.");
+        }
+
+        if (force && outFile is null)
+        {
+            throw new InvalidInputException("--force only applies together with --out.");
+        }
+
+        SymbolMineOutcome outcome = SymbolMineService.Run(new SymbolMineOptions(
+            Path.GetFullPath(repo, context.WorkingDirectory),
+            commit,
+            advisory,
+            package,
+            language,
+            gitPath is null ? null : Path.GetFullPath(gitPath, context.WorkingDirectory)));
+
+        List<AuditChange> changes = [];
+        string? writeNote = null;
+
+        if (outFile is not null)
+        {
+            string outPath = Path.GetFullPath(outFile, context.WorkingDirectory);
+
+            if (File.Exists(outPath) && !force)
+            {
+                throw new InvalidInputException($"'{SafeText.Clean(outFile, 120)}' already exists and may hold a reviewed symbol map; nothing was written. Choose another name, or pass --force to replace it.");
+            }
+
+            bool existed = File.Exists(outPath);
+
+            try
+            {
+                File.WriteAllText(outPath, outcome.DraftJson, new UTF8Encoding(encoderShouldEmitUTF8Identifier: false));
+            }
+            catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+            {
+                throw new InvalidInputException($"cannot write '{SafeText.Clean(outFile, 120)}' ({ex.Message})", ex);
+            }
+
+            changes.Add(new AuditChange(outFile.Replace('\\', '/'), existed ? "existing file" : null, "written"));
+            writeNote = $"Wrote draft with {outcome.Candidates.Count} candidate symbol(s) to {SafeText.Clean(outFile, 120)}.";
+        }
+
+        AuditRecorder.RecordIfEnabled(
+            context,
+            new AuditDraft("symbols-mine", ArgRedactor.Redact(args), outcome.InputsDigest, Digest.Sha256Hex(outcome.DraftJson), changes));
+
+        if (format == "json")
+        {
+            output.Write(outFile is null ? outcome.DraftJson : writeNote + "\n");
+        }
+        else
+        {
+            output.Write(RenderMine(outcome, writeNote));
+        }
+
+        return ExitCode.Success;
+    }
+
+    private static string RenderMine(SymbolMineOutcome outcome, string? writeNote)
+    {
+        StringBuilder text = new();
+        text.Append($"deprisk symbols mine: {outcome.Candidates.Count} candidate symbol(s) from {outcome.CommitSha[..12]} ({outcome.Language})\n");
+        text.Append($"entry: {TerminalText.Safe(outcome.Advisory, 60)}  {TerminalText.Safe(outcome.Package, 80)}\n");
+
+        if (outcome.Candidates.Count == 0)
+        {
+            text.Append("\nNo candidate symbols were extracted from this commit's diff.\n");
+        }
+        else
+        {
+            text.Append('\n');
+
+            foreach (MinedCandidate c in outcome.Candidates)
+            {
+                text.Append($"  {TerminalText.Safe(c.Symbol, 100),-48}  {TerminalText.Safe(c.File, 80)}:{c.Line}\n");
+            }
+        }
+
+        if (writeNote is not null)
+        {
+            text.Append('\n').Append(writeNote).Append('\n');
+        }
+
+        text.Append("\nDraft has complete: null and source: \"\" on purpose (ADR 0038): review the candidates, set complete (true|false) and source before passing the file to 'reach'.\n");
         return text.ToString();
     }
 }
