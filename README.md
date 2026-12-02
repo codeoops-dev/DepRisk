@@ -525,9 +525,45 @@ The advisory, EPSS, and KEV files are third-party data fetched by *your* workflo
 
 ## Configuration
 
-> **Planned, not implemented.** No configuration file is read yet; everything is set with command-line options. The file will be a strict subset of TOML read by DepRisk itself (no dependency), and anything outside the subset will be an error, not ignored. The keys below are the design and will change as the commands they configure land ([docs/roadmap.md](docs/roadmap.md)).
+> **Partially implemented (v0.3/v0.4 sections still planned).** Analysis commands (`scan`, `graph`, `match`, `rank`, `ci`, `reach`, `explain`, `vex`, `symbols`) read `./deprisk.toml` when present (`--config <file>` to choose another file, `--no-config` to ignore it; CLI options always override, and `deprisk doctor` validates it; ADR 0035). It is a strict subset of TOML read by DepRisk itself (zero dependencies; anything outside the subset or any unknown key is an error, exit code 4). For security reasons, executable paths (`--analyzer`), signing keys, and output paths cannot be set in `deprisk.toml`. Sections for unbuilt commands (`[assets]`, `[plan]`, `[apply]`, `[audit]`) remain *planned* ([docs/roadmap.md](docs/roadmap.md)).
 
-`deprisk.toml`:
+Works today (`deprisk.toml`):
+
+```toml
+[project]
+ecosystem = "nuget"        # auto | nuget | npm
+strict = false
+
+[data]
+advisories = "data/NuGet.zip"
+epss = "data/epss.csv.gz"
+kev = "data/kev.json"
+symbols = "symbols/"
+
+[reach]
+source = "src"
+entrypoints_mode = "auto"  # auto | public-api | none
+entrypoints = ["MyApp.Program.Main"]
+timeout_seconds = 300
+
+[risk]
+model = "baseline"         # baseline | risk
+samples = 5000
+seed = 42
+rank_by = "mean"           # mean | p50 | p90 | p95 | cvar95
+params = "data/risk-params.json"
+
+[policy]
+fail_on = "kev&fixable,cvss>=9"
+symbols_fail_on = "missing,incomplete"
+
+[vex]
+product = "pkg:nuget/MyApp@1.0.0"
+author = "Example Corp"
+role = "vendor"
+```
+
+Planned sections for v0.3/v0.4 (not accepted yet):
 
 ```toml
 [project]
@@ -654,7 +690,7 @@ Legend: ✅ implemented (built, tested, behaves as documented) · 🧪 experimen
 | Eval | `deprisk bench` and `bench calibrate`: labeled-case benchmark harness with baselines B1/B2/B3, a held-out split, a temporal leakage guard, reachability against ground truth, calibration measures and a fit of the Reach factor (ADR 0017, ADR 0018). Only a synthetic smoke dataset exists; **no benchmark result has been produced yet** | ✅ |
 | Plan | MILP optimizer with CVaR | 🗺️ |
 | Verify | SPARK kernel (P1–P6) | 🗺️ |
-| Config | `deprisk.toml` (a strict TOML subset read by DepRisk itself) | 🗺️ |
+| Config | `deprisk.toml` (strict TOML subset parsed by DepRisk itself; `[project]`, `[data]`, `[reach]`, `[risk]`, `[policy]`, `[vex]`; CLI overrides; validated by `doctor`, ADR 0035) | ✅ |
 | Store | Local store under `.deprisk/`, a gate on new findings only, a data freshness policy | 🗺️ |
 | Audit | Hash-chained signed log, `init`, `audit verify` (head pinning included) | ✅ |
 | Audit | Passphrase-protected audit key (`init --encrypt`, environment variable or file, interoperable with OpenSSL); streaming verification of large logs | ✅ |

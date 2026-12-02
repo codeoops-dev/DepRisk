@@ -1,5 +1,6 @@
 using DepRisk.Core;
 using DepRisk.Core.Reach;
+using DepRisk.Data.Config;
 using DepRisk.Data.Reach;
 
 namespace DepRisk.Cli;
@@ -13,6 +14,9 @@ internal sealed class ReachArgs
     private const int DefaultTimeoutSeconds = 300;
     private const int MaxTimeoutSeconds = 3600;
     private static readonly string[] EntrypointModes = ["auto", "public-api", "none"];
+
+    private bool _modeSet;
+    private bool _timeoutSet;
 
     public string? Symbols { get; private set; }
 
@@ -47,6 +51,7 @@ internal sealed class ReachArgs
         else if (OptionValue.TryValue(args, ref index, arg, "--entrypoints", null, out value))
         {
             Mode = value!;
+            _modeSet = true;
         }
         else if (OptionValue.TryValue(args, ref index, arg, "--entrypoint", null, out value))
         {
@@ -60,6 +65,7 @@ internal sealed class ReachArgs
             }
 
             TimeoutSeconds = seconds;
+            _timeoutSet = true;
         }
         else
         {
@@ -68,6 +74,33 @@ internal sealed class ReachArgs
 
         AnyGiven = true;
         return true;
+    }
+
+    /// <summary>Applies defaults from <c>deprisk.toml</c> for options not passed on the command line (ADR 0035).</summary>
+    public void ApplyConfig(LoadedConfig? loaded)
+    {
+        if (loaded is null)
+        {
+            return;
+        }
+
+        Symbols ??= loaded.ResolvePath(loaded.Config.Data.Symbols);
+        Source ??= loaded.ResolvePath(loaded.Config.Reach.Source);
+
+        if (!_modeSet && loaded.Config.Reach.EntrypointsMode is not null)
+        {
+            Mode = loaded.Config.Reach.EntrypointsMode;
+        }
+
+        if (ExplicitEntrypoints.Count == 0 && loaded.Config.Reach.Entrypoints is { Count: > 0 } fromConfig)
+        {
+            ExplicitEntrypoints.AddRange(fromConfig);
+        }
+
+        if (!_timeoutSet && loaded.Config.Reach.TimeoutSeconds is { } timeout)
+        {
+            TimeoutSeconds = timeout;
+        }
     }
 
     /// <summary>Checks the values. <paramref name="symbolsRequired"/> is true for <c>reach</c>; elsewhere the options are optional but depend on <c>--symbols</c>.</summary>

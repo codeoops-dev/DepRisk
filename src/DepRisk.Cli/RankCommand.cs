@@ -7,6 +7,7 @@ using DepRisk.Core.Model;
 using DepRisk.Core.Risk;
 using DepRisk.Core.Policy;
 using DepRisk.Data;
+using DepRisk.Data.Config;
 using DepRisk.Data.Risk;
 using DepRisk.Data.Reach;
 using DepRisk.Data.Sarif;
@@ -76,6 +77,13 @@ internal static class RankCommand
         {
             throw new InvalidInputException(
                 $"format '{format}' is not supported for '{commandName}' (supported: {string.Join(", ", SupportedFormats)}).");
+        }
+
+        LoadedConfig? loadedConfig = analysis.LoadAndApplyConfig(context);
+
+        if (ci)
+        {
+            failOn ??= loadedConfig?.Config.Policy.FailOn;
         }
 
         analysis.RequireAdvisories(
@@ -152,7 +160,7 @@ internal static class RankCommand
 
         AuditRecorder.RecordIfEnabled(
             context,
-            new AuditDraft(commandName, ArgRedactor.Redact(args), outcome.InputsDigest, Digest.Sha256Hex(json), changes));
+            new AuditDraft(commandName, ArgRedactor.Redact(args), ConfigArgs.FoldDigest(outcome.InputsDigest, loadedConfig), Digest.Sha256Hex(json), changes));
 
         if (outFile is null)
         {

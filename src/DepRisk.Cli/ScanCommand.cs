@@ -3,6 +3,7 @@ using DepRisk.Audit;
 using DepRisk.Core;
 using DepRisk.Core.Model;
 using DepRisk.Data;
+using DepRisk.Data.Config;
 
 namespace DepRisk.Cli;
 
@@ -20,12 +21,19 @@ internal static class ScanCommand
         string path = ".";
         string format = "table";
         Ecosystem? ecosystem = null;
+        bool ecosystemSet = false;
         string? outFile = null;
         bool pathSet = false;
+        ConfigArgs configArgs = new();
 
         for (int i = 0; i < args.Length; i++)
         {
             string arg = args[i];
+
+            if (configArgs.TryRead(args, ref i, arg))
+            {
+                continue;
+            }
 
             if (OptionValue.TryValue(args, ref i, arg, "--format", "-f", out string? value))
             {
@@ -38,6 +46,7 @@ internal static class ScanCommand
             else if (OptionValue.TryValue(args, ref i, arg, EcosystemOption.Name, null, out value))
             {
                 ecosystem = EcosystemOption.Parse(value!, "scan");
+                ecosystemSet = true;
             }
             else if (arg.StartsWith('-'))
             {
@@ -60,6 +69,13 @@ internal static class ScanCommand
                 $"format '{format}' is not supported for 'scan' (supported: {string.Join(", ", SupportedFormats)}).");
         }
 
+        LoadedConfig? loadedConfig = configArgs.Load(context);
+
+        if (!ecosystemSet && loadedConfig is { Config.Project.EcosystemSet: true })
+        {
+            ecosystem = loadedConfig.Config.Project.Ecosystem;
+        }
+
         string scanPath = Path.GetFullPath(path, context.WorkingDirectory);
         ScanOutcome outcome = ScanService.ScanDetailed(scanPath, new ToolInfo(ProductInfo.CommandName, VersionInfo.Current), ecosystem);
 
@@ -79,7 +95,7 @@ internal static class ScanCommand
 
         AuditRecorder.RecordIfEnabled(
             context,
-            new AuditDraft("scan", ArgRedactor.Redact(args), outcome.InputsDigest, Digest.Sha256Hex(json), changes));
+            new AuditDraft("scan", ArgRedactor.Redact(args), ConfigArgs.FoldDigest(outcome.InputsDigest, loadedConfig), Digest.Sha256Hex(json), changes));
 
         if (outFile is null)
         {

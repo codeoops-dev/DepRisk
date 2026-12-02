@@ -5,6 +5,7 @@ using DepRisk.Audit;
 using DepRisk.Core;
 using DepRisk.Core.Model;
 using DepRisk.Data;
+using DepRisk.Data.Config;
 using DepRisk.Data.OpenVex;
 using DepRisk.Data.Reach;
 
@@ -105,6 +106,11 @@ internal static class VexCommand
             }
         }
 
+        LoadedConfig? loadedConfig = analysis.LoadAndApplyConfig(context);
+        product ??= loadedConfig?.Config.Vex.Product;
+        author ??= loadedConfig?.Config.Vex.Author;
+        role ??= loadedConfig?.Config.Vex.Role;
+
         string productValue = Required(product, "--product", "the product the statements are about, as a Package URL or an IRI (for example pkg:nuget/MyApp@1.0.0)", 500);
         string authorValue = Required(author, "--author", "who makes these statements (a person, a team, or an organization)", 200);
 
@@ -200,7 +206,7 @@ internal static class VexCommand
 
         AuditRecorder.RecordIfEnabled(
             context,
-            new AuditDraft("vex", ArgRedactor.Redact(args), pipeline.Ranking.InputsDigest, Digest.Sha256Hex(written), changes));
+            new AuditDraft("vex", ArgRedactor.Redact(args), ConfigArgs.FoldDigest(pipeline.Ranking.InputsDigest, loadedConfig), Digest.Sha256Hex(written), changes));
 
         if (outFile is null)
         {

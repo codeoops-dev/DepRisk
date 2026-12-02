@@ -4,6 +4,7 @@ using DepRisk.Core;
 using DepRisk.Core.Model;
 using DepRisk.Core.Reach;
 using DepRisk.Data;
+using DepRisk.Data.Config;
 using DepRisk.Data.Reach;
 
 namespace DepRisk.Cli;
@@ -37,14 +38,21 @@ internal static class SymbolsCommand
         string? symbols = null;
         string format = "table";
         Ecosystem? ecosystem = null;
+        bool ecosystemSet = false;
         string? outFile = null;
         bool strict = false;
         bool force = false;
         bool pathSet = false;
+        ConfigArgs configArgs = new();
 
         for (int i = 1; i < args.Length; i++)
         {
             string arg = args[i];
+
+            if (configArgs.TryRead(args, ref i, arg))
+            {
+                continue;
+            }
 
             if (OptionValue.TryValue(args, ref i, arg, "--advisories", "-a", out string? value))
             {
@@ -65,6 +73,7 @@ internal static class SymbolsCommand
             else if (OptionValue.TryValue(args, ref i, arg, EcosystemOption.Name, null, out value))
             {
                 ecosystem = EcosystemOption.Parse(value!, "symbols template");
+                ecosystemSet = true;
             }
             else if (arg == "--strict")
             {
@@ -92,6 +101,20 @@ internal static class SymbolsCommand
         if (!SupportedFormats.Contains(format, StringComparer.Ordinal))
         {
             throw new InvalidInputException($"format '{SafeText.Clean(format, 40)}' is not supported for 'symbols template' (supported: {string.Join(", ", SupportedFormats)}).");
+        }
+
+        LoadedConfig? loadedConfig = configArgs.Load(context);
+        advisories ??= loadedConfig?.ResolvePath(loadedConfig.Config.Data.Advisories);
+        symbols ??= loadedConfig?.ResolvePath(loadedConfig.Config.Data.Symbols);
+
+        if (!ecosystemSet && loadedConfig is { Config.Project.EcosystemSet: true })
+        {
+            ecosystem = loadedConfig.Config.Project.Ecosystem;
+        }
+
+        if (!strict && loadedConfig?.Config.Project.Strict == true)
+        {
+            strict = true;
         }
 
         if (advisories is null)
@@ -151,7 +174,7 @@ internal static class SymbolsCommand
 
         AuditRecorder.RecordIfEnabled(
             context,
-            new AuditDraft("symbols-template", ArgRedactor.Redact(args), outcome.InputsDigest, Digest.Sha256Hex(outcome.DraftJson), changes));
+            new AuditDraft("symbols-template", ArgRedactor.Redact(args), ConfigArgs.FoldDigest(outcome.InputsDigest, loadedConfig), Digest.Sha256Hex(outcome.DraftJson), changes));
 
         if (format == "json")
         {
@@ -246,12 +269,19 @@ internal static class SymbolsCommand
         string? symbols = null;
         string? failOn = null;
         Ecosystem? ecosystem = null;
+        bool ecosystemSet = false;
         bool strict = false;
         bool pathSet = false;
+        ConfigArgs configArgs = new();
 
         for (int i = 1; i < args.Length; i++)
         {
             string arg = args[i];
+
+            if (configArgs.TryRead(args, ref i, arg))
+            {
+                continue;
+            }
 
             if (OptionValue.TryValue(args, ref i, arg, "--advisories", "-a", out string? value))
             {
@@ -268,6 +298,7 @@ internal static class SymbolsCommand
             else if (OptionValue.TryValue(args, ref i, arg, EcosystemOption.Name, null, out value))
             {
                 ecosystem = EcosystemOption.Parse(value!, "symbols check");
+                ecosystemSet = true;
             }
             else if (arg == "--strict")
             {
@@ -286,6 +317,21 @@ internal static class SymbolsCommand
             {
                 throw new InvalidInputException("'symbols check' takes at most one path.");
             }
+        }
+
+        LoadedConfig? loadedConfig = configArgs.Load(context);
+        advisories ??= loadedConfig?.ResolvePath(loadedConfig.Config.Data.Advisories);
+        symbols ??= loadedConfig?.ResolvePath(loadedConfig.Config.Data.Symbols);
+        failOn ??= loadedConfig?.Config.Policy.SymbolsFailOn;
+
+        if (!ecosystemSet && loadedConfig is { Config.Project.EcosystemSet: true })
+        {
+            ecosystem = loadedConfig.Config.Project.Ecosystem;
+        }
+
+        if (!strict && loadedConfig?.Config.Project.Strict == true)
+        {
+            strict = true;
         }
 
         if (advisories is null)
@@ -313,7 +359,7 @@ internal static class SymbolsCommand
 
         AuditRecorder.RecordIfEnabled(
             context,
-            new AuditDraft("symbols-check", ArgRedactor.Redact(args), outcome.InputsDigest, Digest.Sha256Hex(text), []));
+            new AuditDraft("symbols-check", ArgRedactor.Redact(args), ConfigArgs.FoldDigest(outcome.InputsDigest, loadedConfig), Digest.Sha256Hex(text), []));
 
         output.Write(text);
 

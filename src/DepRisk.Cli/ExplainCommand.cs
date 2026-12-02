@@ -4,6 +4,7 @@ using DepRisk.Core;
 using DepRisk.Core.Explain;
 using DepRisk.Core.Model;
 using DepRisk.Data;
+using DepRisk.Data.Config;
 using DepRisk.Data.Reach;
 
 namespace DepRisk.Cli;
@@ -77,6 +78,8 @@ internal static class ExplainCommand
             throw new InvalidInputException($"format '{format}' is not supported for 'explain' (supported: {string.Join(", ", SupportedFormats)}).");
         }
 
+        LoadedConfig? loadedConfig = analysis.LoadAndApplyConfig(context);
+
         ToolInfo tool = new(ProductInfo.CommandName, VersionInfo.Current);
         RankPipelineOutcome pipeline = RankPipeline.Run(
             analysis.ToPipelineOptions("explain", Path.GetFullPath(path, context.WorkingDirectory), context),
@@ -111,7 +114,7 @@ internal static class ExplainCommand
 
         AuditRecorder.RecordIfEnabled(
             context,
-            new AuditDraft("explain", ArgRedactor.Redact(args), pipeline.Ranking.InputsDigest, Digest.Sha256Hex(json), changes));
+            new AuditDraft("explain", ArgRedactor.Redact(args), ConfigArgs.FoldDigest(pipeline.Ranking.InputsDigest, loadedConfig), Digest.Sha256Hex(json), changes));
 
         output.Write(outFile is null ? text : $"Wrote {format} explanation to {outFile} ({result.Findings.Count} finding(s))\n");
         return ExitCode.Success;

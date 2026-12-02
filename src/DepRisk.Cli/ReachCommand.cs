@@ -4,6 +4,7 @@ using DepRisk.Core;
 using DepRisk.Core.Model;
 using DepRisk.Core.Reach;
 using DepRisk.Data;
+using DepRisk.Data.Config;
 using DepRisk.Data.Reach;
 
 namespace DepRisk.Cli;
@@ -23,8 +24,10 @@ internal static class ReachCommand
         string path = ".";
         string? advisories = null;
         ReachArgs reach = new();
+        ConfigArgs configArgs = new();
         string format = "table";
         Ecosystem? ecosystem = null;
+        bool ecosystemSet = false;
         string? outFile = null;
         bool strict = false;
         bool pathSet = false;
@@ -32,6 +35,11 @@ internal static class ReachCommand
         for (int i = 0; i < args.Length; i++)
         {
             string arg = args[i];
+
+            if (configArgs.TryRead(args, ref i, arg))
+            {
+                continue;
+            }
 
             if (reach.TryRead(args, ref i, arg))
             {
@@ -53,6 +61,7 @@ internal static class ReachCommand
             else if (OptionValue.TryValue(args, ref i, arg, EcosystemOption.Name, null, out value))
             {
                 ecosystem = EcosystemOption.Parse(value!, "reach");
+                ecosystemSet = true;
             }
             else if (arg == "--strict")
             {
@@ -76,6 +85,20 @@ internal static class ReachCommand
         if (!SupportedFormats.Contains(format, StringComparer.Ordinal))
         {
             throw new InvalidInputException($"format '{format}' is not supported for 'reach' (supported: {string.Join(", ", SupportedFormats)}).");
+        }
+
+        LoadedConfig? loadedConfig = configArgs.Load(context);
+        advisories ??= loadedConfig?.ResolvePath(loadedConfig.Config.Data.Advisories);
+        reach.ApplyConfig(loadedConfig);
+
+        if (!ecosystemSet && loadedConfig is { Config.Project.EcosystemSet: true })
+        {
+            ecosystem = loadedConfig.Config.Project.Ecosystem;
+        }
+
+        if (!strict && loadedConfig?.Config.Project.Strict == true)
+        {
+            strict = true;
         }
 
         if (advisories is null)
@@ -117,7 +140,7 @@ internal static class ReachCommand
 
         AuditRecorder.RecordIfEnabled(
             context,
-            new AuditDraft("reach", ArgRedactor.Redact(args), outcome.InputsDigest, Digest.Sha256Hex(json), changes));
+            new AuditDraft("reach", ArgRedactor.Redact(args), ConfigArgs.FoldDigest(outcome.InputsDigest, loadedConfig), Digest.Sha256Hex(json), changes));
 
         if (outFile is null)
         {

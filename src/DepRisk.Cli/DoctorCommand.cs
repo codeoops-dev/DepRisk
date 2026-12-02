@@ -2,6 +2,7 @@ using System.Runtime.InteropServices;
 using System.Text;
 using System.Text.Json;
 using DepRisk.Audit;
+using DepRisk.Data.Config;
 using DepRisk.Data.Reach;
 using DepRisk.Core;
 
@@ -251,11 +252,22 @@ internal static class DoctorCommand
 
     private static Check CheckConfig(CliContext context)
     {
-        string path = Path.Combine(context.WorkingDirectory, "deprisk.toml");
+        string path = Path.Combine(context.WorkingDirectory, DepRiskConfigLoader.DefaultFileName);
 
-        return File.Exists(path)
-            ? new Check(Status.Ok, "config", path)
-            : new Check(Status.Info, "config", "deprisk.toml not found in the current directory (optional at this stage)");
+        if (!File.Exists(path))
+        {
+            return new Check(Status.Info, "config", "deprisk.toml not found in the current directory (optional)");
+        }
+
+        try
+        {
+            LoadedConfig loaded = DepRiskConfigLoader.Load(path);
+            return new Check(Status.Ok, "config", $"{loaded.Path} (valid, sha256:{loaded.Sha256[..12]})");
+        }
+        catch (InvalidInputException ex)
+        {
+            return new Check(Status.Warn, "config", $"{path} is invalid: {ex.Message}");
+        }
     }
 
     private static string? FindExecutable(string name)

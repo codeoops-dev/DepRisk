@@ -2,6 +2,7 @@ using System.Globalization;
 using DepRisk.Core;
 using DepRisk.Core.Risk;
 using DepRisk.Data;
+using DepRisk.Data.Config;
 using DepRisk.Data.Risk;
 
 namespace DepRisk.Cli;
@@ -15,8 +16,10 @@ namespace DepRisk.Cli;
 internal sealed class RiskOptionArgs(int defaultSamples)
 {
     private string _samples = defaultSamples.ToString(CultureInfo.InvariantCulture);
+    private bool _samplesSet;
     private string? _seed;
     private string _rankBy = "mean";
+    private bool _rankBySet;
     private string? _riskParams;
     private int _samplesValue;
     private ulong? _seedValue;
@@ -30,6 +33,7 @@ internal sealed class RiskOptionArgs(int defaultSamples)
         if (OptionValue.TryValue(args, ref index, arg, "--samples", null, out string? value))
         {
             _samples = value!;
+            _samplesSet = true;
         }
         else if (OptionValue.TryValue(args, ref index, arg, "--seed", null, out value))
         {
@@ -38,6 +42,7 @@ internal sealed class RiskOptionArgs(int defaultSamples)
         else if (OptionValue.TryValue(args, ref index, arg, "--rank-by", null, out value))
         {
             _rankBy = value!;
+            _rankBySet = true;
         }
         else if (OptionValue.TryValue(args, ref index, arg, "--risk-params", null, out value))
         {
@@ -50,6 +55,32 @@ internal sealed class RiskOptionArgs(int defaultSamples)
 
         AnyGiven = true;
         return true;
+    }
+
+    /// <summary>Applies defaults from <c>deprisk.toml</c> for options not passed on the command line (ADR 0035).</summary>
+    public void ApplyConfig(LoadedConfig? loaded)
+    {
+        if (loaded is null)
+        {
+            return;
+        }
+
+        if (!_samplesSet && loaded.Config.Risk.Samples is { } samples)
+        {
+            _samples = samples.ToString(CultureInfo.InvariantCulture);
+        }
+
+        if (_seed is null && loaded.Config.Risk.Seed is { } seed)
+        {
+            _seed = seed.ToString(CultureInfo.InvariantCulture);
+        }
+
+        if (!_rankBySet && loaded.Config.Risk.RankBy is not null)
+        {
+            _rankBy = loaded.Config.Risk.RankBy;
+        }
+
+        _riskParams ??= loaded.ResolvePath(loaded.Config.Risk.Params);
     }
 
     public void Validate()

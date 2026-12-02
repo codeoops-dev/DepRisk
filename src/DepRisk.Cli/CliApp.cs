@@ -163,6 +163,7 @@ internal static class CliApp
         output.WriteLine("  version       Print the version");
         output.WriteLine("  help          Show this help");
         output.WriteLine();
+        output.WriteLine("Configuration: analysis commands read ./deprisk.toml when present (--config <file> or --no-config; CLI options override).");
         output.WriteLine("Planned commands (see the roadmap): plan, verify, apply, bundle");
         output.WriteLine($"Documentation: {ProductInfo.RepositoryUrl}");
     }

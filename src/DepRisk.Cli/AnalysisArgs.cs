@@ -1,13 +1,15 @@
 using DepRisk.Core;
 using DepRisk.Core.Risk;
 using DepRisk.Data;
+using DepRisk.Data.Config;
 using DepRisk.Data.Risk;
 
 namespace DepRisk.Cli;
 
 /// <summary>
 /// The options that describe an analysis (what <c>rank</c> computes), for the commands that explain or export it:
-/// <c>--advisories</c>, <c>--epss</c>, <c>--kev</c>, <c>--ecosystem</c>, <c>--strict</c>, the reachability options, and the risk model options.
+/// <c>--advisories</c>, <c>--epss</c>, <c>--kev</c>, <c>--ecosystem</c>, <c>--strict</c>, <c>--config</c>, <c>--no-config</c>,
+/// the reachability options, and the risk model options.
 /// </summary>
 internal sealed class AnalysisArgs
 {
@@ -15,8 +17,12 @@ internal sealed class AnalysisArgs
     private string? _epss;
     private string? _kev;
     private Ecosystem? _ecosystem;
+    private bool _ecosystemSet;
     private string _model = "baseline";
+    private bool _modelSet;
     private readonly RiskOptionArgs _risk = new(5000);
+
+    public ConfigArgs Config { get; } = new();
 
     public ReachArgs Reach { get; } = new();
 
@@ -24,6 +30,11 @@ internal sealed class AnalysisArgs
 
     public bool TryRead(string[] args, ref int index, string arg, string commandName)
     {
+        if (Config.TryRead(args, ref index, arg))
+        {
+            return true;
+        }
+
         if (Reach.TryRead(args, ref index, arg))
         {
             return true;
@@ -49,10 +60,12 @@ internal sealed class AnalysisArgs
         else if (OptionValue.TryValue(args, ref index, arg, EcosystemOption.Name, null, out value))
         {
             _ecosystem = EcosystemOption.Parse(value!, commandName);
+            _ecosystemSet = true;
         }
         else if (OptionValue.TryValue(args, ref index, arg, "--model", null, out value))
         {
             _model = value!;
+            _modelSet = true;
         }
         else if (arg == "--strict")
         {
@@ -64,6 +77,40 @@ internal sealed class AnalysisArgs
         }
 
         return true;
+    }
+
+    /// <summary>Loads <c>deprisk.toml</c> (if enabled) and fills in any options not passed on the command line (ADR 0035).</summary>
+    public LoadedConfig? LoadAndApplyConfig(CliContext context)
+    {
+        LoadedConfig? loaded = Config.Load(context);
+
+        if (loaded is null)
+        {
+            return null;
+        }
+
+        _advisories ??= loaded.ResolvePath(loaded.Config.Data.Advisories);
+        _epss ??= loaded.ResolvePath(loaded.Config.Data.Epss);
+        _kev ??= loaded.ResolvePath(loaded.Config.Data.Kev);
+
+        if (!_ecosystemSet && loaded.Config.Project.EcosystemSet)
+        {
+            _ecosystem = loaded.Config.Project.Ecosystem;
+        }
+
+        if (!Strict && loaded.Config.Project.Strict == true)
+        {
+            Strict = true;
+        }
+
+        if (!_modelSet && loaded.Config.Risk.Model is not null)
+        {
+            _model = loaded.Config.Risk.Model;
+        }
+
+        Reach.ApplyConfig(loaded);
+        _risk.ApplyConfig(loaded);
+        return loaded;
     }
 
     /// <summary>Checks that <c>--advisories</c> was given. A command that wants its own wording for the error passes it as <paramref name="message"/>.</summary>
