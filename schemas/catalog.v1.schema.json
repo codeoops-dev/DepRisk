@@ -1,0 +1,68 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://deprisk.codeoops.com/schemas/catalog.v1.schema.json",
+  "title": "DepRisk candidate version catalog (v1)",
+  "description": "Offline catalog of candidate package versions, licenses, and declared dependency ranges for remediation planning (ADR 0039).",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schemaVersion", "ecosystem", "source", "packages"],
+  "properties": {
+    "schemaVersion": {
+      "const": 1
+    },
+    "ecosystem": {
+      "type": "string",
+      "enum": ["nuget", "npm"]
+    },
+    "generatedAt": {
+      "type": ["string", "null"]
+    },
+    "source": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 200
+    },
+    "packages": {
+      "type": "array",
+      "maxItems": 50000,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["id", "versions"],
+        "properties": {
+          "id": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 200
+          },
+          "versions": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": ["version", "dependencies"],
+              "properties": {
+                "version": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 128
+                },
+                "license": {
+                  "type": ["string", "null"],
+                  "maxLength": 200
+                },
+                "dependencies": {
+                  "type": "object",
+                  "additionalProperties": {
+                    "type": "string",
+                    "maxLength": 256
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  }
+}

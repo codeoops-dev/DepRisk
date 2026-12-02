@@ -91,6 +91,9 @@ internal static class CliApp
             case "symbols":
                 return SymbolsCommand.Run(args[1..], output, error, context);
 
+            case "catalog":
+                return CatalogCommand.Run(args[1..], output, context);
+
             case "explain":
                 return ExplainCommand.Run(args[1..], output, context);
 
@@ -142,6 +145,9 @@ internal static class CliApp
         output.WriteLine("                  --advisories <...>  --symbols <file|dir>  --fail-on missing,incomplete,unused  --strict  --ecosystem auto|nuget|npm");
         output.WriteLine("  symbols mine  Draft candidate symbols from a fix commit in a local git clone (offline; draft keeps complete: null)");
         output.WriteLine("                  --repo <dir>  --commit <sha|ref>  --advisory <id>  --package <name>  [--language csharp|javascript]  --format table|json  --out <file>  --force  --git <path>");
+        output.WriteLine("  catalog build [path]  Build an offline catalog.v1 of candidate versions from a local NuGet package cache");
+        output.WriteLine("                  --cache <dir>  --all  --out <file>");
+        output.WriteLine("  catalog check <file>  Validate a catalog.v1 candidate-version file offline");
         output.WriteLine("  explain <id> [path]  Why a finding stands where it does: evidence, reachability path, risk, what would change it");
         output.WriteLine("                  --advisories <...>  --package <id>  (analysis options as for rank)  --format table|json  --out <file>");
         output.WriteLine("  vex [path]    OpenVEX 0.2.0 statements for the findings (not_affected only for proven unreachable ones)");

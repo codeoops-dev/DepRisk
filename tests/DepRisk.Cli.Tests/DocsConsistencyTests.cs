@@ -100,7 +100,7 @@ public sealed partial class DocsConsistencyTests
         return commands;
     }
 
-    private static bool IsCommandPrefix(string word) => word is "symbols" or "vex" or "bench" or "audit";
+    private static bool IsCommandPrefix(string word) => word is "symbols" or "vex" or "bench" or "audit" or "catalog";
 
     [Fact]
     public void Every_command_in_the_help_text_is_in_the_readme_usage_table()

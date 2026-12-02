@@ -12,6 +12,7 @@ Every file DepRisk writes for other tools or for later runs is described here wi
 | [`bench-result.v1.schema.json`](bench-result.v1.schema.json) | `deprisk bench --format json` | implemented |
 | [`doctor.v1.schema.json`](doctor.v1.schema.json) | `deprisk doctor --format json` (machine-specific, not deterministic across machines) | implemented |
 | [`store-baseline.v1.schema.json`](store-baseline.v1.schema.json) | local store baseline snapshot (`.deprisk/store/baseline.json`, ADR 0036) | implemented |
+| [`catalog.v1.schema.json`](catalog.v1.schema.json) | offline candidate version catalog (`deprisk catalog build\|check`, input for v0.3 planning, ADR 0039) | implemented |
 | [`audit-entry.v1.schema.json`](audit-entry.v1.schema.json) | audit log (`.deprisk/audit.log`, one JSON object per line; format in [`docs/audit-log.md`](../docs/audit-log.md)) | implemented |
 
 Planned: `plan`, `reach-request` / `reach-response` (analyzer protocol), `bundle-manifest`.

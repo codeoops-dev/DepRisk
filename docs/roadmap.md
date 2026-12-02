@@ -67,13 +67,13 @@ Items that wait for real data and are not scheduled until it exists: the micro-a
 
 ## v0.3: optimizer, plan format, `plan` and `apply --dry-run`
 
-Not started. Starts after v0.2 code-complete. The design is in [`docs/method.md`](method.md), sections 5 to 7. Order, each step behind an ADR:
+Started (after `0.2.0-alpha.2` shipped v0.2 code-complete). The design is in [`docs/method.md`](method.md), sections 5 to 7. Order, each step behind an ADR:
 
-1. **ADR: the catalog of candidate versions** (format, who produces it, how it is signed and consumed offline).
-2. **ADR: the optimizer process and its protocol**, then the solver-free baseline plan so the verifier and the benchmark have something to compare against.
-3. **ADR: `plan.v1` and the policy file.**
-4. **ADR: the effort model** (`base(change class)` table and the default for `use`), parameters uncalibrated.
-5. The MILP and CVaR objective behind the same protocol, then `plan` and `apply --dry-run` with audit entries.
+1. **S34 (DONE, ADR 0039): the catalog of candidate versions** (`catalog.v1`, `deprisk catalog build|check`, deterministic candidate pruning).
+2. **S35: the effort model** (`base(change class)` table and `use` default, integer scaled costs, uncalibrated) + **`plan.v1` and the `[plan]` policy config**.
+3. **S36: the optimizer process and its JSON protocol**, plus the solver-free greedy baseline so the verifier and benchmark have a baseline to compare against.
+4. **S37: `deprisk plan` and `deprisk apply --dry-run`** with audit entries.
+5. **S38: the MILP and CVaR objective** behind the same protocol.
 
 ## v0.4 to v1.0
 
