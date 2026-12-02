@@ -21,7 +21,7 @@ public sealed record DepRiskConfig(
         new DataConfig(null, null, null, null),
         new ReachConfig(null, null, null, null),
         new RiskConfig(null, null, null, null, null),
-        new PolicyConfig(null, null),
+        new PolicyConfig(null, null, null, null),
         new VexConfig(null, null, null));
 
     private static readonly string[] EntrypointModes = ["auto", "public-api", "none"];
@@ -296,6 +296,8 @@ public sealed record DepRiskConfig(
     {
         string? failOn = null;
         string? symbolsFailOn = null;
+        int? dataFreshnessDays = null;
+        bool? onlyNew = null;
 
         foreach (TomlEntry entry in table.Entries.Values)
         {
@@ -331,12 +333,29 @@ public sealed record DepRiskConfig(
                     break;
                 }
 
+                case "data_freshness_days":
+                {
+                    TomlInteger integer = RequireInteger(entry, sourceName);
+
+                    if (!integer.TryGetInt32(out int days) || days < DataFreshness.MinDays || days > DataFreshness.MaxDays)
+                    {
+                        throw Error(sourceName, entry.LineNumber, $"policy.data_freshness_days must be a whole number from {DataFreshness.MinDays} to {DataFreshness.MaxDays}.");
+                    }
+
+                    dataFreshnessDays = days;
+                    break;
+                }
+
+                case "only_new":
+                    onlyNew = RequireBool(entry, sourceName);
+                    break;
+
                 default:
                     throw UnknownKey(sourceName, table.Name, entry);
             }
         }
 
-        return new PolicyConfig(failOn, symbolsFailOn);
+        return new PolicyConfig(failOn, symbolsFailOn, dataFreshnessDays, onlyNew);
     }
 
     private static VexConfig ParseVex(TomlTable table, string sourceName)
@@ -417,6 +436,6 @@ public sealed record ReachConfig(string? Source, string? EntrypointsMode, IReadO
 
 public sealed record RiskConfig(string? Model, int? Samples, ulong? Seed, string? RankBy, string? Params);
 
-public sealed record PolicyConfig(string? FailOn, string? SymbolsFailOn);
+public sealed record PolicyConfig(string? FailOn, string? SymbolsFailOn, int? DataFreshnessDays, bool? OnlyNew);
 
 public sealed record VexConfig(string? Product, string? Author, string? Role);

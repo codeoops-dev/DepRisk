@@ -6,11 +6,13 @@ using DepRisk.Core.Cvss;
 using DepRisk.Core.Model;
 using DepRisk.Core.Risk;
 using DepRisk.Core.Policy;
+using DepRisk.Core.Store;
 using DepRisk.Data;
 using DepRisk.Data.Config;
 using DepRisk.Data.Risk;
 using DepRisk.Data.Reach;
 using DepRisk.Data.Sarif;
+using DepRisk.Data.Store;
 
 namespace DepRisk.Cli;
 
@@ -32,6 +34,10 @@ internal static class RankCommand
     {
         string path = ".";
         string? failOn = null;
+        bool onlyNew = false;
+        bool saveBaseline = false;
+        string? storeDir = null;
+        int? maxDataAgeDays = null;
         string format = "table";
         string? outFile = null;
         bool pathSet = false;
@@ -57,6 +63,27 @@ internal static class RankCommand
             else if (ci && OptionValue.TryValue(args, ref i, arg, "--fail-on", null, out value))
             {
                 failOn = value;
+            }
+            else if (ci && arg == "--only-new")
+            {
+                onlyNew = true;
+            }
+            else if (ci && arg == "--save-baseline")
+            {
+                saveBaseline = true;
+            }
+            else if (ci && OptionValue.TryValue(args, ref i, arg, "--store", null, out value))
+            {
+                storeDir = value;
+            }
+            else if (ci && OptionValue.TryValue(args, ref i, arg, "--max-data-age", null, out value))
+            {
+                if (!OptionNumber.TryInt(value, out int days) || days < DataFreshness.MinDays || days > DataFreshness.MaxDays)
+                {
+                    throw new InvalidInputException($"--max-data-age must be a whole number of days from {DataFreshness.MinDays} to {DataFreshness.MaxDays}.");
+                }
+
+                maxDataAgeDays = days;
             }
             else if (arg.StartsWith('-'))
             {
@@ -84,6 +111,17 @@ internal static class RankCommand
         if (ci)
         {
             failOn ??= loadedConfig?.Config.Policy.FailOn;
+            if (!onlyNew && loadedConfig?.Config.Policy.OnlyNew == true)
+            {
+                onlyNew = true;
+            }
+
+            maxDataAgeDays ??= loadedConfig?.Config.Policy.DataFreshnessDays;
+        }
+
+        if (onlyNew && failOn is null)
+        {
+            throw new InvalidInputException("--only-new requires --fail-on (or [policy] fail_on in deprisk.toml).");
         }
 
         analysis.RequireAdvisories(
@@ -114,6 +152,24 @@ internal static class RankCommand
                 + "which need --symbols (and the analyzer): without a verdict they would silently match nothing.");
         }
 
+        FileLocalStore? localStore = null;
+        BaselineSnapshot? baseline = null;
+
+        if (ci && (onlyNew || saveBaseline))
+        {
+            string resolvedStoreDir = storeDir is not null
+                ? Path.GetFullPath(storeDir, context.WorkingDirectory)
+                : AuditStore.Find(context.WorkingDirectory)?.Directory ?? Path.Combine(context.WorkingDirectory, AuditStore.DirectoryName);
+            localStore = new FileLocalStore(resolvedStoreDir);
+
+            if (onlyNew)
+            {
+                baseline = localStore.ReadBaseline()
+                    ?? throw new InvalidInputException(
+                        $"--only-new requires a saved baseline at '{SafeText.Clean(localStore.BaselinePath, 200)}'. Run 'deprisk ci ... --save-baseline' first.");
+            }
+        }
+
         RankPipelineOutcome pipeline = RankPipeline.Run(
             pipelineOptions,
             new ToolInfo(ProductInfo.CommandName, VersionInfo.Current),
@@ -123,6 +179,12 @@ internal static class RankCommand
 
         RankingOutcome outcome = pipeline.Ranking;
 
+        if (baseline is not null && !string.Equals(baseline.Ecosystem, outcome.Result.Ecosystem, StringComparison.Ordinal))
+        {
+            throw new InvalidInputException(
+                $"saved baseline ecosystem '{baseline.Ecosystem}' does not match this scan's ecosystem '{outcome.Result.Ecosystem}'.");
+        }
+
         string json = RankingResultJson.Serialize(outcome.Result);
         string text = format switch
         {
@@ -131,7 +193,31 @@ internal static class RankCommand
             _ => RenderTable(outcome),
         };
 
-        IReadOnlyList<RankedFinding> tripped = policy is null ? [] : policy.Evaluate(outcome.Result.Findings);
+        IReadOnlyList<RankedFinding> gateCandidates = baseline is null ? outcome.Result.Findings : baseline.FilterNew(outcome.Result.Findings);
+        int inBaselineCount = outcome.Result.Findings.Count - gateCandidates.Count;
+        IReadOnlyList<RankedFinding> tripped = policy is null ? [] : policy.Evaluate(gateCandidates);
+
+        IReadOnlyList<FreshnessViolation> freshnessViolations = [];
+
+        if (ci && maxDataAgeDays is { } maxDays)
+        {
+            List<DataSourceDate> sources =
+            [
+                new("advisories", outcome.Result.Advisories.Source, FileLocalStore.GetAdvisoryModifiedDate(pipelineOptions.AdvisoriesPath), "file modified"),
+            ];
+
+            if (outcome.Result.Signals.Epss is { } epss)
+            {
+                sources.Add(new("epss", epss.Source, DataFreshness.TryParsePublishedDate(epss.Date), "score date"));
+            }
+
+            if (outcome.Result.Signals.Kev is { } kev)
+            {
+                sources.Add(new("kev", kev.Source, DataFreshness.TryParsePublishedDate(kev.Date), "release date"));
+            }
+
+            freshnessViolations = DataFreshness.Evaluate(context.Clock(), maxDays, sources);
+        }
 
         List<AuditChange> changes = [];
 
@@ -152,10 +238,24 @@ internal static class RankCommand
             changes.Add(new AuditChange(outFile.Replace('\\', '/'), existed ? "existing file" : null, "written"));
         }
 
+        if (ci && saveBaseline && localStore is not null)
+        {
+            bool existed = File.Exists(localStore.BaselinePath);
+            BaselineSnapshot snapshot = BaselineSnapshot.FromFindings(context.Clock(), outcome.Result.Ecosystem, outcome.Result.Findings);
+            localStore.WriteBaseline(snapshot);
+            changes.Add(new AuditChange("baseline", existed ? "existing" : null, $"saved ({snapshot.Findings.Count} finding(s))"));
+        }
+
         if (policy is not null)
         {
             // The decision is part of the record: expression -> result.
-            changes.Add(new AuditChange("policy gate", policy.Text, tripped.Count == 0 ? "passed" : $"failed ({tripped.Count} finding(s))"));
+            string mode = onlyNew ? "new-only " : string.Empty;
+            changes.Add(new AuditChange("policy gate", policy.Text, tripped.Count == 0 ? $"{mode}passed" : $"{mode}failed ({tripped.Count} finding(s))"));
+        }
+
+        if (ci && maxDataAgeDays is { } recordedMaxDays)
+        {
+            changes.Add(new AuditChange("data freshness", $"max {recordedMaxDays}d", freshnessViolations.Count == 0 ? "passed" : $"failed ({freshnessViolations.Count} stale)"));
         }
 
         AuditRecorder.RecordIfEnabled(
@@ -171,40 +271,75 @@ internal static class RankCommand
             output.Write($"Wrote {format} ranking to {outFile} ({outcome.Result.Findings.Count} finding(s))\n");
         }
 
-        return ci ? ReportGate(error, policy, outcome.Result.Findings.Count, tripped) : ExitCode.Success;
+        return ci ? ReportGate(error, policy, outcome.Result.Findings.Count, gateCandidates.Count, inBaselineCount, onlyNew, tripped, maxDataAgeDays, freshnessViolations) : ExitCode.Success;
     }
 
     /// <summary>The verdict goes to the error stream so that json and sarif on standard output stay clean.</summary>
-    private static ExitCode ReportGate(TextWriter error, PolicyExpression? policy, int total, IReadOnlyList<RankedFinding> tripped)
+    private static ExitCode ReportGate(
+        TextWriter error,
+        PolicyExpression? policy,
+        int total,
+        int evaluated,
+        int inBaseline,
+        bool onlyNew,
+        IReadOnlyList<RankedFinding> tripped,
+        int? maxDataAgeDays,
+        IReadOnlyList<FreshnessViolation> freshnessViolations)
     {
-        if (policy is null)
+        bool failed = false;
+
+        if (policy is null && maxDataAgeDays is null)
         {
             error.Write($"{ProductInfo.CommandName}: ci: no policy set (--fail-on), so the gate was not evaluated. {total} finding(s) reported.\n");
             return ExitCode.Success;
         }
 
-        string expression = TerminalText.Safe(policy.Text, 200);
-
-        if (tripped.Count == 0)
+        if (policy is not null)
         {
-            error.Write($"{ProductInfo.CommandName}: ci: policy gate PASSED ('{expression}'): none of {total} finding(s) match.\n");
-            return ExitCode.Success;
+            string expression = TerminalText.Safe(policy.Text, 200);
+            string scope = onlyNew ? $"new findings only: {evaluated} new, {inBaseline} in baseline" : $"{total} finding(s)";
+
+            if (tripped.Count == 0)
+            {
+                error.Write($"{ProductInfo.CommandName}: ci: policy gate PASSED ('{expression}'): none of {scope} match.\n");
+            }
+            else
+            {
+                failed = true;
+                error.Write($"{ProductInfo.CommandName}: ci: policy gate FAILED ('{expression}'): {tripped.Count} of {scope} match:\n");
+
+                foreach (RankedFinding finding in tripped.Take(10))
+                {
+                    string reachText = finding.Reachability is null ? string.Empty : $"  [reach: {finding.Reachability.Label}]";
+                    error.Write($"  #{finding.Rank} {TerminalText.Safe(finding.Id, 60)}  {TerminalText.Safe(finding.Package.Id, 80)} {finding.Package.Version}{reachText}\n");
+                }
+
+                if (tripped.Count > 10)
+                {
+                    error.Write($"  ... and {tripped.Count - 10} more\n");
+                }
+            }
         }
 
-        error.Write($"{ProductInfo.CommandName}: ci: policy gate FAILED ('{expression}'): {tripped.Count} of {total} finding(s) match:\n");
-
-        foreach (RankedFinding finding in tripped.Take(10))
+        if (maxDataAgeDays is { } maxDays)
         {
-            string reachText = finding.Reachability is null ? string.Empty : $"  [reach: {finding.Reachability.Label}]";
-            error.Write($"  #{finding.Rank} {TerminalText.Safe(finding.Id, 60)}  {TerminalText.Safe(finding.Package.Id, 80)} {finding.Package.Version}{reachText}\n");
+            if (freshnessViolations.Count == 0)
+            {
+                error.Write($"{ProductInfo.CommandName}: ci: data freshness PASSED (all supplied data within {maxDays} day(s)).\n");
+            }
+            else
+            {
+                failed = true;
+                error.Write($"{ProductInfo.CommandName}: ci: data freshness FAILED (max age {maxDays} day(s)):\n");
+
+                foreach (FreshnessViolation v in freshnessViolations)
+                {
+                    error.Write($"  - {v.Reason}\n");
+                }
+            }
         }
 
-        if (tripped.Count > 10)
-        {
-            error.Write($"  ... and {tripped.Count - 10} more\n");
-        }
-
-        return ExitCode.PolicyGateFailed;
+        return failed ? ExitCode.PolicyGateFailed : ExitCode.Success;
     }
 
     internal static string RenderTable(RankingOutcome outcome)

@@ -2,8 +2,10 @@ using System.Runtime.InteropServices;
 using System.Text;
 using System.Text.Json;
 using DepRisk.Audit;
+using DepRisk.Core.Store;
 using DepRisk.Data.Config;
 using DepRisk.Data.Reach;
+using DepRisk.Data.Store;
 using DepRisk.Core;
 
 namespace DepRisk.Cli;
@@ -58,6 +60,7 @@ internal static class DoctorCommand
             CheckAnalyzer(context),
             CheckCompanion("deprisk-kernel", "verification kernel (planned, v0.4)"),
             CheckAudit(context),
+            CheckStore(context),
             CheckConfig(context),
         ];
 
@@ -248,6 +251,29 @@ internal static class DoctorCommand
 
         output.Write(Encoding.UTF8.GetString(stream.ToArray()));
         output.Write("\n");
+    }
+
+    private static Check CheckStore(CliContext context)
+    {
+        string dir = AuditStore.Find(context.WorkingDirectory)?.Directory ?? Path.Combine(context.WorkingDirectory, AuditStore.DirectoryName);
+        FileLocalStore store = new(dir);
+
+        if (!File.Exists(store.BaselinePath))
+        {
+            return new Check(Status.Info, "store", $"no saved baseline in {store.StoreDirectory} (run 'deprisk ci ... --save-baseline' to create one)");
+        }
+
+        try
+        {
+            BaselineSnapshot? baseline = store.ReadBaseline();
+            return baseline is null
+                ? new Check(Status.Info, "store", $"no saved baseline in {store.StoreDirectory}")
+                : new Check(Status.Ok, "store", $"{store.BaselinePath} ({baseline.Findings.Count} finding(s), {baseline.Ecosystem}, recorded {baseline.RecordedAt})");
+        }
+        catch (InvalidInputException ex)
+        {
+            return new Check(Status.Warn, "store", $"{store.BaselinePath} is invalid: {ex.Message}");
+        }
     }
 
     private static Check CheckConfig(CliContext context)

@@ -556,6 +556,8 @@ params = "data/risk-params.json"
 [policy]
 fail_on = "kev&fixable,cvss>=9"
 symbols_fail_on = "missing,incomplete"
+only_new = false
+data_freshness_days = 14
 
 [vex]
 product = "pkg:nuget/MyApp@1.0.0"
@@ -691,7 +693,7 @@ Legend: ✅ implemented (built, tested, behaves as documented) · 🧪 experimen
 | Plan | MILP optimizer with CVaR | 🗺️ |
 | Verify | SPARK kernel (P1–P6) | 🗺️ |
 | Config | `deprisk.toml` (strict TOML subset parsed by DepRisk itself; `[project]`, `[data]`, `[reach]`, `[risk]`, `[policy]`, `[vex]`; CLI overrides; validated by `doctor`, ADR 0035) | ✅ |
-| Store | Local store under `.deprisk/`, a gate on new findings only, a data freshness policy | 🗺️ |
+| Store | Local store under `.deprisk/store/` (`ILocalStore` / `FileLocalStore`), gate on new findings only (`ci --save-baseline`, `--only-new`), and data freshness policy (`--max-data-age`, `[policy] data_freshness_days`, ADR 0036) | ✅ |
 | Audit | Hash-chained signed log, `init`, `audit verify` (head pinning included) | ✅ |
 | Audit | Passphrase-protected audit key (`init --encrypt`, environment variable or file, interoperable with OpenSSL); streaming verification of large logs | ✅ |
 | Audit | Merkle checkpoints and external anchoring | 🗺️ |
