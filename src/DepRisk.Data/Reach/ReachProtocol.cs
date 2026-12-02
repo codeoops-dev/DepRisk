@@ -116,7 +116,15 @@ public static class ReachProtocol
                     throw Invalid($"the label and the reason do not fit together ('{label}', '{reason}')");
                 }
 
-                if (!verdicts.TryAdd(key, new AnalyzerVerdict(label, reason, OptionalStr(result, "symbol", 600), ReadPath(result))))
+                string? symbol = OptionalStr(result, "symbol", 600);
+                List<ReachPathEdge> path = ReadPath(result);
+
+                if (ReachLabels.PathProblem(label, symbol, path, MaxPathEdges) is { } pathProblem)
+                {
+                    throw Invalid(pathProblem);
+                }
+
+                if (!verdicts.TryAdd(key, new AnalyzerVerdict(label, reason, symbol, path)))
                 {
                     throw Invalid("a key appears twice");
                 }

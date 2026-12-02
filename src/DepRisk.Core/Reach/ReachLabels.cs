@@ -1,3 +1,5 @@
+using DepRisk.Core.Model;
+
 namespace DepRisk.Core.Reach;
 
 /// <summary>The labels and reasons of a reachability verdict (ADR 0012, ADR 0013).</summary>
@@ -46,6 +48,65 @@ public static class ReachLabels
 
     /// <summary>Does the reason belong to the label (see <see cref="ReasonsFor"/>)?</summary>
     public static bool Fits(string label, string reason) => ReasonsFor(label).Contains(reason);
+
+    /// <summary>
+    /// Checks that an analyzer verdict's <paramref name="symbol"/> and <paramref name="path"/> agree with its <paramref name="label"/>
+    /// (ADR 0037). Returns null when consistent, or a short description of the contradiction.
+    /// </summary>
+    public static string? PathProblem(string label, string? symbol, IReadOnlyList<ReachPathEdge> path, int maxPathEdges = 100)
+    {
+        if (label is Reachable or PossiblyReachable)
+        {
+            if (string.IsNullOrWhiteSpace(symbol))
+            {
+                return $"a '{label}' answer must name the matched symbol";
+            }
+
+            if (path.Count == 0)
+            {
+                return $"a '{label}' answer must include a non-empty call path";
+            }
+
+            for (int i = 0; i < path.Count; i++)
+            {
+                ReachPathEdge edge = path[i];
+
+                if (string.IsNullOrWhiteSpace(edge.From) || string.IsNullOrWhiteSpace(edge.To))
+                {
+                    return $"edge {i} in the call path has an empty endpoint";
+                }
+
+                if (label == Reachable && edge.Kind != "static")
+                {
+                    return $"a '{Reachable}' answer must contain only static edges (edge {i} is '{SafeText.Clean(edge.Kind, 20)}')";
+                }
+
+                if (i > 0 && !string.Equals(path[i - 1].To, edge.From, StringComparison.Ordinal))
+                {
+                    return $"the call path is disconnected between edge {i - 1} ('{SafeText.Clean(path[i - 1].To, 80)}') and edge {i} ('{SafeText.Clean(edge.From, 80)}')";
+                }
+            }
+
+            if (path.Count < maxPathEdges && !string.Equals(path[^1].To, symbol, StringComparison.Ordinal))
+            {
+                return $"the call path ends at '{SafeText.Clean(path[^1].To, 80)}' instead of the matched symbol '{SafeText.Clean(symbol, 80)}'";
+            }
+
+            return null;
+        }
+
+        if (path.Count > 0)
+        {
+            return $"an '{label}' answer must not carry a call path";
+        }
+
+        if (symbol is not null)
+        {
+            return $"an '{label}' answer must not name a matched symbol";
+        }
+
+        return null;
+    }
 
     /// <summary>The reason in words, for people (the machine-readable reason stays in the result).</summary>
     public static string Describe(string reason) => reason switch

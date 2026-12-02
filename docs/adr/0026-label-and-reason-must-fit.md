@@ -32,5 +32,5 @@ Any other pair (27 of the 36) makes the whole analyzer output invalid: `Analyzer
 
 ## Known limits
 
-- It checks the pairing, not what else an answer carries: that a `reachable` answer has a path, or that an `unknown` has none, is not checked (the analyzer's code gives them, but a rule that would reject a valid empty path of a one-method program needs the analyzer's rules, and has not been added).
+- Path and symbol consistency (that `reachable`/`possibly-reachable` carry a connected non-empty path ending at `symbol`, `reachable` uses static edges only, and `unreachable`/`unknown` carry neither) was added later by ADR 0037.
 - A faulty analyzer can still answer `unreachable` with `no-path` wrongly; the benchmark harness measures that (ADR 0017, ADR 0023).

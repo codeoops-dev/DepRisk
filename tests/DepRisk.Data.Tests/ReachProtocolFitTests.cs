@@ -15,9 +15,12 @@ public sealed class ReachProtocolFitTests
     {
         foreach (string label in ReachLabels.AllLabels)
         {
+            string? symbol = label is ReachLabels.Reachable or ReachLabels.PossiblyReachable ? "A.B.C" : null;
+            string path = symbol is null ? "[]" : """[{"from":"P.Main","to":"A.B.C","kind":"static","file":"P.cs","line":7}]""";
+
             foreach (string reason in ReachLabels.ReasonsFor(label))
             {
-                AnalyzerOutput output = ReachProtocol.ParseResult(FakeAnalyzer.Result(Request(), label, reason), ["k1"]);
+                AnalyzerOutput output = ReachProtocol.ParseResult(FakeAnalyzer.Result(Request(), label, reason, symbol, path), ["k1"]);
 
                 Assert.Equal(label, output.Verdicts["k1"].Label);
                 Assert.Equal(reason, output.Verdicts["k1"].Reason);

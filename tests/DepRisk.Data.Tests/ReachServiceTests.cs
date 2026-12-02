@@ -207,7 +207,12 @@ public sealed class ReachServiceTests : IDisposable
     public void The_guard_leaves_every_other_answer_alone_and_says_nothing_when_nothing_was_changed()
     {
         // A path is a claim of presence, not of absence; "unknown" is already the cautious answer.
-        ReachOutcome possibly = Run(Options(), new FakeAnalyzer((_, request) => FakeAnalyzer.Result(request, "possibly-reachable", "dynamic-path", "Newtonsoft.Json.JsonConvert.DeserializeObject")));
+        ReachOutcome possibly = Run(Options(), new FakeAnalyzer((_, request) => FakeAnalyzer.Result(
+            request,
+            "possibly-reachable",
+            "dynamic-path",
+            "Newtonsoft.Json.JsonConvert.DeserializeObject",
+            """[{"from":"Sample.Program.Main","to":"Newtonsoft.Json.JsonConvert.DeserializeObject","kind":"dynamic","file":"Program.cs","line":9}]""")));
         Assert.Equal(ReachLabels.PossiblyReachable, VerdictOf(possibly, "DEPRISK-EXAMPLE-0001").Label);
         Assert.DoesNotContain(possibly.Result.Diagnostics, d => d.Contains("not declared complete", StringComparison.Ordinal));
 
@@ -351,7 +356,13 @@ public sealed class ReachServiceTests : IDisposable
         string symbols = NpmProject("""
             { "schemaVersion": 1, "language": "javascript", "entries": [ { "advisory": "T-1", "package": "ms", "symbols": ["parse", "Clock.*"], "complete": true, "source": "test" } ] }
             """);
-        FakeAnalyzer fake = new((_, request) => FakeAnalyzer.Result(request, "reachable", "static-path", "ms::parse").Replace("\"language\":\"csharp\"", "\"language\":\"javascript\"", StringComparison.Ordinal));
+        FakeAnalyzer fake = new((_, request) => FakeAnalyzer.Result(
+            request,
+            "reachable",
+            "static-path",
+            "ms::parse",
+            """[{"from":"src/app.js::<module>","to":"ms::parse","kind":"static","file":"src/app.js","line":3}]""")
+            .Replace("\"language\":\"csharp\"", "\"language\":\"javascript\"", StringComparison.Ordinal));
 
         ReachOutcome outcome = Run(Options(scan: Path.Combine(_root, "npm"), symbols: symbols) with { AdvisoriesPath = Path.Combine(_root, "osv-npm") }, fake);
 
