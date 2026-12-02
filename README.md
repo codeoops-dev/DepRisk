@@ -265,7 +265,7 @@ deprisk bundle import offline-bundle.zip --pubkey bundle.pub --dest ./offline-da
 GitHub Actions (`action.yml`, ADR 0048):
 
 ```yaml
-- uses: codeoops-dev/DepRisk@v0.5.0-alpha.1
+- uses: codeoops-dev/DepRisk@v1.0.0
   with:
     bundle: offline-bundle.zip
     bundle-pubkey: bundle.pub
@@ -735,7 +735,7 @@ Legend: ✅ implemented (built, tested, behaves as documented) · 🧪 experimen
 | Distribution | Run-time SHA-256 checksum of the bundled analyzer embedded in `deprisk.dll` at pack time and checked before every run (exit code 3 on mismatch; `--analyzer` exempt, ADR 0034) | ✅ |
 | CLI | `doctor --format json`, a different key location for `init` (`--key-file`, `DEPRISK_KEY_FILE`) | ✅ |
 
-*(Update this table as features land; it is the source of truth for what works today. ✅ means the feature does what its documentation says; it does not mean the numbers it produces have been validated. Where they have not been, the row is 🧪, and no accuracy figure appears anywhere in this README until a benchmark on real data has produced one. Shipped in `0.1.0-alpha.1`: the rows that were ✅ then; `0.2.0-alpha.1` added reachability, uncertainty, `explain`, `vex`, `symbols` and `bench`; `0.2.0-alpha.2` completed v0.2 with lockfiles/SBOMs, CVSS v4.0, encrypted audit keys, 7 bundled platforms with run-time SHA-256 verification, `deprisk.toml`, local store + `--only-new` + `--max-data-age`, path consistency, and `symbols mine`; `0.3.0-alpha.1` completed v0.3 with offline candidate catalogs, integer-minute effort budgets, `plan.v1`, greedy + exact MILP/CVaR + external optimizer protocol, independent P1–P5 verification, `plan`, and `apply --dry-run`; `0.4.0-alpha.1` completed v0.4 with `kernel-input.v1`, the GNATprove-verified Ada/SPARK kernel (P1–P6), and `deprisk verify`; `0.5.0-alpha.1` completes v0.5 with DSSE-signed offline data bundles (`deprisk bundle create|verify|import`) and the official GitHub Action wrapper (`action.yml`).)*
+*(Update this table as features land; it is the source of truth for what works today. ✅ means the feature does what its documentation says; it does not mean the numbers it produces have been validated. Where they have not been, the row is 🧪, and no accuracy figure appears anywhere in this README until a benchmark on real data has produced one. Shipped in `0.1.0-alpha.1`: the rows that were ✅ then; `0.2.0-alpha.1` added reachability, uncertainty, `explain`, `vex`, `symbols` and `bench`; `0.2.0-alpha.2` completed v0.2 with lockfiles/SBOMs, CVSS v4.0, encrypted audit keys, 7 bundled platforms with run-time SHA-256 verification, `deprisk.toml`, local store + `--only-new` + `--max-data-age`, path consistency, and `symbols mine`; `0.3.0-alpha.1` completed v0.3 with offline candidate catalogs, integer-minute effort budgets, `plan.v1`, greedy + exact MILP/CVaR + external optimizer protocol, independent P1–P5 verification, `plan`, and `apply --dry-run`; `0.4.0-alpha.1` completed v0.4 with `kernel-input.v1`, the GNATprove-verified Ada/SPARK kernel (P1–P6), and `deprisk verify`; `0.5.0-alpha.1` completed v0.5 with DSSE-signed offline data bundles (`deprisk bundle create|verify|import`) and the official GitHub Action wrapper (`action.yml`); `1.0.0` freezes all 21 `v1` schemas, exit codes `0..5`, calibrated risk-quantile gates, verified `apply --write` with rollback, real-world validation kit (`docs/real-world-validation.md`), and stability guarantees ([docs/stability.md](docs/stability.md)).)*
 
 ## Roadmap
 
@@ -744,7 +744,7 @@ Legend: ✅ implemented (built, tested, behaves as documented) · 🧪 experimen
 - **v0.3** *(code-complete)* Offline candidate catalog (`catalog.v1`), integer-minute effort model, `plan.v1` + `[plan]` config, optimizer protocol (`optimize-request.v1` / `optimize-result.v1`), greedy baseline + exact MILP/CVaR solver + external optimizer process runner, independent P1–P5 verification, `plan` and `apply --dry-run` (ADR 0039–0043).
 - **v0.4** *(code-complete)* Minimal integer-only kernel interchange (`kernel-input.v1` / `kernel-verdict.v1`), formally verified Ada/SPARK kernel (`kernel/spark/`, P1–P6 proven by GNATprove in CI), and `deprisk verify <plan>` (ADR 0044–0046). Still to do for the research milestone: real labeled benchmark dataset and calibration of placeholder parameters.
 - **v0.5** *(code-complete)* DSSE-signed offline data bundles (`deprisk bundle create|verify|import`, ADR 0047) and official GitHub Action wrapper (`action.yml`, ADR 0048).
-- **v1.0** Stable plan/audit formats, documented exit codes and schemas, preprint.
+- **v1.0** *(released in `1.0.0`)* Stable `v1` schemas (21/21 CI-validated), frozen exit codes `0..5` ([docs/stability.md](docs/stability.md)), calibrated risk-quantile gates, verified `apply --write` with rollback, hardening/oracle test suite, and real-world validation kit ([docs/real-world-validation.md](docs/real-world-validation.md)).
 - **Later** More ecosystems (Cargo, PyPI, Maven, Go), PostgreSQL team mode, transparency-log checkpoints, richer API-diff-based cost model.
 
 ## For teams and companies

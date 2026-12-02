@@ -138,7 +138,7 @@ internal static class CliApp
 
     private static void PrintUsage(TextWriter output)
     {
-        output.WriteLine($"{ProductInfo.Name} {VersionInfo.Current} (pre-alpha)");
+        output.WriteLine($"{ProductInfo.Name} {VersionInfo.Current}");
         output.WriteLine();
         output.WriteLine("Usage:");
         output.WriteLine($"  {ProductInfo.CommandName} <command> [options]");

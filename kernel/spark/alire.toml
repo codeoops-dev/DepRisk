@@ -1,6 +1,6 @@
 name = "deprisk_kernel"
 description = "Formally verified Ada/SPARK remediation plan verification kernel (P1-P6)"
-version = "0.5.0-alpha.1"
+version = "1.0.0"
 
 authors = ["Jahed Kabiri"]
 maintainers = ["Jahed Kabiri <jahed@codeoops.com>"]
