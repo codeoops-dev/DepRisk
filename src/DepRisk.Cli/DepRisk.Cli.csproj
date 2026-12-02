@@ -36,12 +36,41 @@
     <None Include="analyzers/**" Pack="true" PackagePath="tools/$(TargetFramework)/any/analyzers/" />
   </ItemGroup>
 
-  <Target Name="CheckBundledAnalyzers" BeforeTargets="GenerateNuspec;_GetPackageFiles" Condition="'$(BundleAnalyzers)' == 'true' And '$(AllowMissingAnalyzers)' != 'true'">
+  <Target Name="CheckBundledAnalyzers" BeforeTargets="GenerateBundledAnalyzerChecksums;GenerateNuspec;_GetPackageFiles" Condition="'$(BundleAnalyzers)' == 'true' And '$(AllowMissingAnalyzers)' != 'true'">
     <ItemGroup>
       <_Platform Include="$(BundledAnalyzerPlatforms)" />
       <_MissingAnalyzer Include="@(_Platform)" Condition="!Exists('$(MSBuildProjectDirectory)/analyzers/%(Identity)/deprisk-reach') And !Exists('$(MSBuildProjectDirectory)/analyzers/%(Identity)/deprisk-reach.exe')" />
     </ItemGroup>
     <Error Condition="'@(_MissingAnalyzer)' != ''" Text="BundleAnalyzers=true but no analyzer is staged in src/DepRisk.Cli/analyzers for: @(_MissingAnalyzer). Build them with .github/workflows/analyzer-build.yml, or pass -p:AllowMissingAnalyzers=true for a partial package." />
+  </Target>
+
+  <!--
+    Embed the SHA-256 of every bundled analyzer into deprisk.dll at pack time so the CLI verifies the bundled binary before running it (ADR 0034).
+  -->
+  <Target Name="GenerateBundledAnalyzerChecksums" BeforeTargets="AssignTargetPaths;PrepareResourceNames;BeforeCompile;CoreCompile" Condition="'$(BundleAnalyzers)' == 'true'">
+    <ItemGroup>
+      <_ChecksumPlatform Include="$(BundledAnalyzerPlatforms)" />
+    </ItemGroup>
+    <ItemGroup>
+      <_BundledAnalyzerFile Include="$(MSBuildProjectDirectory)/analyzers/%(_ChecksumPlatform.Identity)/deprisk-reach" Platform="%(_ChecksumPlatform.Identity)" Condition="Exists('$(MSBuildProjectDirectory)/analyzers/%(_ChecksumPlatform.Identity)/deprisk-reach')" />
+      <_BundledAnalyzerFile Include="$(MSBuildProjectDirectory)/analyzers/%(_ChecksumPlatform.Identity)/deprisk-reach.exe" Platform="%(_ChecksumPlatform.Identity)" Condition="Exists('$(MSBuildProjectDirectory)/analyzers/%(_ChecksumPlatform.Identity)/deprisk-reach.exe')" />
+    </ItemGroup>
+    <Error Condition="'@(_BundledAnalyzerFile)' == ''" Text="BundleAnalyzers=true but no analyzer binary was found under src/DepRisk.Cli/analyzers." />
+    <GetFileHash Files="@(_BundledAnalyzerFile)" Algorithm="SHA256" HashEncoding="hex">
+      <Output TaskParameter="Items" ItemName="_HashedBundledAnalyzer" />
+    </GetFileHash>
+    <PropertyGroup>
+      <_BundledChecksumFile>$(IntermediateOutputPath)BundledAnalyzerChecksums.txt</_BundledChecksumFile>
+    </PropertyGroup>
+    <ItemGroup>
+      <_BundledChecksumLine Include="# deprisk-bundled-analyzers-sha256 v1" />
+      <_BundledChecksumLine Include="%(_HashedBundledAnalyzer.Platform) $([System.String]::Copy('%(_HashedBundledAnalyzer.FileHash)').ToLowerInvariant())" />
+    </ItemGroup>
+    <WriteLinesToFile File="$(_BundledChecksumFile)" Lines="@(_BundledChecksumLine)" Overwrite="true" Encoding="UTF-8" WriteOnlyWhenDifferent="true" />
+    <ItemGroup>
+      <EmbeddedResource Include="$(_BundledChecksumFile)" LogicalName="DepRisk.Cli.BundledAnalyzerChecksums.txt" />
+      <FileWrites Include="$(_BundledChecksumFile)" />
+    </ItemGroup>
   </Target>
 
   <ItemGroup>

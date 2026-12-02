@@ -83,6 +83,25 @@ jobs:
           print("the bundled analyzer was found and ran:", cs, npm)
           PY
 
+      - name: Tampered bundled analyzer is refused with exit code 3 (ADR 0034)
+        run: |
+          deprisk="$RUNNER_TEMP/tool/deprisk"
+          bundled="$(find "$RUNNER_TEMP/tool/.store" -path '*/analyzers/linux-x64/deprisk-reach' -type f | head -n 1)"
+          if [ -z "$bundled" ]; then echo "bundled analyzer not found under .store"; exit 1; fi
+          cp "$bundled" "$RUNNER_TEMP/untampered-analyzer"
+          printf 'x' >> "$bundled"
+          set +e
+          "$deprisk" reach tests/fixtures/reach/assets --advisories tests/fixtures/reach/osv --symbols tests/fixtures/reach/symbols --source tests/fixtures/reach/csharp --format json > /dev/null 2> tamper.err
+          code=$?
+          set -e
+          cat tamper.err
+          if [ "$code" -ne 3 ]; then echo "expected exit code 3 for tampered bundled analyzer, got $code"; exit 1; fi
+          grep -q "checksum mismatch" tamper.err
+          "$deprisk" doctor | tee doctor-tampered.txt
+          grep -E "warn.*deprisk-reach.*checksum mismatch" doctor-tampered.txt
+          # An explicit --analyzer bypasses the bundled checksum check.
+          "$deprisk" reach tests/fixtures/reach/assets --advisories tests/fixtures/reach/osv --symbols tests/fixtures/reach/symbols --source tests/fixtures/reach/csharp --analyzer "$RUNNER_TEMP/untampered-analyzer" --format json > /dev/null
+
       - uses: actions/upload-artifact@v4
         with:
           name: package

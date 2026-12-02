@@ -148,7 +148,7 @@ $ deprisk rank --top 5
 
 ## Installation
 
-> **Pre-alpha:** only Option A (as a pre-release) and Option D work today. Options B and C describe the intended distribution and become valid when they ship (see [Feature status](#feature-status) and [Roadmap](#roadmap)). The reachability analyzer is bundled with the NuGet package for linux-x64, linux-arm64, osx-x64, osx-arm64 and win-x64 (ADR 0022); the verification kernel does not exist yet.
+> **Pre-alpha:** only Option A (as a pre-release) and Option D work today. Options B and C describe the intended distribution and become valid when they ship (see [Feature status](#feature-status) and [Roadmap](#roadmap)). The reachability analyzer is bundled with the NuGet package for linux-x64, linux-musl-x64 (Alpine), linux-arm64, osx-x64, osx-arm64, win-x64, and win-arm64 (ADR 0022, ADR 0033); the verification kernel does not exist yet.
 
 ### Option A: .NET global tool
 
@@ -261,7 +261,7 @@ deprisk plan --seed 42 --solver cbc --out plan.json
 | 0 | Success, policy satisfied |
 | 1 | Policy gate failed (for example, reachable finding above threshold) |
 | 2 | Plan verification failed |
-| 3 | Audit log integrity failure, or a signed OpenVEX document that does not verify |
+| 3 | Integrity failure: audit log tampering, a signed OpenVEX document that does not verify, or a bundled analyzer whose SHA-256 does not match the embedded checksum |
 | 4 | Input or configuration error |
 | 5 | Internal error |
 
@@ -670,7 +670,7 @@ Legend: ✅ implemented (built, tested, behaves as documented) · 🧪 experimen
 | CI | GitHub Action wrapper | 🗺️ |
 | Distribution | A pinned Rust toolchain for every build of the analyzer (`analyzers/reach/rust-toolchain.toml`, installed by every workflow, ADR 0031) | ✅ |
 | Distribution | Analyzers for linux-musl-x64 (static, started in an Alpine container in CI) and win-arm64 (ADR 0033) | ✅ |
-| Distribution | Run-time checksum of the bundled analyzer | 🗺️ |
+| Distribution | Run-time SHA-256 checksum of the bundled analyzer embedded in `deprisk.dll` at pack time and checked before every run (exit code 3 on mismatch; `--analyzer` exempt, ADR 0034) | ✅ |
 | CLI | `doctor --format json`, a different key location for `init` (`--key-file`, `DEPRISK_KEY_FILE`) | ✅ |
 
 *(Update this table as features land; it is the source of truth for what works today. ✅ means the feature does what its documentation says; it does not mean the numbers it produces have been validated. Where they have not been, the row is 🧪, and no accuracy figure appears anywhere in this README until a benchmark on real data has produced one. Shipped in `0.1.0-alpha.1`: the rows that were ✅ then; `0.2.0-alpha.1` adds the reachability, uncertainty, `explain`, `vex`, `symbols` and `bench` rows.)*

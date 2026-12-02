@@ -54,7 +54,7 @@ internal static class DoctorCommand
             new(Status.Ok, "version", VersionInfo.Current),
             new(Status.Ok, "runtime", RuntimeInformation.FrameworkDescription),
             new(Status.Ok, "platform", $"{RuntimeInformation.OSDescription} ({RuntimeInformation.OSArchitecture})"),
-            CheckAnalyzer(),
+            CheckAnalyzer(context),
             CheckCompanion("deprisk-kernel", "verification kernel (planned, v0.4)"),
             CheckAudit(context),
             CheckConfig(context),
@@ -105,18 +105,22 @@ internal static class DoctorCommand
             : new Check(Status.Ok, name, path);
     }
 
-    private static Check CheckAnalyzer()
+    private static Check CheckAnalyzer(CliContext context)
     {
         // The same places the 'reach' command looks in (the PATH is not one of them).
         try
         {
-            string? path = AnalyzerLocator.Find(null, Environment.CurrentDirectory, Environment.GetEnvironmentVariable, AppContext.BaseDirectory);
+            string? path = AnalyzerLocator.Find(null, context.WorkingDirectory, context.GetEnvironmentVariable, AppContext.BaseDirectory);
 
             return path is null
                 ? new Check(Status.Info, "deprisk-reach", $"not found: reachability analyzer (bundled with the NuGet package for {string.Join(", ", AnalyzerLocator.BundledPlatforms)}; this machine: {AnalyzerLocator.CurrentPlatform() ?? "other"}; or pass --analyzer, set {AnalyzerLocator.EnvironmentVariable}, or put it next to deprisk)")
                 : new Check(Status.Ok, "deprisk-reach", path);
         }
         catch (InvalidInputException ex)
+        {
+            return new Check(Status.Warn, "deprisk-reach", ex.Message);
+        }
+        catch (AnalyzerIntegrityException ex)
         {
             return new Check(Status.Warn, "deprisk-reach", ex.Message);
         }

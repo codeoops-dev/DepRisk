@@ -1,3 +1,4 @@
+using System.Reflection;
 using DepRisk.Core;
 using DepRisk.Core.Model;
 using DepRisk.Core.Reach;
@@ -28,7 +29,10 @@ public sealed record ReachOutcome(ReachabilityResult Result, string InputsDigest
 /// </summary>
 public static class ReachService
 {
-    public static ReachOutcome Run(ReachOptions options, ToolInfo tool, IAnalyzerProcess process, Func<string, string?> getEnvironmentVariable, string baseDirectory)
+    public static ReachOutcome Run(ReachOptions options, ToolInfo tool, IAnalyzerProcess process, Func<string, string?> getEnvironmentVariable, string baseDirectory) =>
+        Run(options, tool, process, getEnvironmentVariable, baseDirectory, BundledAnalyzerChecksums.FromAssembly(Assembly.GetEntryAssembly()));
+
+    public static ReachOutcome Run(ReachOptions options, ToolInfo tool, IAnalyzerProcess process, Func<string, string?> getEnvironmentVariable, string baseDirectory, BundledAnalyzerChecksums? checksums)
     {
         ArgumentNullException.ThrowIfNull(options);
         ArgumentNullException.ThrowIfNull(process);
@@ -80,7 +84,7 @@ public static class ReachService
 
         if (targets.Count > 0)
         {
-            string? executable = AnalyzerLocator.Find(options.AnalyzerPath, options.WorkingDirectory, getEnvironmentVariable, baseDirectory)
+            string? executable = AnalyzerLocator.Find(options.AnalyzerPath, options.WorkingDirectory, getEnvironmentVariable, baseDirectory, platform: null, checksums)
                 ?? throw new InvalidInputException(AnalyzerLocator.NotFoundMessage());
 
             string root = ResolveSourceRoot(options);

@@ -1,3 +1,4 @@
+using System.Reflection;
 using System.Runtime.InteropServices;
 using DepRisk.Core;
 
@@ -55,8 +56,12 @@ public static class AnalyzerLocator
         return musl && os == "linux" ? "linux-musl-" + arch : os + "-" + arch;
     }
 
-    /// <returns>The full path, or null if there is none. Throws if an explicit choice does not exist.</returns>
-    public static string? Find(string? explicitPath, string workingDirectory, Func<string, string?> getEnvironmentVariable, string baseDirectory, string? platform = null)
+    /// <returns>The full path, or null if there is none. Throws if an explicit choice does not exist or a bundled analyzer fails its checksum.</returns>
+    public static string? Find(string? explicitPath, string workingDirectory, Func<string, string?> getEnvironmentVariable, string baseDirectory, string? platform = null) =>
+        Find(explicitPath, workingDirectory, getEnvironmentVariable, baseDirectory, platform, BundledAnalyzerChecksums.FromAssembly(Assembly.GetEntryAssembly()));
+
+    /// <returns>The full path, or null if there is none. Throws if an explicit choice does not exist or a bundled analyzer fails its checksum.</returns>
+    public static string? Find(string? explicitPath, string workingDirectory, Func<string, string?> getEnvironmentVariable, string baseDirectory, string? platform, BundledAnalyzerChecksums? checksums)
     {
         ArgumentNullException.ThrowIfNull(getEnvironmentVariable);
 
@@ -92,6 +97,9 @@ public static class AnalyzerLocator
         {
             return null;
         }
+
+        // Verify before making the file executable or starting it (ADR 0034).
+        checksums?.VerifyFile(bundled, rid);
 
         EnsureExecutable(bundled);
         return bundled;

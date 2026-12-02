@@ -1,5 +1,6 @@
 using DepRisk.Audit;
 using DepRisk.Core;
+using DepRisk.Data.Reach;
 
 namespace DepRisk.Cli;
 
@@ -20,6 +21,11 @@ internal static class CliApp
         catch (AuditException ex)
         {
             error.WriteLine($"{ProductInfo.CommandName}: audit: {ex.Message}");
+            return (int)ExitCode.AuditIntegrityFailure;
+        }
+        catch (AnalyzerIntegrityException ex)
+        {
+            error.WriteLine($"{ProductInfo.CommandName}: integrity: {ex.Message}");
             return (int)ExitCode.AuditIntegrityFailure;
         }
         catch (InvalidInputException ex)

@@ -22,12 +22,12 @@ deprisk vex verify vex.intoto.json --pubkey vex.pub
 deprisk doctor
 ```
 
-The reachability analyzer is bundled with this package for linux-x64, linux-musl-x64 (Alpine), linux-arm64, osx-x64, osx-arm64, win-x64, and win-arm64; on another platform build it from source (`cargo build --release --locked` in `analyzers/reach`) and pass `--analyzer <path>`. `deprisk doctor` shows which one is used.
+The reachability analyzer is bundled with this package for linux-x64, linux-musl-x64 (Alpine), linux-arm64, osx-x64, osx-arm64, win-x64, and win-arm64; its SHA-256 is embedded in `deprisk.dll` at pack time and verified before every run (exit code 3 on mismatch). On another platform build it from source (`cargo build --release --locked` in `analyzers/reach`) and pass `--analyzer <path>`. `deprisk doctor` shows which one is used.
 
 Nothing is downloaded by the tool. Get the data on a connected machine and pass the files in:
 OSV dumps (`https://osv-vulnerabilities.storage.googleapis.com/NuGet/all.zip` or `.../npm/all.zip`), the EPSS scores CSV, and the CISA KEV JSON.
 
-Exit codes: 0 success, 1 policy gate failed, 3 integrity failure (audit log or a signed VEX document that does not verify), 4 input or configuration error, 5 internal error.
+Exit codes: 0 success, 1 policy gate failed, 3 integrity failure (audit log, a signed VEX document that does not verify, or a bundled analyzer checksum mismatch), 4 input or configuration error, 5 internal error.
 
 - Source, documentation, and roadmap: https://github.com/codeoops-dev/DepRisk
 - License: Apache-2.0

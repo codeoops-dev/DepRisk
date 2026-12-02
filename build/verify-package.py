@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Checks a DepRisk.Cli NuGet package before it is published (ADR 0022).
+"""Checks a DepRisk.Cli NuGet package before it is published (ADR 0022, ADR 0034).
 
 For every platform the package must carry the reachability analyzer at
 tools/net10.0/any/analyzers/<platform>/deprisk-reach[.exe], and that file must
@@ -7,12 +7,14 @@ tools/net10.0/any/analyzers/<platform>/deprisk-reach[.exe], and that file must
   * be an executable of the right kind and the right CPU architecture (ELF, Mach-O, PE), so a binary that was staged for the wrong
     platform is caught here and not on a user's machine;
   * be large enough to be a real program;
-  * match the SHA-256 in the <file>.sha256 that sits next to it.
+  * match the SHA-256 in the <file>.sha256 that sits next to it;
+  * match the SHA-256 embedded inside tools/net10.0/any/deprisk.dll (used by the CLI at run time, ADR 0034).
 
 usage: verify-package.py <package.nupkg> [--allow-missing] [--version X.Y.Z[-suffix]]
 """
 import argparse
 import hashlib
+import re
 import struct
 import sys
 import zipfile
@@ -20,6 +22,8 @@ import zipfile
 PLATFORMS = ["linux-x64", "linux-musl-x64", "linux-arm64", "osx-x64", "osx-arm64", "win-x64", "win-arm64"]
 PREFIX = "tools/net10.0/any/analyzers/"
 MIN_SIZE = 500_000
+EMBEDDED_HEADER = b"# deprisk-bundled-analyzers-sha256 v1"
+EMBEDDED_LINE = re.compile(r"^([a-z0-9-]+) ([0-9a-f]{64})$")
 
 
 def exe_name(platform):
@@ -73,6 +77,47 @@ def architecture_problem(platform, data):
     return f"unknown platform {platform}"
 
 
+def read_embedded_checksums(dll_bytes):
+    """Extracts the embedded bundled-analyzer SHA-256 table from deprisk.dll (ADR 0034)."""
+    idx = dll_bytes.find(EMBEDDED_HEADER)
+    if idx < 0:
+        return None, "deprisk.dll does not carry the embedded analyzer checksum table (ADR 0034)"
+
+    # .NET manifest resources are length-prefixed with a 4-byte little-endian uint32; a UTF-8 BOM may precede the header.
+    start = idx - 3 if idx >= 3 and dll_bytes[idx - 3:idx] == b"\xef\xbb\xbf" else idx
+    if start >= 4:
+        length = struct.unpack_from("<I", dll_bytes, start - 4)[0]
+        if 0 < length <= len(dll_bytes) - start and length <= 65536:
+            raw = dll_bytes[start:start + length]
+        else:
+            raw = dll_bytes[start:start + 4096]
+    else:
+        raw = dll_bytes[start:start + 4096]
+
+    try:
+        text = raw.decode("utf-8-sig")
+    except UnicodeDecodeError:
+        return None, "the embedded analyzer checksum table in deprisk.dll is not valid UTF-8"
+
+    lines = text.replace("\r\n", "\n").split("\n")
+    if not lines or lines[0] != EMBEDDED_HEADER.decode("ascii"):
+        return None, "the embedded analyzer checksum table in deprisk.dll has an unexpected header"
+
+    embedded = {}
+    for line in lines[1:]:
+        if not line:
+            continue
+        match = EMBEDDED_LINE.match(line)
+        if not match:
+            return None, f"malformed line in embedded analyzer checksum table: {line!r}"
+        platform, digest = match.group(1), match.group(2)
+        if platform in embedded:
+            return None, f"duplicate platform '{platform}' in embedded analyzer checksum table"
+        embedded[platform] = digest
+
+    return embedded, None
+
+
 def main(argv):
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("package")
@@ -81,6 +126,7 @@ def main(argv):
     options = parser.parse_args(argv[1:])
 
     problems = []
+    actual_digests = {}
     with zipfile.ZipFile(options.package) as package:
         names = set(package.namelist())
         nuspec = [n for n in names if n.endswith(".nuspec")]
@@ -108,6 +154,7 @@ def main(argv):
                 problems.append(f"{platform}: {problem}")
 
             digest = hashlib.sha256(data).hexdigest()
+            actual_digests[platform] = digest
             sums = path + ".sha256"
             if sums not in names:
                 problems.append(f"{platform}: {sums} is missing")
@@ -117,6 +164,20 @@ def main(argv):
                     problems.append(f"{platform}: SHA-256 {digest} does not match the recorded {recorded}")
 
             print(f"{platform:15} {len(data):>10} bytes  sha256:{digest[:16]}...  {'FAIL' if len(problems) > before else 'ok'}")
+
+        if "tools/net10.0/any/deprisk.dll" in names and actual_digests:
+            embedded, err = read_embedded_checksums(package.read("tools/net10.0/any/deprisk.dll"))
+            if err:
+                problems.append(err)
+            else:
+                for platform, digest in actual_digests.items():
+                    if platform not in embedded:
+                        problems.append(f"{platform}: missing from embedded checksum table in deprisk.dll")
+                    elif embedded[platform] != digest:
+                        problems.append(f"{platform}: embedded SHA-256 {embedded[platform]} does not match binary {digest}")
+                extra_embedded = sorted(set(embedded) - set(actual_digests))
+                if extra_embedded:
+                    problems.append("embedded checksum table has platforms not in package: " + ", ".join(extra_embedded))
 
         allowed = {f"{PREFIX}{p}/{exe_name(p)}" for p in PLATFORMS} | {f"{PREFIX}{p}/{exe_name(p)}.sha256" for p in PLATFORMS}
         extra = sorted(n for n in names if n.startswith(PREFIX) and not n.endswith("/") and n not in allowed)
