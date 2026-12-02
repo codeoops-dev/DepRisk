@@ -1,5 +1,6 @@
 using DepRisk.Audit;
 using DepRisk.Core;
+using DepRisk.Core.Planning;
 using DepRisk.Data.Reach;
 
 namespace DepRisk.Cli;
@@ -17,6 +18,11 @@ internal static class CliApp
         try
         {
             return (int)Dispatch(args, output, error, context);
+        }
+        catch (PlanVerificationException ex)
+        {
+            error.WriteLine($"{ProductInfo.CommandName}: plan verification failed: {ex.Message}");
+            return (int)ExitCode.PlanVerificationFailed;
         }
         catch (AuditException ex)
         {
@@ -94,6 +100,12 @@ internal static class CliApp
             case "catalog":
                 return CatalogCommand.Run(args[1..], output, context);
 
+            case "plan":
+                return PlanCommand.Run(args[1..], output, context);
+
+            case "apply":
+                return ApplyCommand.Run(args[1..], output, context);
+
             case "explain":
                 return ExplainCommand.Run(args[1..], output, context);
 
@@ -148,6 +160,9 @@ internal static class CliApp
         output.WriteLine("  catalog build [path]  Build an offline catalog.v1 of candidate versions from a local NuGet package cache");
         output.WriteLine("                  --cache <dir>  --all  --out <file>");
         output.WriteLine("  catalog check <file>  Validate a catalog.v1 candidate-version file offline");
+        output.WriteLine("  plan [path]   Compute and verify (P1-P5) a deterministic remediation plan under an effort budget (offline)");
+        output.WriteLine("                  --advisories <...>  --catalog <file>  --budget 6h  --pin <pkg>  --no-major <pkg>  --license-allow <spdx>  --format table|json  --out <file>");
+        output.WriteLine("  apply <plan>  Preview manifest edits from a plan.v1 file (--dry-run is required in v0.3; read-only)");
         output.WriteLine("  explain <id> [path]  Why a finding stands where it does: evidence, reachability path, risk, what would change it");
         output.WriteLine("                  --advisories <...>  --package <id>  (analysis options as for rank)  --format table|json  --out <file>");
         output.WriteLine("  vex [path]    OpenVEX 0.2.0 statements for the findings (not_affected only for proven unreachable ones)");
@@ -172,7 +187,7 @@ internal static class CliApp
         output.WriteLine("  help          Show this help");
         output.WriteLine();
         output.WriteLine("Configuration: analysis commands read ./deprisk.toml when present (--config <file> or --no-config; CLI options override).");
-        output.WriteLine("Planned commands (see the roadmap): plan, verify, apply, bundle");
+        output.WriteLine("Planned commands (see the roadmap): verify, bundle");
         output.WriteLine($"Documentation: {ProductInfo.RepositoryUrl}");
     }
 }
