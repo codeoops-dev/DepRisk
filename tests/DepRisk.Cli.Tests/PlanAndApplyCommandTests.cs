@@ -136,4 +136,33 @@ public sealed class PlanAndApplyCommandTests : IDisposable
         Assert.Equal((int)ExitCode.InvalidInput, badCode);
         Assert.Contains("--solver external", badErr);
     }
+
+    [Fact]
+    public void Apply_write_verifies_plan_first_updates_manifest_and_refuses_tampered_plan()
+    {
+        (string proj, string osv, string catalog) = Setup();
+        string planFile = Path.Combine(_root, "plan.json");
+
+        (int planCode, _, _) = Run(
+            proj, "plan", ".", "--advisories", osv, "--catalog", catalog, "--budget", "10h", "--format", "json", "--out", planFile);
+        Assert.Equal((int)ExitCode.Success, planCode);
+
+        // Tampered plan -> exit 2 and App.csproj must remain completely untouched!
+        string tamperedPlan = Path.Combine(_root, "tampered.json");
+        File.WriteAllText(tamperedPlan, File.ReadAllText(planFile).Replace("\"totalCostMinutes\": 480", "\"totalCostMinutes\": 0"));
+        string before = File.ReadAllText(Path.Combine(proj, "App.csproj"));
+
+        (int badCode, _, _) = Run(
+            proj, "apply", tamperedPlan, "--write", ".", "--advisories", osv, "--catalog", catalog);
+        Assert.Equal((int)ExitCode.PlanVerificationFailed, badCode);
+        Assert.Equal(before, File.ReadAllText(Path.Combine(proj, "App.csproj")));
+
+        // Verified plan -> exit 0 and App.csproj is updated to 13.0.1!
+        (int okCode, string okOut, string okErr) = Run(
+            proj, "apply", planFile, "--write", ".", "--advisories", osv, "--catalog", catalog);
+        Assert.Equal((int)ExitCode.Success, okCode);
+        Assert.Equal(string.Empty, okErr);
+        Assert.Contains("[updated] App.csproj: Newtonsoft.Json 12.0.1 -> 13.0.1", okOut);
+        Assert.Contains("Version=\"13.0.1\"", File.ReadAllText(Path.Combine(proj, "App.csproj")));
+    }
 }

@@ -152,6 +152,23 @@ internal static class RankCommand
                 + "which need --symbols (and the analyzer): without a verdict they would silently match nothing.");
         }
 
+        if (policy is { UsesRiskQuantiles: true })
+        {
+            if (pipelineOptions.Risk is null)
+            {
+                throw new InvalidInputException(
+                    "--fail-on uses risk quantile terms (risk-mean, risk-p50, risk-p90, risk-p95, risk-cvar95), "
+                    + "which require --model risk and a calibrated --risk-params <file>.");
+            }
+
+            if (string.Equals(pipelineOptions.Risk.Parameters.Calibration, RiskParametersLoader.DefaultsCalibration, StringComparison.Ordinal))
+            {
+                throw new InvalidInputException(
+                    "--fail-on uses risk quantile terms, which are refused with the uncalibrated placeholder parameters: "
+                    + "pass a calibrated --risk-params <file> (ADR 0049).");
+            }
+        }
+
         FileLocalStore? localStore = null;
         BaselineSnapshot? baseline = null;
 

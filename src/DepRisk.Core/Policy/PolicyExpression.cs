@@ -31,6 +31,9 @@ public sealed class PolicyExpression
     /// <summary>True if any term needs a reachability verdict (the caller must then supply symbol maps).</summary>
     public bool UsesReachability => _clauses.Any(clause => clause.Any(term => term.UsesReachability));
 
+    /// <summary>True if any term gates on Monte Carlo risk quantiles (requires --model risk and calibrated --risk-params).</summary>
+    public bool UsesRiskQuantiles => _clauses.Any(clause => clause.Any(term => term.UsesRiskQuantiles));
+
     public static bool TryParse(string? text, out PolicyExpression? expression, out string error)
     {
         expression = null;
@@ -84,13 +87,16 @@ public sealed class PolicyExpression
     {
         private readonly Func<RankedFinding, bool> _predicate;
 
-        private Term(Func<RankedFinding, bool> predicate, bool usesReachability = false)
+        private Term(Func<RankedFinding, bool> predicate, bool usesReachability = false, bool usesRiskQuantiles = false)
         {
             _predicate = predicate;
             UsesReachability = usesReachability;
+            UsesRiskQuantiles = usesRiskQuantiles;
         }
 
         public bool UsesReachability { get; }
+
+        public bool UsesRiskQuantiles { get; }
 
         public bool Holds(RankedFinding finding) => _predicate(finding);
 
@@ -213,8 +219,31 @@ public sealed class PolicyExpression
                     term = new Term(f => BaselineRanker.SeverityRank(f.Severity) >= level);
                     return true;
 
+                case "risk-mean":
+                case "risk-p50":
+                case "risk-p90":
+                case "risk-p95":
+                case "risk-cvar95":
+                    if (!TryNumber(value, 0, 1_000_000, out double riskThreshold, out error))
+                    {
+                        error = $"{name}: {error}";
+                        return false;
+                    }
+
+                    Func<FindingRisk, double> selector = name switch
+                    {
+                        "risk-mean" => r => r.Mean,
+                        "risk-p50" => r => r.P50,
+                        "risk-p90" => r => r.P90,
+                        "risk-p95" => r => r.P95,
+                        _ => r => r.Cvar95,
+                    };
+
+                    term = new Term(f => f.Risk is { } r && Compare(selector(r), riskThreshold, inclusive), usesRiskQuantiles: true);
+                    return true;
+
                 default:
-                    error = $"unknown term '{Shown(lower)}' (terms: any, kev, ransomware, direct, fixable, cvss>=N, epss>=P, severity>=LEVEL, reachable, possibly-reachable, reach-unknown, unreachable, not-unreachable)";
+                    error = $"unknown term '{Shown(lower)}' (terms: any, kev, ransomware, direct, fixable, cvss>=N, epss>=P, severity>=LEVEL, reachable, possibly-reachable, reach-unknown, unreachable, not-unreachable, risk-mean>=N, risk-p50>=N, risk-p90>=N, risk-p95>=N, risk-cvar95>=N)";
                     return false;
             }
         }
