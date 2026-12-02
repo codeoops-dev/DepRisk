@@ -85,10 +85,10 @@ Items that wait for real data and are not scheduled until it exists: the micro-a
 
 ## v0.5: signed offline bundles and GitHub Action
 
-Started (after `0.4.0-alpha.1` shipped v0.4 code-complete). Order, each step behind an ADR:
+**Code-complete** (ADR 0047–0048):
 
 1. **S42 (DONE, ADR 0047): signed offline data bundles** (`bundle.v1`, `schemas/bundle-manifest.v1.schema.json`, `OfflineBundle`, `deprisk bundle create|verify|import`).
-2. **S43: official GitHub Action wrapper** (`action.yml` + CI self-test).
+2. **S43 (DONE, ADR 0048): official GitHub Action wrapper** (`action.yml` + `github-action` CI self-test).
 
 ## v1.0
 

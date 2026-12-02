@@ -831,3 +831,44 @@ jobs:
           test "$rc_p3" = "2" && echo "$out_p3" | grep -q "REJECT P3"
           test "$rc_p5" = "2" && echo "$out_p5" | grep -q "REJECT P5"
           test "$rc_err" = "4" && echo "$out_err" | grep -q "ERROR "
+
+  # Self-test of the official composite GitHub Action (action.yml, ADR 0048) using a DSSE-signed offline bundle.
+  github-action:
+    name: GitHub Action wrapper self-test
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 10.0.x
+
+      - name: Build CLI
+        run: dotnet build src/DepRisk.Cli/DepRisk.Cli.csproj -c Release
+
+      - name: Create signed offline bundle from reach fixture
+        run: |
+          mkdir -p /tmp/ga-fixture /tmp/ga-osv
+          cp tests/fixtures/reach/assets/project.assets.json /tmp/ga-fixture/
+          cp tests/fixtures/reach/osv/DEPRISK-EXAMPLE-0001.json /tmp/ga-osv/
+          openssl ecparam -name prime256v1 -genkey -noout -out /tmp/ga.key
+          openssl ec -in /tmp/ga.key -pubout -out /tmp/ga.pub
+          dotnet src/DepRisk.Cli/bin/Release/net10.0/deprisk.dll bundle create \
+            --key /tmp/ga.key --out /tmp/ga-bundle.zip --advisories /tmp/ga-osv
+
+      - name: Run DepRisk GitHub Action with signed bundle (SARIF output)
+        id: deprisk
+        uses: ./
+        with:
+          path: /tmp/ga-fixture
+          cli-path: src/DepRisk.Cli/bin/Release/net10.0/deprisk.dll
+          bundle: /tmp/ga-bundle.zip
+          bundle-pubkey: /tmp/ga.pub
+          format: sarif
+          out: /tmp/ga-out.sarif
+
+      - name: Verify action outputs and SARIF file
+        run: |
+          test "${{ steps.deprisk.outputs.exit-code }}" = "0"
+          test -s /tmp/ga-out.sarif
+          grep -q "DEPRISK-EXAMPLE-0001" /tmp/ga-out.sarif

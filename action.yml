@@ -1,0 +1,157 @@
+name: 'DepRisk Security Gate'
+description: 'Run offline reachability-aware dependency triage, policy gating, and SARIF export with DepRisk.'
+author: 'Jahed Kabiri (codeoops-dev)'
+
+branding:
+  icon: 'shield'
+  color: 'blue'
+
+inputs:
+  path:
+    description: 'Project directory or lockfile/SBOM path to analyze.'
+    required: false
+    default: '.'
+  version:
+    description: 'DepRisk.Cli NuGet package version to install (leave empty for latest prerelease).'
+    required: false
+    default: ''
+  cli-path:
+    description: 'Optional path to a prebuilt deprisk.dll (skips dotnet tool install; useful for offline runners and self-tests).'
+    required: false
+    default: ''
+  advisories:
+    description: 'Path to local OSV advisories (.zip, directory, or .json).'
+    required: false
+    default: ''
+  epss:
+    description: 'Optional path to EPSS CSV or CSV.gz file.'
+    required: false
+    default: ''
+  kev:
+    description: 'Optional path to CISA KEV JSON file.'
+    required: false
+    default: ''
+  symbols:
+    description: 'Optional path to symbol map file or directory for reachability analysis.'
+    required: false
+    default: ''
+  bundle:
+    description: 'Optional path to a DSSE-signed DepRisk offline bundle (.zip) to verify and import before analysis.'
+    required: false
+    default: ''
+  bundle-pubkey:
+    description: 'ECDSA P-256 public key PEM required when using inputs.bundle.'
+    required: false
+    default: ''
+  fail-on:
+    description: 'Policy gate expression (for example: "kev&fixable,cvss>=9").'
+    required: false
+    default: ''
+  only-new:
+    description: 'Gate only on findings not present in the local baseline store ("true" or "false").'
+    required: false
+    default: 'false'
+  max-data-age:
+    description: 'Fail if EPSS/KEV data is older than this many days.'
+    required: false
+    default: ''
+  format:
+    description: 'Output format: table, json, or sarif.'
+    required: false
+    default: 'sarif'
+  out:
+    description: 'Output file path (default: deprisk.sarif).'
+    required: false
+    default: 'deprisk.sarif'
+
+outputs:
+  exit-code:
+    description: 'Exact exit code returned by deprisk ci (0=pass, 1=gate failed, 3=integrity failure, 4=input error).'
+    value: ${{ steps.run.outputs.exit-code }}
+  output-file:
+    description: 'Path to the written report file.'
+    value: ${{ steps.run.outputs.output-file }}
+
+runs:
+  using: 'composite'
+  steps:
+    - name: Run DepRisk CI
+      id: run
+      shell: bash
+      env:
+        INPUT_PATH: ${{ inputs.path }}
+        INPUT_VERSION: ${{ inputs.version }}
+        INPUT_CLI_PATH: ${{ inputs.cli-path }}
+        INPUT_ADVISORIES: ${{ inputs.advisories }}
+        INPUT_EPSS: ${{ inputs.epss }}
+        INPUT_KEV: ${{ inputs.kev }}
+        INPUT_SYMBOLS: ${{ inputs.symbols }}
+        INPUT_BUNDLE: ${{ inputs.bundle }}
+        INPUT_BUNDLE_PUBKEY: ${{ inputs.bundle-pubkey }}
+        INPUT_FAIL_ON: ${{ inputs.fail-on }}
+        INPUT_ONLY_NEW: ${{ inputs.only-new }}
+        INPUT_MAX_DATA_AGE: ${{ inputs.max-data-age }}
+        INPUT_FORMAT: ${{ inputs.format }}
+        INPUT_OUT: ${{ inputs.out }}
+      run: |
+        set -euo pipefail
+
+        declare -a DEPRISK_CMD
+        if [ -n "$INPUT_CLI_PATH" ]; then
+          DEPRISK_CMD=(dotnet "$INPUT_CLI_PATH")
+        else
+          TOOL_DIR="${RUNNER_TEMP:-/tmp}/deprisk-tool"
+          mkdir -p "$TOOL_DIR"
+          if [ -n "$INPUT_VERSION" ]; then
+            dotnet tool install DepRisk.Cli --tool-path "$TOOL_DIR" --version "$INPUT_VERSION" >/dev/null
+          else
+            dotnet tool install DepRisk.Cli --tool-path "$TOOL_DIR" --prerelease >/dev/null
+          fi
+          DEPRISK_CMD=("$TOOL_DIR/deprisk")
+        fi
+
+        ADV="$INPUT_ADVISORIES"
+        EPSS="$INPUT_EPSS"
+        KEV="$INPUT_KEV"
+        SYMBOLS="$INPUT_SYMBOLS"
+
+        if [ -n "$INPUT_BUNDLE" ]; then
+          if [ -z "$INPUT_BUNDLE_PUBKEY" ]; then
+            echo "::error::inputs.bundle requires inputs.bundle-pubkey"
+            exit 4
+          fi
+          BUNDLE_DIR="${RUNNER_TEMP:-/tmp}/deprisk-bundle-unpacked"
+          rm -rf "$BUNDLE_DIR"
+          "${DEPRISK_CMD[@]}" bundle import "$INPUT_BUNDLE" --pubkey "$INPUT_BUNDLE_PUBKEY" --dest "$BUNDLE_DIR" --force
+          if [ -z "$ADV" ] && [ -d "$BUNDLE_DIR/files/advisories" ]; then
+            ADV="$BUNDLE_DIR/files/advisories"
+          fi
+          if [ -z "$SYMBOLS" ] && [ -d "$BUNDLE_DIR/files/symbols" ]; then
+            SYMBOLS="$BUNDLE_DIR/files/symbols"
+          fi
+          if [ -z "$KEV" ] && [ -d "$BUNDLE_DIR/files/kev" ]; then
+            KEV="$(find "$BUNDLE_DIR/files/kev" -type f | head -n 1 || true)"
+          fi
+          if [ -z "$EPSS" ] && [ -d "$BUNDLE_DIR/files/epss" ]; then
+            EPSS="$(find "$BUNDLE_DIR/files/epss" -type f | head -n 1 || true)"
+          fi
+        fi
+
+        declare -a ARGS=(ci "$INPUT_PATH" --format "$INPUT_FORMAT")
+        [ -n "$ADV" ] && ARGS+=(--advisories "$ADV")
+        [ -n "$EPSS" ] && ARGS+=(--epss "$EPSS")
+        [ -n "$KEV" ] && ARGS+=(--kev "$KEV")
+        [ -n "$SYMBOLS" ] && ARGS+=(--symbols "$SYMBOLS")
+        [ -n "$INPUT_FAIL_ON" ] && ARGS+=(--fail-on "$INPUT_FAIL_ON")
+        [ "$INPUT_ONLY_NEW" = "true" ] && ARGS+=(--only-new)
+        [ -n "$INPUT_MAX_DATA_AGE" ] && ARGS+=(--max-data-age "$INPUT_MAX_DATA_AGE")
+        [ -n "$INPUT_OUT" ] && ARGS+=(--out "$INPUT_OUT")
+
+        set +e
+        "${DEPRISK_CMD[@]}" "${ARGS[@]}"
+        RC=$?
+        set -e
+
+        echo "exit-code=$RC" >> "$GITHUB_OUTPUT"
+        echo "output-file=$INPUT_OUT" >> "$GITHUB_OUTPUT"
+        exit "$RC"

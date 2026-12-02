@@ -255,6 +255,23 @@ deprisk apply plan.json --dry-run
 # Optional: build & formally prove the Ada/SPARK verification kernel (P1–P6) with Alire, then verify the plan with it
 cd kernel/spark && alr -n build && alr -n exec -- gnatprove -P deprisk_kernel.gpr --mode=prove --level=2 --warnings=error
 deprisk verify plan.json . --advisories NuGet.zip --catalog catalog.json --kernel kernel/spark/bin/deprisk-kernel --format json
+
+# Package, sign, verify, and unpack an offline data bundle (DSSE + ECDSA P-256)
+deprisk bundle create --key bundle.key --out offline-bundle.zip --advisories NuGet.zip --kev kev.json --epss epss.csv.gz
+deprisk bundle verify offline-bundle.zip --pubkey bundle.pub
+deprisk bundle import offline-bundle.zip --pubkey bundle.pub --dest ./offline-data
+```
+
+GitHub Actions (`action.yml`, ADR 0048):
+
+```yaml
+- uses: codeoops-dev/DepRisk@v0.5.0-alpha.1
+  with:
+    bundle: offline-bundle.zip
+    bundle-pubkey: bundle.pub
+    fail-on: 'kev&fixable,cvss>=9'
+    format: sarif
+    out: deprisk.sarif
 ```
 
 ### Exit codes
@@ -712,7 +729,7 @@ Legend: ✅ implemented (built, tested, behaves as documented) · 🧪 experimen
 | CI | `deprisk ci` + policy gate (`kev`, `ransomware`, `direct`, `fixable`, `cvss`, `epss`, `severity`) | ✅ |
 | CI | Reachability terms in the policy gate (`reachable`, `possibly-reachable`, `reach-unknown`, `unreachable`, `not-unreachable`) | ✅ |
 | CI | Risk quantiles as gate terms (only with calibrated parameters) | 🗺️ |
-| CI | GitHub Action wrapper | 🗺️ |
+| CI | GitHub Action wrapper (`action.yml`, supports direct feeds or DSSE-signed offline bundles, SARIF output, and exit-code propagation, ADR 0048) | ✅ |
 | Distribution | A pinned Rust toolchain for every build of the analyzer (`analyzers/reach/rust-toolchain.toml`, installed by every workflow, ADR 0031) | ✅ |
 | Distribution | Analyzers for linux-musl-x64 (static, started in an Alpine container in CI) and win-arm64 (ADR 0033) | ✅ |
 | Distribution | Run-time SHA-256 checksum of the bundled analyzer embedded in `deprisk.dll` at pack time and checked before every run (exit code 3 on mismatch; `--analyzer` exempt, ADR 0034) | ✅ |
@@ -726,7 +743,7 @@ Legend: ✅ implemented (built, tested, behaves as documented) · 🧪 experimen
 - **v0.2** *(code-complete in `0.2.0-alpha.2`)* Reachability (C#, JS/TS), uncertainty model, `explain`, signed OpenVEX (DSSE, ADR 0021), `bench`, `symbols template|check|mine`, CVSS v4.0, CycloneDX/SPDX SBOMs, `deprisk.toml`, local store + `--only-new` + freshness gate, encrypted audit key, and the analyzer bundled for seven platforms with run-time SHA-256 verification (ADR 0022, ADR 0033, ADR 0034). Still to do for the research milestone (published with v0.4): real symbol data for real advisories, a real labeled benchmark dataset, and calibration of the placeholder parameters ([docs/roadmap.md](docs/roadmap.md)).
 - **v0.3** *(code-complete)* Offline candidate catalog (`catalog.v1`), integer-minute effort model, `plan.v1` + `[plan]` config, optimizer protocol (`optimize-request.v1` / `optimize-result.v1`), greedy baseline + exact MILP/CVaR solver + external optimizer process runner, independent P1–P5 verification, `plan` and `apply --dry-run` (ADR 0039–0043).
 - **v0.4** *(code-complete)* Minimal integer-only kernel interchange (`kernel-input.v1` / `kernel-verdict.v1`), formally verified Ada/SPARK kernel (`kernel/spark/`, P1–P6 proven by GNATprove in CI), and `deprisk verify <plan>` (ADR 0044–0046). Still to do for the research milestone: real labeled benchmark dataset and calibration of placeholder parameters.
-- **v0.5** Signed offline bundles, GitHub Action (the `ci` command and SARIF output already ship with v0.1).
+- **v0.5** *(code-complete)* DSSE-signed offline data bundles (`deprisk bundle create|verify|import`, ADR 0047) and official GitHub Action wrapper (`action.yml`, ADR 0048).
 - **v1.0** Stable plan/audit formats, documented exit codes and schemas, preprint.
 - **Later** More ecosystems (Cargo, PyPI, Maven, Go), PostgreSQL team mode, transparency-log checkpoints, richer API-diff-based cost model.
 
