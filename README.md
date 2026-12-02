@@ -240,21 +240,21 @@ deprisk ci --advisories NuGet.zip --symbols symbols/ --fail-on "kev&fixable,cvss
 
 # Reproducible risk run
 deprisk rank --advisories NuGet.zip --symbols symbols/ --model risk --seed 42 --samples 5000
-```
 
-### Examples (planned commands)
+# Inspect the dependency hypergraph in the terminal, or export Graphviz DOT to render an SVG/PNG
+deprisk graph .
+deprisk graph . --format dot --out graph.dot
+dot -Tsvg graph.dot -o graph.svg
 
-These show the intended interface of commands that are not released yet.
+# Build an offline candidate catalog, compute a tail-risk (MILP + CVaR) remediation plan, verify it, and preview edits
+deprisk catalog build . --out catalog.json
+deprisk plan . --advisories NuGet.zip --catalog catalog.json --budget 8h --solver milp --risk-aversion 0.4 --cvar-alpha 0.95 --pin lib-x --no-major lib-y --format json --out plan.json
+deprisk verify plan.json . --advisories NuGet.zip --catalog catalog.json
+deprisk apply plan.json --dry-run
 
-```bash
-# Be risk-averse: weight the worst 5% of outcomes
-deprisk plan --budget 8h --risk-aversion 0.4 --cvar-alpha 0.95
-
-# Forbid major-version bumps for specific packages
-deprisk plan --budget 4h --pin lib-x --no-major lib-y
-
-# Reproducible run
-deprisk plan --seed 42 --solver cbc --out plan.json
+# Optional: build & formally prove the Ada/SPARK verification kernel (P1–P6) with Alire, then verify the plan with it
+cd kernel/spark && alr -n build && alr -n exec -- gnatprove -P deprisk_kernel.gpr --mode=prove --level=2 --warnings=error
+deprisk verify plan.json . --advisories NuGet.zip --catalog catalog.json --kernel kernel/spark/bin/deprisk-kernel --format json
 ```
 
 ### Exit codes
@@ -718,7 +718,7 @@ Legend: ✅ implemented (built, tested, behaves as documented) · 🧪 experimen
 | Distribution | Run-time SHA-256 checksum of the bundled analyzer embedded in `deprisk.dll` at pack time and checked before every run (exit code 3 on mismatch; `--analyzer` exempt, ADR 0034) | ✅ |
 | CLI | `doctor --format json`, a different key location for `init` (`--key-file`, `DEPRISK_KEY_FILE`) | ✅ |
 
-*(Update this table as features land; it is the source of truth for what works today. ✅ means the feature does what its documentation says; it does not mean the numbers it produces have been validated. Where they have not been, the row is 🧪, and no accuracy figure appears anywhere in this README until a benchmark on real data has produced one. Shipped in `0.1.0-alpha.1`: the rows that were ✅ then; `0.2.0-alpha.1` added reachability, uncertainty, `explain`, `vex`, `symbols` and `bench`; `0.2.0-alpha.2` completed v0.2 with lockfiles/SBOMs, CVSS v4.0, encrypted audit keys, 7 bundled platforms with run-time SHA-256 verification, `deprisk.toml`, local store + `--only-new` + `--max-data-age`, path consistency, and `symbols mine`; `0.3.0-alpha.1` completes v0.3 with offline candidate catalogs, integer-minute effort budgets, `plan.v1`, greedy + exact MILP/CVaR + external optimizer protocol, independent P1–P5 verification, `plan`, and `apply --dry-run`.)*
+*(Update this table as features land; it is the source of truth for what works today. ✅ means the feature does what its documentation says; it does not mean the numbers it produces have been validated. Where they have not been, the row is 🧪, and no accuracy figure appears anywhere in this README until a benchmark on real data has produced one. Shipped in `0.1.0-alpha.1`: the rows that were ✅ then; `0.2.0-alpha.1` added reachability, uncertainty, `explain`, `vex`, `symbols` and `bench`; `0.2.0-alpha.2` completed v0.2 with lockfiles/SBOMs, CVSS v4.0, encrypted audit keys, 7 bundled platforms with run-time SHA-256 verification, `deprisk.toml`, local store + `--only-new` + `--max-data-age`, path consistency, and `symbols mine`; `0.3.0-alpha.1` completed v0.3 with offline candidate catalogs, integer-minute effort budgets, `plan.v1`, greedy + exact MILP/CVaR + external optimizer protocol, independent P1–P5 verification, `plan`, and `apply --dry-run`; `0.4.0-alpha.1` completes v0.4 with `kernel-input.v1`, the GNATprove-verified Ada/SPARK kernel (P1–P6), and `deprisk verify`.)*
 
 ## Roadmap
 

@@ -2,7 +2,7 @@
 
 Reachability-aware, uncertainty-driven dependency vulnerability triage and verified remediation planning, from your terminal.
 
-> **Status: pre-alpha (`0.3.0-alpha.1`, v0.3 code-complete).** This release reads NuGet (`project.assets.json`, `packages.lock.json`), npm (`package-lock.json` v1–v3), and CycloneDX/SPDX SBOMs, matches against local OSV advisories, ranks findings (KEV, EPSS, CVSS v3.x and v4.0, or seeded Monte Carlo uncertainty with placeholder parameters), checks reachability (C# and JS/TS via the bundled analyzer with run-time SHA-256 verification), drafts/checks/mines symbol maps (`symbols template|check|mine`), explains rankings, exports signed OpenVEX (DSSE/in-toto), reads `deprisk.toml`, gates CI (`--fail-on`, `--only-new`, `--max-data-age`) with a local store under `.deprisk/store/`, builds/validates offline candidate version catalogs (`catalog build|check`), computes and independently verifies (P1–P5) remediation plans under an effort budget (`plan --solver greedy|milp|external`, `apply --dry-run`), and keeps a signed, optionally passphrase-encrypted audit log. Everything works offline. The formally verified SPARK kernel (`v0.4`) is next on the roadmap.
+> **Status: pre-alpha (`0.4.0-alpha.1`, v0.4 code-complete).** This release reads NuGet (`project.assets.json`, `packages.lock.json`), npm (`package-lock.json` v1–v3), and CycloneDX/SPDX SBOMs, matches against local OSV advisories, ranks findings (KEV, EPSS, CVSS v3.x and v4.0, or seeded Monte Carlo uncertainty with placeholder parameters), checks reachability (C# and JS/TS via the bundled analyzer with run-time SHA-256 verification), drafts/checks/mines symbol maps (`symbols template|check|mine`), explains rankings, exports signed OpenVEX (DSSE/in-toto), reads `deprisk.toml`, gates CI (`--fail-on`, `--only-new`, `--max-data-age`) with a local store under `.deprisk/store/`, builds/validates offline candidate version catalogs (`catalog build|check`), computes and independently verifies remediation plans under an effort budget (`plan --solver greedy|milp|external`, `verify [--kernel <spark-bin>]`, `apply --dry-run`), ships the GNATprove-verified Ada/SPARK kernel (`kernel/spark/`, P1–P6), and keeps a signed, optionally passphrase-encrypted audit log. Everything works offline. Signed offline bundles and the GitHub Action wrapper (`v0.5`) are next on the roadmap.
 >
 > **Reachability needs symbol maps** (a curated list of the entry points through which application code reaches the flaw of an advisory): OSV carries none, so there is no symbol data for real advisories yet, and the uncertainty model is not calibrated. Treat the output as a way to reason about your own data, not as a verdict.
 
@@ -22,6 +22,7 @@ deprisk vex --product pkg:nuget/App@1.0.0 --author "Example Corp" --advisories N
 deprisk vex verify vex.intoto.json --pubkey vex.pub
 deprisk catalog build . --out catalog.json                            # build offline candidate catalog from local NuGet cache
 deprisk plan . --advisories NuGet.zip --catalog catalog.json --budget 6h --solver milp --format json --out plan.json
+deprisk verify plan.json . --advisories NuGet.zip --catalog catalog.json   # pass --kernel <deprisk-kernel> for SPARK P1–P6 proof
 deprisk apply plan.json --dry-run                                     # preview manifest edits without touching files
 deprisk doctor
 ```
