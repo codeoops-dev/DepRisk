@@ -760,7 +760,7 @@ If you evaluate tooling for a security or platform team, here is what to check:
 | Data privacy | No telemetry, no source code leaves the machine |
 | Adoption cost | Single CLI, no server or database to run, standard exit codes |
 
-**Pilot it in a day:** run `deprisk scan && deprisk reach && deprisk rank` on one service, compare the top 10 against your current process, and open an issue with what it got right or wrong. Negative results are valuable and will be credited.
+**Pilot it in a day:** run `deprisk scan && deprisk reach && deprisk rank` on one service (or use the reproducible harness in [docs/real-world-validation.md](docs/real-world-validation.md) with `data/symbols/`), compare the top 10 against your current process, and open an issue with what it got right or wrong. Negative results are valuable and will be credited.
 
 ## Contributing
 

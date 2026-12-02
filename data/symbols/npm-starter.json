@@ -1,0 +1,57 @@
+{
+  "schemaVersion": 1,
+  "language": "javascript",
+  "entries": [
+    {
+      "advisory": "GHSA-jf85-cpcp-j695",
+      "package": "lodash",
+      "symbols": [
+        "defaultsDeep",
+        "merge",
+        "mergeWith",
+        "zipObjectDeep",
+        "set",
+        "setWith"
+      ],
+      "complete": false,
+      "source": "GHSA-jf85-cpcp-j695 / CVE-2019-10744 advisory (lodash prototype pollution)"
+    },
+    {
+      "advisory": "GHSA-xvch-5gv4-984h",
+      "package": "minimist",
+      "symbols": [
+        "default",
+        "*"
+      ],
+      "complete": false,
+      "source": "GHSA-xvch-5gv4-984h / CVE-2021-44906 advisory (minimist prototype pollution)"
+    },
+    {
+      "advisory": "GHSA-c2qf-rxjj-qqgw",
+      "package": "semver",
+      "symbols": [
+        "validRange",
+        "satisfies",
+        "Range",
+        "maxSatisfying",
+        "minSatisfying",
+        "minVersion"
+      ],
+      "complete": false,
+      "source": "GHSA-c2qf-rxjj-qqgw / CVE-2022-25883 advisory (semver ReDoS)"
+    },
+    {
+      "advisory": "GHSA-wf5p-g6vw-rhxx",
+      "package": "axios",
+      "symbols": [
+        "default",
+        "get",
+        "post",
+        "request",
+        "create"
+      ],
+      "complete": false,
+      "source": "GHSA-wf5p-g6vw-rhxx / CVE-2023-45857 advisory (axios)"
+    }
+  ]
+}

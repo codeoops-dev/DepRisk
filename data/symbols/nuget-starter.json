@@ -1,0 +1,52 @@
+{
+  "schemaVersion": 1,
+  "language": "csharp",
+  "entries": [
+    {
+      "advisory": "GHSA-5crp-9r3c-p9vr",
+      "package": "Newtonsoft.Json",
+      "symbols": [
+        "Newtonsoft.Json.JsonConvert.DeserializeObject",
+        "Newtonsoft.Json.JsonConvert.DeserializeAnonymousType",
+        "Newtonsoft.Json.JsonConvert.PopulateObject",
+        "Newtonsoft.Json.JsonSerializer.Deserialize",
+        "Newtonsoft.Json.Linq.JToken.Parse",
+        "Newtonsoft.Json.Linq.JObject.Parse",
+        "Newtonsoft.Json.Linq.JArray.Parse"
+      ],
+      "complete": false,
+      "source": "GHSA-5crp-9r3c-p9vr / CVE-2024-21907 advisory (Newtonsoft.Json < 13.0.1)"
+    },
+    {
+      "advisory": "GHSA-8g4q-xg66-9fp4",
+      "package": "System.Text.Json",
+      "symbols": [
+        "System.Text.Json.JsonSerializer.Deserialize",
+        "System.Text.Json.JsonDocument.Parse",
+        "System.Text.Json.Nodes.JsonNode.Parse"
+      ],
+      "complete": false,
+      "source": "GHSA-8g4q-xg66-9fp4 / CVE-2024-43485 advisory (System.Text.Json)"
+    },
+    {
+      "advisory": "GHSA-447r-wph3-92pm",
+      "package": "System.Formats.Asn1",
+      "symbols": [
+        "System.Formats.Asn1.AsnDecoder.ReadEncodedValue",
+        "System.Formats.Asn1.AsnReader.#ctor"
+      ],
+      "complete": false,
+      "source": "GHSA-447r-wph3-92pm / CVE-2024-38095 advisory (System.Formats.Asn1)"
+    },
+    {
+      "advisory": "GHSA-59j7-ghrg-fj52",
+      "package": "System.IdentityModel.Tokens.Jwt",
+      "symbols": [
+        "System.IdentityModel.Tokens.Jwt.JwtSecurityTokenHandler.ValidateToken",
+        "System.IdentityModel.Tokens.Jwt.JwtSecurityTokenHandler.ReadJwtToken"
+      ],
+      "complete": false,
+      "source": "GHSA-59j7-ghrg-fj52 / CVE-2024-21319 advisory (IdentityModel JWT)"
+    }
+  ]
+}
