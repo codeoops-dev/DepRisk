@@ -2,7 +2,7 @@
 
 Reachability-aware, uncertainty-driven dependency vulnerability triage and verified remediation planning, from your terminal.
 
-> **Status: pre-alpha (`0.2.0-alpha.2`, v0.2 code-complete).** This release reads NuGet (`project.assets.json`, `packages.lock.json`), npm (`package-lock.json` v1–v3), and CycloneDX/SPDX SBOMs, matches against local OSV advisories, ranks findings (KEV, EPSS, CVSS v3.x and v4.0, or seeded Monte Carlo uncertainty with placeholder parameters), checks reachability (C# and JS/TS via the bundled analyzer with run-time SHA-256 verification), drafts/checks/mines symbol maps (`symbols template|check|mine`), explains rankings, exports signed OpenVEX (DSSE/in-toto), reads `deprisk.toml`, gates CI (`--fail-on`, `--only-new`, `--max-data-age`) with a local store under `.deprisk/store/`, and keeps a signed, optionally passphrase-encrypted audit log. Everything works offline. Remediation planning (`v0.3`) and the SPARK verification kernel (`v0.4`) are on the roadmap and are not in this release.
+> **Status: pre-alpha (`0.3.0-alpha.1`, v0.3 code-complete).** This release reads NuGet (`project.assets.json`, `packages.lock.json`), npm (`package-lock.json` v1–v3), and CycloneDX/SPDX SBOMs, matches against local OSV advisories, ranks findings (KEV, EPSS, CVSS v3.x and v4.0, or seeded Monte Carlo uncertainty with placeholder parameters), checks reachability (C# and JS/TS via the bundled analyzer with run-time SHA-256 verification), drafts/checks/mines symbol maps (`symbols template|check|mine`), explains rankings, exports signed OpenVEX (DSSE/in-toto), reads `deprisk.toml`, gates CI (`--fail-on`, `--only-new`, `--max-data-age`) with a local store under `.deprisk/store/`, builds/validates offline candidate version catalogs (`catalog build|check`), computes and independently verifies (P1–P5) remediation plans under an effort budget (`plan --solver greedy|milp|external`, `apply --dry-run`), and keeps a signed, optionally passphrase-encrypted audit log. Everything works offline. The formally verified SPARK kernel (`v0.4`) is next on the roadmap.
 >
 > **Reachability needs symbol maps** (a curated list of the entry points through which application code reaches the flaw of an advisory): OSV carries none, so there is no symbol data for real advisories yet, and the uncertainty model is not calibrated. Treat the output as a way to reason about your own data, not as a verdict.
 
@@ -20,6 +20,9 @@ deprisk reach --advisories NuGet.zip --symbols symbols/   # can the vulnerable c
 deprisk ci --advisories NuGet.zip --fail-on "kev&fixable,cvss>=9" --format sarif --out deprisk.sarif
 deprisk vex --product pkg:nuget/App@1.0.0 --author "Example Corp" --advisories NuGet.zip --symbols symbols/ --sign --key vex.key --subject-file App.nupkg --out vex.intoto.json
 deprisk vex verify vex.intoto.json --pubkey vex.pub
+deprisk catalog build . --out catalog.json                            # build offline candidate catalog from local NuGet cache
+deprisk plan . --advisories NuGet.zip --catalog catalog.json --budget 6h --solver milp --format json --out plan.json
+deprisk apply plan.json --dry-run                                     # preview manifest edits without touching files
 deprisk doctor
 ```
 
@@ -28,7 +31,7 @@ The reachability analyzer is bundled with this package for linux-x64, linux-musl
 Nothing is downloaded by the tool. Get the data on a connected machine and pass the files in (or set their paths and policy defaults in `deprisk.toml`; `--config <file>` / `--no-config`):
 OSV dumps (`https://osv-vulnerabilities.storage.googleapis.com/NuGet/all.zip` or `.../npm/all.zip`), the EPSS scores CSV, and the CISA KEV JSON.
 
-Exit codes: 0 success, 1 policy gate failed, 3 integrity failure (audit log, a signed VEX document that does not verify, or a bundled analyzer checksum mismatch), 4 input or configuration error, 5 internal error.
+Exit codes: 0 success, 1 policy gate failed, 2 plan verification failed (P1–P5), 3 integrity failure (audit log, a signed VEX document that does not verify, or a bundled analyzer checksum mismatch), 4 input or configuration error, 5 internal error.
 
 - Source, documentation, and roadmap: https://github.com/codeoops-dev/DepRisk
 - License: Apache-2.0
