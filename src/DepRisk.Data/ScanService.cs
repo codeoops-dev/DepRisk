@@ -1,6 +1,8 @@
 using System.Text;
 using DepRisk.Core;
 using DepRisk.Core.Model;
+using DepRisk.Data.Cargo;
+using DepRisk.Data.Go;
 using DepRisk.Data.NuGet;
 using DepRisk.Data.Npm;
 using DepRisk.Data.PyPi;
@@ -86,7 +88,9 @@ public static class ScanService
             || name.Equals(AssetsFileLocator.FileName, StringComparison.OrdinalIgnoreCase)
             || name.Equals(NuGetLockFileLocator.FileName, StringComparison.OrdinalIgnoreCase)
             || name.Equals(NpmLockFileLocator.FileName, StringComparison.OrdinalIgnoreCase)
-            || PyPiLockFileLocator.IsRecognizedFileName(name))
+            || PyPiLockFileLocator.IsRecognizedFileName(name)
+            || name.Equals(CargoLockFileLocator.FileName, StringComparison.OrdinalIgnoreCase)
+            || name.Equals(GoModLocator.FileName, StringComparison.OrdinalIgnoreCase))
         {
             return false;
         }
@@ -119,7 +123,11 @@ public static class ScanService
                 ? NpmLockFileLocator.Find(fullPath)
                 : requested == Ecosystem.PyPI
                     ? PyPiLockFileLocator.Find(fullPath)
-                    : FindNuGet(fullPath);
+                    : requested == Ecosystem.Cargo
+                        ? CargoLockFileLocator.Find(fullPath)
+                        : requested == Ecosystem.Go
+                            ? GoModLocator.Find(fullPath)
+                            : FindNuGet(fullPath);
 
             if (found.Count == 0)
             {
@@ -149,10 +157,21 @@ public static class ScanService
                 return (Ecosystem.PyPI, [fullPath]);
             }
 
+            if (name.Equals(CargoLockFileLocator.FileName, StringComparison.OrdinalIgnoreCase))
+            {
+                return (Ecosystem.Cargo, [fullPath]);
+            }
+
+            if (name.Equals(GoModLocator.FileName, StringComparison.OrdinalIgnoreCase))
+            {
+                return (Ecosystem.Go, [fullPath]);
+            }
+
             throw new InvalidInputException(
                 $"'{displayPath}' is not a dependency file DepRisk recognizes by name (expected {AssetsFileLocator.FileName} or {NuGetLockFileLocator.FileName} "
                 + $"for NuGet, {NpmLockFileLocator.FileName} for npm, {PyPiLockFileLocator.UvLockFileName}/{PyPiLockFileLocator.PoetryLockFileName}/{PyPiLockFileLocator.RequirementsFileName} for PyPI, "
-                + "or bom.json, sbom.json, *.cdx.json or *.spdx.json for an SBOM). If it has another name, say what it is with --ecosystem nuget|npm|pypi.");
+                + $"{CargoLockFileLocator.FileName} for Cargo, {GoModLocator.FileName} for Go, "
+                + "or bom.json, sbom.json, *.cdx.json or *.spdx.json for an SBOM). If it has another name, say what it is with --ecosystem nuget|npm|pypi|cargo|go.");
         }
 
         if (!Directory.Exists(fullPath))
@@ -163,6 +182,8 @@ public static class ScanService
         IReadOnlyList<string> nuget = MergeNuGet(AssetsFileLocator.FindIn(fullPath), NuGetLockFileLocator.FindIn(fullPath));
         IReadOnlyList<string> npm = NpmLockFileLocator.FindIn(fullPath);
         IReadOnlyList<string> pypi = PyPiLockFileLocator.FindIn(fullPath);
+        IReadOnlyList<string> cargo = CargoLockFileLocator.FindIn(fullPath);
+        IReadOnlyList<string> go = GoModLocator.FindIn(fullPath);
 
         List<(Ecosystem Eco, string Summary, IReadOnlyList<string> Files)> detected = [];
         if (nuget.Count > 0)
@@ -178,6 +199,16 @@ public static class ScanService
         if (pypi.Count > 0)
         {
             detected.Add((Ecosystem.PyPI, $"PyPI ({pypi.Count} lock/requirements)", pypi));
+        }
+
+        if (cargo.Count > 0)
+        {
+            detected.Add((Ecosystem.Cargo, $"Cargo ({cargo.Count} {CargoLockFileLocator.FileName})", cargo));
+        }
+
+        if (go.Count > 0)
+        {
+            detected.Add((Ecosystem.Go, $"Go ({go.Count} {GoModLocator.FileName})", go));
         }
 
         if (detected.Count > 1)
@@ -266,8 +297,12 @@ public static class ScanService
             ? $"no {NpmLockFileLocator.FileName} found under '{displayPath}'. Run 'npm install' (or 'npm install --package-lock-only') first, or pass the path to a {NpmLockFileLocator.FileName}."
             : ecosystem == Ecosystem.PyPI
                 ? $"no {PyPiLockFileLocator.UvLockFileName}, {PyPiLockFileLocator.PoetryLockFileName}, or {PyPiLockFileLocator.RequirementsFileName} found under '{displayPath}'. Run 'uv lock', 'poetry lock', or 'pip freeze > requirements.txt' first, or pass the path to the file."
-                : $"no {AssetsFileLocator.FileName} or {NuGetLockFileLocator.FileName} found under '{displayPath}'. Run 'dotnet restore' first "
-                  + $"(a {NuGetLockFileLocator.FileName} is written when the project uses lock files), or pass the path to one of these files.";
+                : ecosystem == Ecosystem.Cargo
+                    ? $"no {CargoLockFileLocator.FileName} found under '{displayPath}'. Run 'cargo generate-lockfile' first, or pass the path to a {CargoLockFileLocator.FileName}."
+                    : ecosystem == Ecosystem.Go
+                        ? $"no {GoModLocator.FileName} found under '{displayPath}'. Pass a directory containing a {GoModLocator.FileName} or the path to the file."
+                        : $"no {AssetsFileLocator.FileName} or {NuGetLockFileLocator.FileName} found under '{displayPath}'. Run 'dotnet restore' first "
+                          + $"(a {NuGetLockFileLocator.FileName} is written when the project uses lock files), or pass the path to one of these files.";
 
     private static Loaded Load(string file, string root, Ecosystem ecosystem)
     {
@@ -329,6 +364,22 @@ public static class ScanService
 
             ProjectGraph reqGraph = RequirementsTxtParser.Parse(json, display, pyFallback);
             return new Loaded(reqGraph with { ProjectFile = manifestFile ?? display }, Digest.Sha256Hex(bytes), []);
+        }
+
+        if (ecosystem == Ecosystem.Cargo)
+        {
+            string cargoFallback = Path.GetFileName(fileDirectory) is { Length: > 0 } cargoName ? cargoName : "unknown";
+            string cargoTomlPath = Path.Combine(fileDirectory, "Cargo.toml");
+            string? cargoToml = File.Exists(cargoTomlPath) ? directoryPart + "Cargo.toml" : null;
+            ProjectGraph cargoGraph = CargoLockParser.Parse(json, display, cargoFallback);
+            return new Loaded(cargoGraph with { ProjectFile = cargoToml }, Digest.Sha256Hex(bytes), []);
+        }
+
+        if (ecosystem == Ecosystem.Go)
+        {
+            string goFallback = Path.GetFileName(fileDirectory) is { Length: > 0 } goName ? goName : "unknown";
+            ProjectGraph goGraph = GoModParser.Parse(json, display, goFallback);
+            return new Loaded(goGraph with { ProjectFile = display }, Digest.Sha256Hex(bytes), []);
         }
 
         if (Path.GetFileName(file).Equals(NuGetLockFileLocator.FileName, StringComparison.OrdinalIgnoreCase))

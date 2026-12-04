@@ -105,7 +105,9 @@ public sealed record DepRiskConfig(
                         "nuget" => Ecosystem.NuGet,
                         "npm" => Ecosystem.Npm,
                         "pypi" => Ecosystem.PyPI,
-                        _ => throw Error(sourceName, entry.LineNumber, $"project.ecosystem must be 'auto', 'nuget', 'npm', or 'pypi', not '{SafeText.Clean(val, 40)}'."),
+                        "cargo" => Ecosystem.Cargo,
+                        "go" => Ecosystem.Go,
+                        _ => throw Error(sourceName, entry.LineNumber, $"project.ecosystem must be 'auto', 'nuget', 'npm', 'pypi', 'cargo', or 'go', not '{SafeText.Clean(val, 40)}'."),
                     };
                     break;
                 }

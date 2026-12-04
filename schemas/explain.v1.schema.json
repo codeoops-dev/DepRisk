@@ -39,7 +39,9 @@
       "enum": [
         "nuget",
         "npm",
-        "pypi"
+        "pypi",
+        "cargo",
+        "go"
       ]
     },
     "method": {

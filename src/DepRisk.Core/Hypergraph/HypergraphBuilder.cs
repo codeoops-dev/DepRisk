@@ -140,6 +140,24 @@ public static class HypergraphBuilder
             return new Requirement(package, range, found.Version, pepRange.Contains(pepVersion));
         }
 
+        if (ecosystem == Ecosystem.Cargo || ecosystem == Ecosystem.Go)
+        {
+            if (string.IsNullOrWhiteSpace(range) || range == "*")
+            {
+                return new Requirement(package, range, found.Version, true);
+            }
+
+            if (ecosystem.TryParseVersion(found.Version, out NuGetVersion? resolvedVer)
+                && resolvedVer is not null
+                && ecosystem.TryParseVersion(range, out NuGetVersion? exactVer)
+                && exactVer is not null)
+            {
+                return new Requirement(package, range, found.Version, resolvedVer.CompareTo(exactVer) >= 0);
+            }
+
+            return new Requirement(package, range, found.Version, null);
+        }
+
         if (!NuGetVersion.TryParse(found.Version, out NuGetVersion? version)
             || version is null
             || !NuGetVersionRange.TryParse(range, out NuGetVersionRange? parsed)

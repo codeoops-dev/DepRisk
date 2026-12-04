@@ -555,7 +555,7 @@ public sealed class SbomParserTests
     {
         string json = CycloneDx("""[ { "bom-ref": "m", "purl": "pkg:maven/org.x/m@1.0.0" } ]""");
 
-        Assert.Contains("no NuGet, npm, or PyPI components", Assert.Throws<InvalidInputException>(() => Parse(json)).Message);
+        Assert.Contains("no NuGet, npm, PyPI, Cargo, or Go components", Assert.Throws<InvalidInputException>(() => Parse(json)).Message);
     }
 
     [Fact]

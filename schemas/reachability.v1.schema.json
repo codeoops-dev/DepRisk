@@ -43,7 +43,9 @@
       "enum": [
         "nuget",
         "npm",
-        "pypi"
+        "pypi",
+        "cargo",
+        "go"
       ]
     },
     "advisories": {

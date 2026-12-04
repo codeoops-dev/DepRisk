@@ -114,7 +114,7 @@ Items that wait for real data and are not scheduled until it exists: the micro-a
 **In progress:**
 
 1. **S53 (DONE, ADR 0053):** Python / PyPI ecosystem support (`--ecosystem pypi`, `uv.lock`, `poetry.lock`, pinned `requirements.txt`, PEP 440 versions/ranges, PEP 503 normalization, OSV `PyPI` matching, hypergraph, `pkg:pypi` SBOM/OpenVEX, and schema contract tests).
-2. **S54 (ADR 0054):** Rust / Cargo and/or Go ecosystem support.
+2. **S54 (DONE, ADR 0054):** Rust / Cargo (`--ecosystem cargo`, `Cargo.lock`, OSV `crates.io`, `pkg:cargo` SBOM/OpenVEX) and Go (`--ecosystem go`, `go.mod`, OSV `Go`, `pkg:golang` SBOM/OpenVEX) ecosystem support and CI schema contract tests.
 3. **S55:** labeled real-world benchmark dataset and calibrated risk parameters (`deprisk bench calibrate`).
 
 ## Rules that stay true in every phase

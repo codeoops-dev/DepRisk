@@ -57,7 +57,7 @@ jobs:
         if: runner.os == 'Linux'
         run: |
           dotnet --version
-          dotnet run --no-build -c Release --project src/DepRisk.Cli -- scan . --format json --out scan-result.json
+          dotnet run --no-build -c Release --project src/DepRisk.Cli -- scan . --ecosystem nuget --format json --out scan-result.json
           python3 -m pip install --user check-jsonschema==0.38.2
           python3 -m check_jsonschema --schemafile schemas/scan-result.v1.schema.json scan-result.json
 
@@ -69,7 +69,7 @@ jobs:
           work="$(mktemp -d)"
           cd "$work"
           dotnet "$cli" init
-          dotnet "$cli" scan "$GITHUB_WORKSPACE" --format json --out scan.json
+          dotnet "$cli" scan "$GITHUB_WORKSPACE" --ecosystem nuget --format json --out scan.json
           dotnet "$cli" audit verify
           python3 - <<'PY'
           import json, os, jsonschema
@@ -101,7 +101,7 @@ jobs:
             ]
           }
           JSON
-          dotnet run --no-build -c Release --project src/DepRisk.Cli -- match . --advisories "$adv" --format json --out findings.json
+          dotnet run --no-build -c Release --project src/DepRisk.Cli -- match . --ecosystem nuget --advisories "$adv" --format json --out findings.json
           python3 -m check_jsonschema --schemafile schemas/findings.v1.schema.json findings.json
           python3 - <<'PY'
           import json
@@ -134,7 +134,7 @@ jobs:
           JSON
           printf '#model_version:v0,score_date:2099-01-01T00:00:00Z\ncve,epss,percentile\nCVE-2099-0001,0.25,0.9\n' > "$data/epss.csv"
           echo '{ "catalogVersion": "ci", "dateReleased": "2099-01-01T00:00:00Z", "vulnerabilities": [ { "cveID": "CVE-2099-0001", "dateAdded": "2099-01-01", "knownRansomwareCampaignUse": "Unknown" } ] }' > "$data/kev.json"
-          dotnet run --no-build -c Release --project src/DepRisk.Cli -- rank . --advisories "$data/osv" --epss "$data/epss.csv" --kev "$data/kev.json" --format json --out ranking.json
+          dotnet run --no-build -c Release --project src/DepRisk.Cli -- rank . --ecosystem nuget --advisories "$data/osv" --epss "$data/epss.csv" --kev "$data/kev.json" --format json --out ranking.json
           python3 -m check_jsonschema --schemafile schemas/ranking.v1.schema.json ranking.json
           python3 - <<'PY'
           import json
@@ -237,6 +237,57 @@ jobs:
           print("PyPI scan, graph, match, and rank match the schemas")
           PY
 
+      # Contract test: Rust / Cargo (dogfooding analyzers/reach/Cargo.lock) and Go (go.mod fixture) through scan, graph, match, and rank (ADR 0054).
+      - name: Cargo and Go outputs match the schemas
+        if: runner.os == 'Linux'
+        run: |
+          adv="$(mktemp -d)"
+          cat > "$adv/DEPRISK-CI-CARGO-0001.json" <<'JSON'
+          {
+            "id": "DEPRISK-CI-CARGO-0001",
+            "summary": "Synthetic Cargo advisory used by the CI contract test",
+            "database_specific": { "severity": "MODERATE" },
+            "affected": [
+              {
+                "package": { "ecosystem": "crates.io", "name": "serde" },
+                "ranges": [ { "type": "SEMVER", "events": [ { "introduced": "0" }, { "fixed": "9999.0.0" } ] } ]
+              }
+            ]
+          }
+          JSON
+          cat > "$adv/DEPRISK-CI-GO-0001.json" <<'JSON'
+          {
+            "id": "DEPRISK-CI-GO-0001",
+            "summary": "Synthetic Go advisory used by the CI contract test",
+            "database_specific": { "severity": "HIGH" },
+            "affected": [
+              {
+                "package": { "ecosystem": "Go", "name": "golang.org/x/net" },
+                "ranges": [ { "type": "SEMVER", "events": [ { "introduced": "0" }, { "fixed": "0.23.0" } ] } ]
+              }
+            ]
+          }
+          JSON
+          cli="dotnet run --no-build -c Release --project src/DepRisk.Cli --"
+          $cli scan analyzers/reach --format json --out cargo-scan.json
+          $cli graph analyzers/reach --format json --out cargo-graph.json
+          $cli match analyzers/reach --advisories "$adv" --format json --out cargo-findings.json
+          $cli scan tests/fixtures/go/go.mod.fixture --ecosystem go --format json --out go-scan.json
+          $cli graph tests/fixtures/go/go.mod.fixture --ecosystem go --format json --out go-graph.json
+          $cli rank tests/fixtures/go/go.mod.fixture --ecosystem go --advisories "$adv" --format json --out go-ranking.json
+          python3 -m check_jsonschema --schemafile schemas/scan-result.v1.schema.json cargo-scan.json go-scan.json
+          python3 -m check_jsonschema --schemafile schemas/graph.v1.schema.json cargo-graph.json go-graph.json
+          python3 -m check_jsonschema --schemafile schemas/findings.v1.schema.json cargo-findings.json
+          python3 -m check_jsonschema --schemafile schemas/ranking.v1.schema.json go-ranking.json
+          python3 - <<'PY'
+          import json
+          cf = json.load(open("cargo-findings.json", encoding="utf-8"))
+          assert cf["ecosystem"] == "cargo" and any(f["package"]["id"] == "serde" for f in cf["findings"]), cf
+          gr = json.load(open("go-ranking.json", encoding="utf-8"))
+          assert gr["ecosystem"] == "go" and [f["package"]["id"] for f in gr["findings"]] == ["golang.org/x/net"], gr
+          print("Cargo and Go scan, graph, match, and rank match the schemas")
+          PY
+
       # Contract test: SARIF for this repository's own projects must validate against the official SARIF 2.1.0 schema,
       # which is fetched here and pinned by its SHA-256, and the policy gate must behave.
       - name: SARIF output validates against the official schema, and the policy gate works
@@ -262,15 +313,15 @@ jobs:
           curl -fsSL -o sarif-schema-2.1.0.json https://raw.githubusercontent.com/oasis-tcs/sarif-spec/main/sarif-2.1/schema/sarif-schema-2.1.0.json
           echo "c3b4bb2d6093897483348925aaa73af03b3e3f4bd4ca38cef26dcb4212a2682e  sarif-schema-2.1.0.json" | sha256sum -c -
           cli="dotnet run --no-build -c Release --project src/DepRisk.Cli --"
-          $cli ci . --advisories "$data/osv" --format sarif --out deprisk.sarif
+          $cli ci . --ecosystem nuget --advisories "$data/osv" --format sarif --out deprisk.sarif
           python3 -m check_jsonschema --schemafile sarif-schema-2.1.0.json deprisk.sarif
           # The gate: a critical finding with a known fix must fail the build (exit code 1) and an impossible policy must pass.
           set +e
-          $cli ci . --advisories "$data/osv" --fail-on "cvss>=9&fixable" --format json --out gate.json
+          $cli ci . --ecosystem nuget --advisories "$data/osv" --fail-on "cvss>=9&fixable" --format json --out gate.json
           fail_code=$?
-          $cli ci . --advisories "$data/osv" --fail-on "ransomware" --format json --out gate.json
+          $cli ci . --ecosystem nuget --advisories "$data/osv" --fail-on "ransomware" --format json --out gate.json
           pass_code=$?
-          $cli ci . --advisories "$data/osv" --fail-on "reachable" --format json --out gate.json
+          $cli ci . --ecosystem nuget --advisories "$data/osv" --fail-on "reachable" --format json --out gate.json
           invalid_code=$?
           set -e
           echo "gate exit codes: fail=$fail_code pass=$pass_code invalid=$invalid_code"
@@ -280,7 +331,7 @@ jobs:
       - name: Graph output matches schemas/graph.v1.schema.json
         if: runner.os == 'Linux'
         run: |
-          dotnet run --no-build -c Release --project src/DepRisk.Cli -- graph . --format json --out graph.json
+          dotnet run --no-build -c Release --project src/DepRisk.Cli -- graph . --ecosystem nuget --format json --out graph.json
           python3 -m check_jsonschema --schemafile schemas/graph.v1.schema.json graph.json
           python3 - <<'PY'
           import json

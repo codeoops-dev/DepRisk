@@ -77,7 +77,7 @@ Every capability below is implemented and tested in `1.1.0`; full status (includ
 - **Verified plans (Ada/SPARK).** A small, formally proven kernel (`kernel/spark/`, P1–P6 proven by GNATprove in CI) independently checks every plan (`deprisk verify --kernel`). The optimizer is *untrusted*; the checker is *proven*.
 - **Auditable.** Every command is recorded in a hash-chained, ECDSA-signed log (`deprisk audit verify`) with optional passphrase-encrypted keys (`init --encrypt`).
 - **Air-gapped ready.** Zero network calls during analysis, DSSE-signed offline data bundles (`deprisk bundle create|verify|import`), and data-freshness enforcement (`--max-data-age`).
-- **Interoperable.** Reads NuGet (`project.assets.json`, `packages.lock.json`), npm (`package-lock.json` v1–v3), Python/PyPI (`uv.lock`, `poetry.lock`, pinned `requirements.txt`, ADR 0053), and CycloneDX/SPDX SBOMs (JSON) and emits SARIF 2.1.0, JSON (21/21 CI-validated schemas), Graphviz DOT, and signed OpenVEX 0.2.0 (DSSE/in-toto).
+- **Interoperable.** Reads NuGet (`project.assets.json`, `packages.lock.json`), npm (`package-lock.json` v1–v3), Python/PyPI (`uv.lock`, `poetry.lock`, pinned `requirements.txt`, ADR 0053), Rust/Cargo (`Cargo.lock`, ADR 0054), Go (`go.mod`, ADR 0054), and CycloneDX/SPDX SBOMs (JSON) and emits SARIF 2.1.0, JSON (21/21 CI-validated schemas), Graphviz DOT, and signed OpenVEX 0.2.0 (DSSE/in-toto).
 - **Deterministic.** Same inputs, same seed, same output. Optional post-v1.0 local-LLM narrative explanations are *planned* and will never influence any plan or verdict.
 
 ## Quick start
@@ -191,7 +191,7 @@ Commands marked *(planned)* do not exist yet; the table in [Feature status](#fea
 | Command | Purpose |
 |---|---|
 | `deprisk init [path]` | Create `.deprisk/` with a signing key and start the signed audit log. Never overwrites anything. `--encrypt` encrypts the key with the passphrase in `DEPRISK_KEY_PASSPHRASE` (or in the file named by `DEPRISK_KEY_PASSPHRASE_FILE`); never given on the command line. `--key-file <file>` writes the key there instead; commands find it through `DEPRISK_KEY_FILE`. |
-| `deprisk scan [path]` | Read the resolved dependency graph: NuGet (`project.assets.json`, written by `dotnet restore`, or `packages.lock.json`; a project's assets file wins over its lock file), npm (`package-lock.json`, lockfileVersion 1, 2 and 3; version 1 needs the `package.json` beside it), Python/PyPI (`uv.lock`, `poetry.lock`, or pinned `requirements.txt`; per-directory precedence `uv.lock` > `poetry.lock` > `requirements.txt`, ADR 0053), or a CycloneDX (1.2 to 1.7) or SPDX (2.2, 2.3) JSON SBOM when its path is given (`bom.json`, `sbom.json`, `*.cdx.json`, `*.spdx.json`, or any name with `--ecosystem`; a directory scan never picks one up). An SBOM must record the project and its dependency relationships, and has no version ranges or install paths (so `graph` refuses it). `--ecosystem auto\|nuget\|npm\|pypi` (default: detect; a tree or an SBOM with multiple ecosystems asks you to choose), `--format table\|json`, `--out`. Offline and deterministic. |
+| `deprisk scan [path]` | Read the resolved dependency graph: NuGet (`project.assets.json`, written by `dotnet restore`, or `packages.lock.json`; a project's assets file wins over its lock file), npm (`package-lock.json`, lockfileVersion 1, 2 and 3; version 1 needs the `package.json` beside it), Python/PyPI (`uv.lock`, `poetry.lock`, or pinned `requirements.txt`, ADR 0053), Rust/Cargo (`Cargo.lock`, ADR 0054), Go (`go.mod`, ADR 0054), or a CycloneDX (1.2 to 1.7) or SPDX (2.2, 2.3) JSON SBOM when its path is given (`bom.json`, `sbom.json`, `*.cdx.json`, `*.spdx.json`, or any name with `--ecosystem`; a directory scan never picks one up). An SBOM must record the project and its dependency relationships, and has no version ranges or install paths (so `graph` refuses it). `--ecosystem auto\|nuget\|npm\|pypi\|cargo\|go` (default: detect; a tree or an SBOM with multiple ecosystems asks you to choose), `--format table\|json`, `--out`. Offline and deterministic. |
 | `deprisk match [path]` | Match the resolved dependencies against local OSV advisories: `--advisories <dir\|.zip\|.json>` (required), `--ecosystem`, `--format table\|json`, `--out`, `--strict`. Offline; matching is by version only. |
 | `deprisk rank [path]` | Like `match`, ordered by the baseline method: CISA KEV, then EPSS, then CVSS base score (v3.x or v4.0). `--advisories <...>` (required), `--epss <csv[.gz]>`, `--kev <json>`, `--ecosystem`, `--format table\|json\|sarif`, `--out`, `--strict`; optionally `--symbols <file\|dir>` (with `--source`, `--analyzer`, `--entrypoints`, `--entrypoint`, `--timeout`) adds a reachability verdict to each finding without changing the order. Offline; the reference (B2) for the later model. |
 | `deprisk graph [path]` | The dependency hypergraph of the resolved graph: nodes, hyperedges (one per package version that requires something, plus a project hyperedge), every requirement checked against the resolved version (violated and undecided ones are listed), statistics. NuGet and npm (for npm, requirements are resolved the way Node does it and ranges are node-semver). `--ecosystem`, `--format table\|json\|dot`, `--out`. Offline. |
@@ -412,7 +412,7 @@ deprisk/
 ├── scripts/                    # Reproducible real-world validation scripts (.ps1 / .sh)
 ├── build/                      # packaging and bundled-checksum verification scripts
 ├── docs/
-│   ├── adr/                    # 53 architecture decision records (ADR 0001–0053)
+│   ├── adr/                    # 54 architecture decision records (ADR 0001–0054)
 │   ├── stability.md            # v1.0 stability & compatibility contract
 │   ├── real-world-validation.md # end-to-end validation protocol for real repositories
 │   ├── method.md               # full mathematical specification
@@ -564,7 +564,7 @@ Complete `deprisk.toml` (`1.1.0`):
 
 ```toml
 [project]
-ecosystem = "nuget"        # auto | nuget | npm | pypi
+ecosystem = "nuget"        # auto | nuget | npm | pypi | cargo | go
 strict = false
 
 [data]
@@ -679,8 +679,9 @@ Legend: ✅ implemented (built, tested, behaves as documented) · 🧪 experimen
 | Ingest | NuGet lockfiles (`packages.lock.json`, versions 1 to 3) via `deprisk scan` | ✅ |
 | Ingest | npm lockfiles (`package-lock.json`, lockfileVersion 2 and 3, workspaces, aliases) via `deprisk scan`; `rank` and `ci` work for npm too | ✅ |
 | Ingest | npm lockfileVersion 1 (read with the `package.json` beside it) | ✅ |
-| Ingest | CycloneDX 1.2 to 1.7 and SPDX 2.2/2.3 SBOM (JSON; NuGet, npm, and PyPI components with a package URL) | ✅ |
+| Ingest | CycloneDX 1.2 to 1.7 and SPDX 2.2/2.3 SBOM (JSON; NuGet, npm, PyPI, Cargo, and Go components with a package URL) | ✅ |
 | Ingest | Python / PyPI lockfiles (`uv.lock`, `poetry.lock`, pinned `requirements.txt`), PEP 503 package normalization, PEP 440 versions & specifiers, OSV `PyPI` matching, and `graph` support (ADR 0053) | ✅ |
+| Ingest | Rust / Cargo (`Cargo.lock`, OSV `crates.io`) and Go (`go.mod`, OSV `Go`) lockfile/module ingest, `graph` support, and `pkg:cargo`/`pkg:golang` SBOM & OpenVEX (ADR 0054) | ✅ |
 | Match | Advisory matching: OSV records (dir, .zip, .json), NuGet and npm (SemVer) version ranges, offline, via `deprisk match` | ✅ |
 | Rank | Baseline ranking (KEV, EPSS, CVSS v3.x and v4.0 base score; no reachability or uncertainty) via `deprisk rank` | ✅ |
 | Rank | CVSS v4.0 base scoring (checked against FIRST's reference calculator on all 104,976 base vectors) | ✅ |
@@ -732,7 +733,7 @@ Legend: ✅ implemented (built, tested, behaves as documented) · 🧪 experimen
 - **v0.5** *(code-complete)* DSSE-signed offline data bundles (`deprisk bundle create|verify|import`, ADR 0047) and official GitHub Action wrapper (`action.yml`, ADR 0048).
 - **v1.0** *(released in `1.0.0`)* Stable `v1` schemas (21/21 CI-validated), frozen exit codes `0..5` ([docs/stability.md](docs/stability.md)), calibrated risk-quantile gates, verified `apply --write` with rollback, hardening/oracle test suite, and real-world validation kit ([docs/real-world-validation.md](docs/real-world-validation.md)).
 - **v1.1** *(released in `1.1.0`)* Automated GitHub Releases, live badges, and zero-telemetry adoption metrics (ADR 0050); standalone self-contained binaries for Linux/macOS/Windows with `SHA256SUMS` and build provenance (Option B, ADR 0051); official multi-stage non-root GHCR Docker image with OCI provenance (Option C, ADR 0052); recorded validation results ([docs/validation-results/README.md](docs/validation-results/README.md)).
-- **v1.2** *(in progress)* Python / PyPI ecosystem support (`uv.lock`, `poetry.lock`, pinned `requirements.txt`, PEP 440/503, `pkg:pypi` SBOMs, ADR 0053); Cargo/Go ecosystems; labeled real-world benchmark dataset and calibrated risk parameters.
+- **v1.2** *(in progress)* Python / PyPI (`uv.lock`, `poetry.lock`, pinned `requirements.txt`, PEP 440/503, ADR 0053); Rust / Cargo (`Cargo.lock`, OSV `crates.io`) and Go (`go.mod`, OSV `Go`, ADR 0054); labeled real-world benchmark dataset and calibrated risk parameters.
 - **Later** Deep security self-audit (`unshare --net` + red-team suite), PostgreSQL team mode, transparency-log checkpoints, richer API-diff-based cost model.
 
 ## For teams and companies

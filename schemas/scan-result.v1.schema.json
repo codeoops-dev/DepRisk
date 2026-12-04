@@ -37,7 +37,9 @@
       "enum": [
         "nuget",
         "npm",
-        "pypi"
+        "pypi",
+        "cargo",
+        "go"
       ]
     },
     "projects": {

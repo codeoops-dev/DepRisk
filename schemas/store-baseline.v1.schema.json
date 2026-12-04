@@ -15,7 +15,7 @@
     },
     "ecosystem": {
       "type": "string",
-      "enum": ["nuget", "npm", "pypi"]
+      "enum": ["nuget", "npm", "pypi", "cargo", "go"]
     },
     "findings": {
       "type": "array",

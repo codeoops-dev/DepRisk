@@ -14,6 +14,7 @@ public sealed class Ecosystem
         NuGet,
         StrictSemVer,
         Pep440,
+        GoSemVer,
     }
 
     /// <summary>NuGet: <c>project.assets.json</c> or <c>packages.lock.json</c>, versions are NuGet versions (SemVer 2 plus an optional fourth part).</summary>
@@ -25,6 +26,12 @@ public sealed class Ecosystem
     /// <summary>PyPI: <c>uv.lock</c>, <c>poetry.lock</c>, or pinned <c>requirements.txt</c>, versions follow PEP 440 (ADR 0053).</summary>
     public static readonly Ecosystem PyPI = new("pypi", "PyPI", "PyPI", VersionKind.Pep440);
 
+    /// <summary>Cargo: <c>Cargo.lock</c>, OSV <c>crates.io</c>, strict SemVer 2.0 (ADR 0054).</summary>
+    public static readonly Ecosystem Cargo = new("cargo", "crates.io", "Cargo", VersionKind.StrictSemVer);
+
+    /// <summary>Go: <c>go.mod</c>, OSV <c>Go</c>, SemVer 2.0 with optional leading <c>v</c> (ADR 0054).</summary>
+    public static readonly Ecosystem Go = new("go", "Go", "Go", VersionKind.GoSemVer);
+
     private readonly VersionKind _versionKind;
 
     private Ecosystem(string id, string osvName, string displayName, VersionKind versionKind)
@@ -35,7 +42,7 @@ public sealed class Ecosystem
         _versionKind = versionKind;
     }
 
-    public static IReadOnlyList<Ecosystem> All { get; } = [NuGet, Npm, PyPI];
+    public static IReadOnlyList<Ecosystem> All { get; } = [NuGet, Npm, PyPI, Cargo, Go];
 
     /// <summary>The identifier used in result files and on the command line (<c>nuget</c>, <c>npm</c>, <c>pypi</c>).</summary>
     public string Id { get; }
@@ -120,6 +127,27 @@ public sealed class Ecosystem
 
             version = pep.ToNuGetProjection();
             return true;
+        }
+
+        if (_versionKind == VersionKind.GoSemVer)
+        {
+            if (string.IsNullOrWhiteSpace(text))
+            {
+                return false;
+            }
+
+            string normalized = text.Trim();
+            if (normalized.Length > 1 && normalized[0] is 'v' or 'V')
+            {
+                normalized = normalized[1..];
+            }
+
+            if (!IsStrictSemVer(normalized))
+            {
+                return false;
+            }
+
+            return NuGetVersion.TryParse(normalized, out version);
         }
 
         if (_versionKind == VersionKind.StrictSemVer && !IsStrictSemVer(text))

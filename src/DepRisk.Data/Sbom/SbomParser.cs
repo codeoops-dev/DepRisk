@@ -1,6 +1,8 @@
 using System.Text.Json;
 using DepRisk.Core;
 using DepRisk.Core.Model;
+using DepRisk.Data.Cargo;
+using DepRisk.Data.Go;
 using DepRisk.Data.Npm;
 using DepRisk.Data.PyPi;
 
@@ -387,6 +389,8 @@ public static class SbomParser
             "nuget" => Ecosystem.NuGet,
             "npm" => Ecosystem.Npm,
             "pypi" => Ecosystem.PyPI,
+            "cargo" => Ecosystem.Cargo,
+            "golang" => Ecosystem.Go,
             _ => null,
         };
 
@@ -400,7 +404,11 @@ public static class SbomParser
             ? NpmLockParser.IsValidPackageName(id)
             : ecosystem == Ecosystem.PyPI
                 ? purl.Namespace is null && RequirementsTxtParser.IsValidPyPiPackageName(id)
-                : purl.Namespace is null && id.Length is > 0 and <= MaxIdLength && !id.Any(c => char.IsControl(c) || char.IsWhiteSpace(c) || c is '/' or '\\');
+                : ecosystem == Ecosystem.Cargo
+                    ? purl.Namespace is null && CargoLockParser.IsValidCrateName(id)
+                    : ecosystem == Ecosystem.Go
+                        ? GoModParser.IsValidModulePath(id)
+                        : purl.Namespace is null && id.Length is > 0 and <= MaxIdLength && !id.Any(c => char.IsControl(c) || char.IsWhiteSpace(c) || c is '/' or '\\');
 
         if (!validId)
         {
@@ -440,7 +448,7 @@ public static class SbomParser
 
         return present.Count switch
         {
-            0 => throw new InvalidInputException($"{displayPath}: the SBOM has no NuGet, npm, or PyPI components (components with a package URL of type nuget, npm, or pypi)."),
+            0 => throw new InvalidInputException($"{displayPath}: the SBOM has no NuGet, npm, PyPI, Cargo, or Go components (components with a supported package URL)."),
             1 => present[0],
             _ => throw new InvalidInputException($"{displayPath}: the SBOM has multiple ecosystems ({string.Join(", ", present.Select(e => e.DisplayName))}). Choose one with {string.Join(", ", present.Select(e => $"--ecosystem {e.Id}")) }."),
         };

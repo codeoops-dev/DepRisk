@@ -28,7 +28,7 @@
         "version": { "type": "string", "minLength": 1 }
       }
     },
-    "ecosystem": { "type": "string", "enum": ["nuget", "npm", "pypi"] },
+    "ecosystem": { "type": "string", "enum": ["nuget", "npm", "pypi", "cargo", "go"] },
     "solver": {
       "type": "object",
       "additionalProperties": false,
