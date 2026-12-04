@@ -1196,13 +1196,15 @@ jobs:
           openssl ecparam -name prime256v1 -genkey -noout -out "$WORK/sign.key"
           openssl ec -in "$WORK/sign.key" -pubout -out "$WORK/sign.pub"
 
-          export OFFLINE_WORK="$WORK"
-          export OFFLINE_CLI="$GITHUB_WORKSPACE/src/DepRisk.Cli/bin/Release/net10.0/deprisk.dll"
-          export OFFLINE_REACH="$GITHUB_WORKSPACE/offline-bin/deprisk-reach"
-          export OFFLINE_KERNEL="$GITHUB_WORKSPACE/kernel/spark/bin/deprisk-kernel"
-          export OFFLINE_REPO="$GITHUB_WORKSPACE"
-
-          sudo unshare -n -- sudo -u "$USER" -E bash -euo pipefail <<'INNER'
+          sudo unshare -n -- sudo -u "$USER" env \
+            PATH="$PATH" \
+            DOTNET_ROOT="${DOTNET_ROOT:-/usr/share/dotnet}" \
+            OFFLINE_WORK="$WORK" \
+            OFFLINE_CLI="$GITHUB_WORKSPACE/src/DepRisk.Cli/bin/Release/net10.0/deprisk.dll" \
+            OFFLINE_REACH="$GITHUB_WORKSPACE/offline-bin/deprisk-reach" \
+            OFFLINE_KERNEL="$GITHUB_WORKSPACE/kernel/spark/bin/deprisk-kernel" \
+            OFFLINE_REPO="$GITHUB_WORKSPACE" \
+            bash -euo pipefail <<'INNER'
           # 1. Prove the network namespace has zero external connectivity at the OS kernel level
           python3 - <<'PY'
           import socket
