@@ -1,0 +1,62 @@
+{
+  "version": 3,
+  "targets": {
+    "net10.0": {
+      "Newtonsoft.Json/12.0.3": {
+        "type": "package"
+      },
+      "System.Text.Json/8.0.0": {
+        "type": "package"
+      },
+      "Microsoft.Data.SqlClient/5.1.1": {
+        "type": "package"
+      }
+    }
+  },
+  "libraries": {
+    "Newtonsoft.Json/12.0.3": {
+      "type": "package",
+      "path": "newtonsoft.json/12.0.3"
+    },
+    "System.Text.Json/8.0.0": {
+      "type": "package",
+      "path": "system.text.json/8.0.0"
+    },
+    "Microsoft.Data.SqlClient/5.1.1": {
+      "type": "package",
+      "path": "microsoft.data.sqlclient/5.1.1"
+    }
+  },
+  "projectFileDependencyGroups": {
+    "net10.0": [
+      "Newtonsoft.Json >= 12.0.3",
+      "System.Text.Json >= 8.0.0",
+      "Microsoft.Data.SqlClient >= 5.1.1"
+    ]
+  },
+  "project": {
+    "restore": {
+      "projectName": "dev-nuget-2",
+      "projectStyle": "PackageReference"
+    },
+    "frameworks": {
+      "net10.0": {
+        "targetAlias": "net10.0",
+        "dependencies": {
+          "Newtonsoft.Json": {
+            "target": "Package",
+            "version": "[12.0.3, )"
+          },
+          "System.Text.Json": {
+            "target": "Package",
+            "version": "[8.0.0, )"
+          },
+          "Microsoft.Data.SqlClient": {
+            "target": "Package",
+            "version": "[5.1.1, )"
+          }
+        }
+      }
+    }
+  }
+}

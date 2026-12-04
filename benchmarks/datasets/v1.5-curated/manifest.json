@@ -13,7 +13,7 @@
     {
       "id": "dev-nuget-1",
       "split": "dev",
-      "path": "cases/dev-nuget-1/obj/project.assets.json",
+      "path": "cases/dev-nuget-1/project.assets.fixture.json",
       "advisories": "osv",
       "epss": "epss/epss.csv",
       "kev": "kev/kev.json",
@@ -45,7 +45,7 @@
     {
       "id": "dev-nuget-2",
       "split": "dev",
-      "path": "cases/dev-nuget-2/obj/project.assets.json",
+      "path": "cases/dev-nuget-2/project.assets.fixture.json",
       "advisories": "osv",
       "epss": "epss/epss.csv",
       "kev": "kev/kev.json",
@@ -77,7 +77,7 @@
     {
       "id": "dev-npm-1",
       "split": "dev",
-      "path": "cases/dev-npm-1/package-lock.json",
+      "path": "cases/dev-npm-1/package-lock.fixture.json",
       "advisories": "osv",
       "epss": "epss/epss.csv",
       "kev": "kev/kev.json",
@@ -109,7 +109,7 @@
     {
       "id": "dev-npm-2",
       "split": "dev",
-      "path": "cases/dev-npm-2/package-lock.json",
+      "path": "cases/dev-npm-2/package-lock.fixture.json",
       "advisories": "osv",
       "epss": "epss/epss.csv",
       "kev": "kev/kev.json",
@@ -141,7 +141,7 @@
     {
       "id": "dev-pypi-1",
       "split": "dev",
-      "path": "cases/dev-pypi-1/requirements.txt",
+      "path": "cases/dev-pypi-1/requirements.fixture.txt",
       "advisories": "osv",
       "epss": "epss/epss.csv",
       "kev": "kev/kev.json",
@@ -167,7 +167,7 @@
     {
       "id": "dev-pypi-2",
       "split": "dev",
-      "path": "cases/dev-pypi-2/requirements.txt",
+      "path": "cases/dev-pypi-2/requirements.fixture.txt",
       "advisories": "osv",
       "epss": "epss/epss.csv",
       "kev": "kev/kev.json",
@@ -193,7 +193,7 @@
     {
       "id": "dev-java-1",
       "split": "dev",
-      "path": "cases/dev-java-1/pom.xml",
+      "path": "cases/dev-java-1/pom.xml.fixture",
       "advisories": "osv",
       "epss": "epss/epss.csv",
       "kev": "kev/kev.json",
@@ -219,7 +219,7 @@
     {
       "id": "dev-java-2",
       "split": "dev",
-      "path": "cases/dev-java-2/pom.xml",
+      "path": "cases/dev-java-2/pom.xml.fixture",
       "advisories": "osv",
       "epss": "epss/epss.csv",
       "kev": "kev/kev.json",
@@ -245,7 +245,7 @@
     {
       "id": "test-nuget-1",
       "split": "test",
-      "path": "cases/test-nuget-1/obj/project.assets.json",
+      "path": "cases/test-nuget-1/project.assets.fixture.json",
       "advisories": "osv",
       "epss": "epss/epss.csv",
       "kev": "kev/kev.json",
@@ -277,7 +277,7 @@
     {
       "id": "test-npm-1",
       "split": "test",
-      "path": "cases/test-npm-1/package-lock.json",
+      "path": "cases/test-npm-1/package-lock.fixture.json",
       "advisories": "osv",
       "epss": "epss/epss.csv",
       "kev": "kev/kev.json",
@@ -309,7 +309,7 @@
     {
       "id": "test-pypi-1",
       "split": "test",
-      "path": "cases/test-pypi-1/requirements.txt",
+      "path": "cases/test-pypi-1/requirements.fixture.txt",
       "advisories": "osv",
       "epss": "epss/epss.csv",
       "kev": "kev/kev.json",
@@ -335,7 +335,7 @@
     {
       "id": "test-java-1",
       "split": "test",
-      "path": "cases/test-java-1/pom.xml",
+      "path": "cases/test-java-1/pom.xml.fixture",
       "advisories": "osv",
       "epss": "epss/epss.csv",
       "kev": "kev/kev.json",

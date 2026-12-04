@@ -8,7 +8,7 @@
     "name": "deprisk-v1.5-curated-corpus",
     "description": "Reproducible 4-language (C#, JS/TS, Python, Java) micro-project benchmark exercising real curated CVEs, symbol maps, and deprisk-reach calibration.",
     "synthetic": true,
-    "digest": "b6a1e4feca6dbb90b282eb479e025884bd68fc87b808d98fb38d452df9a497f9",
+    "digest": "b5beb7b7f9582fe36cb1a8bc6c5a31764d920cf4ecd3d0bb42ceefeca1e3feb5",
     "signalsAsOf": "2025-12-31",
     "outcomeFrom": "2026-01-01",
     "outcomeTo": "2026-06-30",

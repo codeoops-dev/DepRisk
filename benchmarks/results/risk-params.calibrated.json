@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "provenance": "Reach fitted by 'deprisk bench calibrate' on the dev split (8 case(s), 20 findings with a known truth) of 'deprisk-v1.5-curated-corpus' (manifest b6a1e4feca6d, SYNTHETIC: not evidence); uniform Beta(1, 1) prior; minimum 3 per label. Truly reachable/total per fitted label: reachable 7/7, unreachable 0/12. Kept as before: possibly-reachable, unknown, not-analyzed. Exploit and Impact are not fitted.",
+  "provenance": "Reach fitted by 'deprisk bench calibrate' on the dev split (8 case(s), 20 findings with a known truth) of 'deprisk-v1.5-curated-corpus' (manifest b5beb7b7f958, SYNTHETIC: not evidence); uniform Beta(1, 1) prior; minimum 3 per label. Truly reachable/total per fitted label: reachable 7/7, unreachable 0/12. Kept as before: possibly-reachable, unknown, not-analyzed. Exploit and Impact are not fitted.",
   "reach": {
     "reachable": {
       "alpha": 8,
