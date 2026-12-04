@@ -123,7 +123,7 @@ Items that wait for real data and are not scheduled until it exists: the micro-a
 
 1. **S56 (DONE, ADR 0055):** static network/process/zero-NuGet API ban tests (`SecurityStaticBanTests`) + kernel-level Linux `unshare -n` offline CI proof across all 26 CLI commands (`offline-proof` job).
 2. **S57 (DONE, ADR 0056):** secret zero-leakage canary suite (`SecretZeroLeakageTests`) + config-smuggling, JSON depth bomb, zip-slip, symlink-escape, and ANSI/CRLF injection red-team tests (`RedTeamSecurityTests`, `MaliciousRepoRedTeamTests`).
-3. **S58 (ADR 0057):** Rust `#![forbid(unsafe_code)]`, `cargo audit`, adversarial fuzzing (Rust + SPARK kernel), and self-SBOM.
+3. **S58 (DONE, ADR 0057):** Rust `#![forbid(unsafe_code)]`, `cargo audit` in CI, adversarial fuzzing for Rust `deprisk-reach` and Ada/SPARK `deprisk-kernel`, and deterministic CycloneDX 1.5 Self-SBOM (`build/generate-self-sbom.py`) published and attested on every release.
 4. **S59:** reproducible security assurance report (`docs/security-assurance.md`) and threat-model closure.
 
 ## Rules that stay true in every phase

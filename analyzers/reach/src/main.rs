@@ -1,6 +1,8 @@
 //! deprisk-reach: the DepRisk reachability analyzer for C#. Reads one request (JSON) on stdin, writes one result (JSON) on
 //! stdout. Exit codes: 0 success, 2 invalid request or unreadable root, 101 internal error.
 
+#![forbid(unsafe_code)]
+
 mod analyze;
 mod discover;
 mod js;

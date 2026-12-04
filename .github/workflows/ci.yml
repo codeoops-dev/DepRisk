@@ -288,6 +288,16 @@ jobs:
           print("Cargo and Go scan, graph, match, and rank match the schemas")
           PY
 
+      # Self-SBOM generation and dogfood scan (S58, ADR 0057).
+      - name: DepRisk Self-SBOM generates deterministically and scans cleanly
+        if: runner.os == 'Linux'
+        run: |
+          python3 build/generate-self-sbom.py --out deprisk-self-1.cdx.json
+          python3 build/generate-self-sbom.py --out deprisk-self-2.cdx.json
+          cmp deprisk-self-1.cdx.json deprisk-self-2.cdx.json
+          dotnet run --no-build -c Release --project src/DepRisk.Cli -- scan deprisk-self-1.cdx.json --ecosystem cargo --format json --out self-sbom-scan.json
+          python3 -m check_jsonschema --schemafile schemas/scan-result.v1.schema.json self-sbom-scan.json
+
       # Contract test: SARIF for this repository's own projects must validate against the official SARIF 2.1.0 schema,
       # which is fetched here and pinned by its SHA-256, and the policy gate must behave.
       - name: SARIF output validates against the official schema, and the policy gate works
@@ -381,6 +391,14 @@ jobs:
 
       - name: Test
         run: cargo test --locked
+
+      - name: Install cargo-audit (RustSec advisory check, ADR 0057)
+        if: runner.os == 'Linux'
+        uses: taiki-e/install-action@cargo-audit
+
+      - name: Audit Cargo.lock against RustSec advisories
+        if: runner.os == 'Linux'
+        run: cargo audit
 
       # A debug build is enough here (the release build of this platform is made, smoke-tested and used by analyzer-build and reach-e2e);
       # it costs a fraction of the optimized, link-time-optimized build.
@@ -923,6 +941,34 @@ jobs:
           test "$rc_p3" = "2" && echo "$out_p3" | grep -q "REJECT P3"
           test "$rc_p5" = "2" && echo "$out_p5" | grep -q "REJECT P5"
           test "$rc_err" = "4" && echo "$out_err" | grep -q "ERROR "
+
+      - name: Adversarial stdin fuzzing (overflow, negative, 5 MiB garbage, truncated; ADR 0057)
+        run: |
+          python3 - <<'PY'
+          import subprocess
+
+          cases = {
+              "empty": b"",
+              "int_overflow": b"KERNEL_INPUT 1\nCOUNTS 99999999999999999999 1 0 0 0 0\nEND\n",
+              "negative_budget": b"KERNEL_INPUT 1\nCOUNTS 1 0 0 0 0 0\nBUDGET -1 0\nEND\n",
+              "truncated": b"KERNEL_INPUT 1\nCOUNTS 2 1\n",
+              "huge_line": b"A" * (5 * 1024 * 1024) + b"\n",
+              "binary_garbage": bytes(range(256)) * 2048,
+          }
+
+          for name, payload in cases.items():
+              proc = subprocess.run(
+                  ["./bin/deprisk-kernel"],
+                  input=payload,
+                  stdout=subprocess.PIPE,
+                  stderr=subprocess.PIPE,
+                  timeout=5,
+              )
+              out = proc.stdout.decode("utf-8", errors="replace").strip()
+              assert proc.returncode == 4, f"{name}: expected exit 4, got {proc.returncode} (out={out!r})"
+              assert out.startswith("ERROR "), f"{name}: expected ERROR output, got {out!r}"
+              print(f"SPARK adversarial fuzz [{name}]: exit={proc.returncode} ({out[:60]})")
+          PY
 
       - uses: actions/setup-dotnet@v4
         with:
