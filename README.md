@@ -412,7 +412,7 @@ deprisk/
 ├── scripts/                    # Reproducible real-world validation scripts (.ps1 / .sh)
 ├── build/                      # packaging and bundled-checksum verification scripts
 ├── docs/
-│   ├── adr/                    # 54 architecture decision records (ADR 0001–0054)
+│   ├── adr/                    # 55 architecture decision records (ADR 0001–0055)
 │   ├── stability.md            # v1.0 stability & compatibility contract
 │   ├── real-world-validation.md # end-to-end validation protocol for real repositories
 │   ├── method.md               # full mathematical specification
@@ -706,6 +706,7 @@ Legend: ✅ implemented (built, tested, behaves as documented) · 🧪 experimen
 | Audit | Passphrase-protected audit key (`init --encrypt`, environment variable or file, interoperable with OpenSSL); streaming verification of large logs | ✅ |
 | Audit | Merkle checkpoints and external anchoring *(post-v1.0 / Later)* | 🗺️ |
 | Offline | Signed offline data bundles (`deprisk bundle create\|verify\|import`, DSSE ECDSA P-256 manifest + SHA-256 verification before extraction, ADR 0047) | ✅ |
+| Offline | Zero-network & zero-exfiltration proof gate: static API/subprocess/zero-NuGet ban tests + kernel-level Linux `unshare -n` CI proof across all 26 CLI commands (ADR 0055) | ✅ |
 | Output | SARIF 2.1.0 and JSON for ranked findings (`rank`, `ci`) | ✅ |
 | Output | OpenVEX 0.2.0 export via `deprisk vex` (`not_affected` only under strict conditions, ADR 0016), checked in CI against the official OpenVEX JSON schema; signed as a DSSE envelope with an in-toto statement and verifiable with `deprisk vex verify` (ADR 0021). A statement is only as sound as the reachability verdict under it | ✅ |
 | Output | `deprisk explain`: evidence, reachability path, risk, and what would change it, as text or JSON (every sentence from a fixed template) | ✅ |
@@ -734,7 +735,7 @@ Legend: ✅ implemented (built, tested, behaves as documented) · 🧪 experimen
 - **v1.0** *(released in `1.0.0`)* Stable `v1` schemas (21/21 CI-validated), frozen exit codes `0..5` ([docs/stability.md](docs/stability.md)), calibrated risk-quantile gates, verified `apply --write` with rollback, hardening/oracle test suite, and real-world validation kit ([docs/real-world-validation.md](docs/real-world-validation.md)).
 - **v1.1** *(released in `1.1.0`)* Automated GitHub Releases, live badges, and zero-telemetry adoption metrics (ADR 0050); standalone self-contained binaries for Linux/macOS/Windows with `SHA256SUMS` and build provenance (Option B, ADR 0051); official multi-stage non-root GHCR Docker image with OCI provenance (Option C, ADR 0052); recorded validation results ([docs/validation-results/README.md](docs/validation-results/README.md)).
 - **v1.2** *(released in `1.2.0`)* Python / PyPI (`uv.lock`, `poetry.lock`, pinned `requirements.txt`, PEP 440/503, ADR 0053); Rust / Cargo (`Cargo.lock`, OSV `crates.io`) and Go (`go.mod`, OSV `Go`, ADR 0054); `pkg:pypi`/`pkg:cargo`/`pkg:golang` SBOM & OpenVEX; reproducible benchmark & calibration scripts ([benchmarks/README.md](benchmarks/README.md)) and academic paper artifact guide ([paper/README.md](paper/README.md)).
-- **v1.3** *(planned)* Deep security self-audit, static API ban, kernel-level `unshare --net` offline proof, secret zero-leakage & malicious-repo red-team suite, `#![forbid(unsafe_code)]` + `cargo audit` + fuzzing, and reproducible security assurance dossier.
+- **v1.3** *(in progress)* Deep security self-audit: static network/process/zero-NuGet API ban + kernel-level Linux `unshare -n` offline CI proof (ADR 0055); secret zero-leakage & malicious-repo red-team suite; `#![forbid(unsafe_code)]` + `cargo audit` + fuzzing; reproducible security assurance dossier.
 - **Later** Deep security self-audit (`unshare --net` + red-team suite), PostgreSQL team mode, transparency-log checkpoints, richer API-diff-based cost model.
 
 ## For teams and companies

@@ -105,6 +105,8 @@ jobs:
             -c Release \
             -r "${rid}" \
             --self-contained true \
+            -nr:false \
+            -p:UseSharedCompilation=false \
             -p:PackAsTool=false \
             -p:PublishSingleFile=true \
             -p:IncludeNativeLibrariesForSelfExtract=true \

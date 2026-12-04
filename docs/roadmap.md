@@ -119,9 +119,9 @@ Items that wait for real data and are not scheduled until it exists: the micro-a
 
 ## v1.3: deep security self-audit, red-team, and zero-leakage assurance
 
-**Planned (`S56–S59`):**
+**In progress (`S56–S59`):**
 
-1. **S56 (ADR 0055):** static network/process API ban test + kernel-level Linux `unshare --net` offline CI proof.
+1. **S56 (DONE, ADR 0055):** static network/process/zero-NuGet API ban tests (`SecurityStaticBanTests`) + kernel-level Linux `unshare -n` offline CI proof across all 26 CLI commands (`offline-proof` job).
 2. **S57 (ADR 0056):** secret zero-leakage canary suite + symlink-escape, DoS/bomb, config-smuggling, and terminal/log injection red-team tests.
 3. **S58 (ADR 0057):** Rust `#![forbid(unsafe_code)]`, `cargo audit`, adversarial fuzzing (Rust + SPARK kernel), and self-SBOM.
 4. **S59:** reproducible security assurance report (`docs/security-assurance.md`) and threat-model closure.

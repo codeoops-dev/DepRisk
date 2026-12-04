@@ -1131,3 +1131,120 @@ jobs:
           )"
           echo "Container SPARK kernel: $kernel_out"
           test "$kernel_out" = "ACCEPT"
+
+  # Kernel-level zero-network proof (S56, ADR 0055): runs the full DepRisk CLI pipeline inside an isolated
+  # Linux network namespace (`unshare -n`) where every outbound socket and DNS lookup fails at the OS kernel.
+  offline-proof:
+    name: Kernel-level offline proof (unshare -n)
+    needs: analyzers
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 10.0.x
+
+      - name: Download Linux Rust reachability analyzer
+        uses: actions/download-artifact@v4
+        with:
+          name: analyzer-linux-x64
+          path: offline-bin
+
+      - name: Build CLI and Ada/SPARK kernel before entering network isolation
+        run: |
+          set -euo pipefail
+          chmod +x offline-bin/deprisk-reach
+          dotnet build src/DepRisk.Cli/DepRisk.Cli.csproj -c Release -nr:false -p:UseSharedCompilation=false
+          sudo apt-get update
+          sudo apt-get install --yes --no-install-recommends gnat gprbuild
+          (cd kernel/spark && gprbuild -P deprisk_kernel.gpr -bargs -static)
+
+      - name: Execute full E2E CLI pipeline inside Linux network namespace (unshare -n)
+        run: |
+          set -euo pipefail
+          WORK="$(mktemp -d)"
+          mkdir -p "$WORK/proj" "$WORK/osv" "$WORK/symbols" "$WORK/src" "$WORK/npm"
+          cp tests/fixtures/reach/assets/project.assets.json "$WORK/proj/"
+          cp tests/fixtures/reach/osv/DEPRISK-EXAMPLE-0001.json "$WORK/osv/"
+          cp tests/fixtures/reach/symbols/example.json "$WORK/symbols/"
+          cp tests/fixtures/reach/csharp/Program.cs "$WORK/src/"
+          cp tests/fixtures/npm/simple.package-lock.json "$WORK/npm/package-lock.json"
+          cat > "$WORK/proj/App.csproj" <<'EOF'
+          <Project Sdk="Microsoft.NET.Sdk">
+            <ItemGroup>
+              <PackageReference Include="Newtonsoft.Json" Version="12.0.1" />
+            </ItemGroup>
+          </Project>
+          EOF
+          cat > "$WORK/catalog.json" <<'EOF'
+          {
+            "schemaVersion": 1,
+            "ecosystem": "nuget",
+            "source": "offline-proof",
+            "packages": [
+              {
+                "id": "Newtonsoft.Json",
+                "versions": [
+                  { "version": "12.0.1", "license": "MIT", "dependencies": {} },
+                  { "version": "13.0.1", "license": "MIT", "dependencies": {} }
+                ]
+              }
+            ]
+          }
+          EOF
+          openssl ecparam -name prime256v1 -genkey -noout -out "$WORK/sign.key"
+          openssl ec -in "$WORK/sign.key" -pubout -out "$WORK/sign.pub"
+
+          export OFFLINE_WORK="$WORK"
+          export OFFLINE_CLI="$GITHUB_WORKSPACE/src/DepRisk.Cli/bin/Release/net10.0/deprisk.dll"
+          export OFFLINE_REACH="$GITHUB_WORKSPACE/offline-bin/deprisk-reach"
+          export OFFLINE_KERNEL="$GITHUB_WORKSPACE/kernel/spark/bin/deprisk-kernel"
+          export OFFLINE_REPO="$GITHUB_WORKSPACE"
+
+          sudo unshare -n -- sudo -u "$USER" -E bash -euo pipefail <<'INNER'
+          # 1. Prove the network namespace has zero external connectivity at the OS kernel level
+          python3 - <<'PY'
+          import socket
+          try:
+              socket.create_connection(("1.1.1.1", 443), timeout=2)
+              raise SystemExit("ERROR: network connection unexpectedly succeeded inside unshare -n!")
+          except OSError as exc:
+              print(f"Kernel network isolation verified: {exc}")
+          PY
+
+          cd "$OFFLINE_WORK"
+          CLI=(dotnet "$OFFLINE_CLI")
+
+          # 2. Full end-to-end DepRisk command suite strictly offline
+          "${CLI[@]}" init
+          "${CLI[@]}" doctor --format json > doctor.json
+          "${CLI[@]}" scan "$OFFLINE_WORK/proj" --format json --out scan-nuget.json
+          "${CLI[@]}" scan "$OFFLINE_WORK/npm" --format json --out scan-npm.json
+          "${CLI[@]}" scan "$OFFLINE_REPO/tests/fixtures/pypi/uv.lock.fixture" --ecosystem pypi --format json --out scan-pypi.json
+          "${CLI[@]}" scan "$OFFLINE_REPO/analyzers/reach" --format json --out scan-cargo.json
+          "${CLI[@]}" scan "$OFFLINE_REPO/tests/fixtures/go/go.mod.fixture" --ecosystem go --format json --out scan-go.json
+          "${CLI[@]}" graph "$OFFLINE_WORK/proj" --format json --out graph.json
+          "${CLI[@]}" match "$OFFLINE_WORK/proj" --advisories "$OFFLINE_WORK/osv" --format json --out match.json
+          "${CLI[@]}" rank "$OFFLINE_WORK/proj" --advisories "$OFFLINE_WORK/osv" --format json --out rank-base.json
+          "${CLI[@]}" rank "$OFFLINE_WORK/proj" --advisories "$OFFLINE_WORK/osv" --model risk --seed 42 --format json --out rank-risk.json
+          "${CLI[@]}" reach "$OFFLINE_WORK/proj" --advisories "$OFFLINE_WORK/osv" --symbols "$OFFLINE_WORK/symbols" --source "$OFFLINE_WORK/src" --analyzer "$OFFLINE_REACH" --format json --out reach.json
+          "${CLI[@]}" symbols template "$OFFLINE_WORK/proj" --advisories "$OFFLINE_WORK/osv" --out draft-symbols.json
+          "${CLI[@]}" symbols check "$OFFLINE_WORK/proj" --advisories "$OFFLINE_WORK/osv" --symbols "$OFFLINE_WORK/symbols"
+          "${CLI[@]}" explain DEPRISK-EXAMPLE-0001 "$OFFLINE_WORK/proj" --advisories "$OFFLINE_WORK/osv" --symbols "$OFFLINE_WORK/symbols" --source "$OFFLINE_WORK/src" --analyzer "$OFFLINE_REACH" --format json --out explain.json
+          "${CLI[@]}" vex "$OFFLINE_WORK/proj" --advisories "$OFFLINE_WORK/osv" --symbols "$OFFLINE_WORK/symbols" --source "$OFFLINE_WORK/src" --analyzer "$OFFLINE_REACH" --product pkg:nuget/App@1.0.0 --author offline-ci --sign --key "$OFFLINE_WORK/sign.key" --subject-file "$OFFLINE_WORK/proj/App.csproj" --out vex.intoto.json
+          "${CLI[@]}" vex verify vex.intoto.json --pubkey "$OFFLINE_WORK/sign.pub" --subject-file "$OFFLINE_WORK/proj/App.csproj"
+          "${CLI[@]}" catalog check "$OFFLINE_WORK/catalog.json"
+          "${CLI[@]}" plan "$OFFLINE_WORK/proj" --advisories "$OFFLINE_WORK/osv" --catalog "$OFFLINE_WORK/catalog.json" --budget 10h --solver milp --format json --out plan.json
+          "${CLI[@]}" verify plan.json "$OFFLINE_WORK/proj" --advisories "$OFFLINE_WORK/osv" --catalog "$OFFLINE_WORK/catalog.json" --kernel "$OFFLINE_KERNEL" --format json --out verdict.json
+          "${CLI[@]}" apply plan.json --write "$OFFLINE_WORK/proj" --advisories "$OFFLINE_WORK/osv" --catalog "$OFFLINE_WORK/catalog.json" --kernel "$OFFLINE_KERNEL"
+          "${CLI[@]}" bundle create --key "$OFFLINE_WORK/sign.key" --out offline-bundle.zip --advisories "$OFFLINE_WORK/osv" --catalog "$OFFLINE_WORK/catalog.json"
+          "${CLI[@]}" bundle verify offline-bundle.zip --pubkey "$OFFLINE_WORK/sign.pub"
+          "${CLI[@]}" bundle import offline-bundle.zip --pubkey "$OFFLINE_WORK/sign.pub" --dest "$OFFLINE_WORK/imported"
+          "${CLI[@]}" ci "$OFFLINE_WORK/proj" --advisories "$OFFLINE_WORK/osv" --format sarif --out deprisk.sarif
+          "${CLI[@]}" audit verify
+
+          grep -q '"accepted": true' verdict.json
+          grep -q 'Version="13.0.1"' "$OFFLINE_WORK/proj/App.csproj"
+          echo "ALL 26 OFFLINE COMMANDS SUCCEEDED INSIDE KERNEL-ISOLATED NETWORK NAMESPACE"
+          INNER
