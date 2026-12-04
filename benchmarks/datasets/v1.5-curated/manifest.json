@@ -1,0 +1,362 @@
+{
+  "schemaVersion": 1,
+  "name": "deprisk-v1.5-curated-corpus",
+  "description": "Reproducible 4-language (C#, JS/TS, Python, Java) micro-project benchmark exercising real curated CVEs, symbol maps, and deprisk-reach calibration.",
+  "synthetic": true,
+  "signalsAsOf": "2025-12-31",
+  "outcomeWindow": {
+    "from": "2026-01-01",
+    "to": "2026-06-30"
+  },
+  "labelSource": "Curated 4-language micro-project corpus with real CVE/GHSA advisories and audited reachability ground truth; synthetic exploitation outcomes for reproducible harness calibration",
+  "cases": [
+    {
+      "id": "dev-nuget-1",
+      "split": "dev",
+      "path": "cases/dev-nuget-1/obj/project.assets.json",
+      "advisories": "osv",
+      "epss": "epss/epss.csv",
+      "kev": "kev/kev.json",
+      "symbols": "symbols/nuget-curated.json",
+      "source": "cases/dev-nuget-1/src",
+      "ecosystem": "nuget",
+      "entrypoints": "auto",
+      "labels": [
+        {
+          "advisory": "GHSA-5crp-9r3c-p9vr",
+          "package": "Newtonsoft.Json",
+          "exploited": true,
+          "reachable": true
+        },
+        {
+          "advisory": "GHSA-5f2m-466j-3848",
+          "package": "System.Text.Json",
+          "exploited": false,
+          "reachable": false
+        },
+        {
+          "advisory": "GHSA-m5vv-6r4h-3vj9",
+          "package": "Microsoft.Data.SqlClient",
+          "exploited": true,
+          "reachable": true
+        }
+      ]
+    },
+    {
+      "id": "dev-nuget-2",
+      "split": "dev",
+      "path": "cases/dev-nuget-2/obj/project.assets.json",
+      "advisories": "osv",
+      "epss": "epss/epss.csv",
+      "kev": "kev/kev.json",
+      "symbols": "symbols/nuget-curated.json",
+      "source": "cases/dev-nuget-2/src",
+      "ecosystem": "nuget",
+      "entrypoints": "auto",
+      "labels": [
+        {
+          "advisory": "GHSA-5crp-9r3c-p9vr",
+          "package": "Newtonsoft.Json",
+          "exploited": false,
+          "reachable": false
+        },
+        {
+          "advisory": "GHSA-5f2m-466j-3848",
+          "package": "System.Text.Json",
+          "exploited": false,
+          "reachable": false
+        },
+        {
+          "advisory": "GHSA-m5vv-6r4h-3vj9",
+          "package": "Microsoft.Data.SqlClient",
+          "exploited": false,
+          "reachable": false
+        }
+      ]
+    },
+    {
+      "id": "dev-npm-1",
+      "split": "dev",
+      "path": "cases/dev-npm-1/package-lock.json",
+      "advisories": "osv",
+      "epss": "epss/epss.csv",
+      "kev": "kev/kev.json",
+      "symbols": "symbols/npm-curated.json",
+      "source": "cases/dev-npm-1/src",
+      "ecosystem": "npm",
+      "entrypoints": "auto",
+      "labels": [
+        {
+          "advisory": "GHSA-35jh-r3h4-6jhm",
+          "package": "lodash",
+          "exploited": true,
+          "reachable": true
+        },
+        {
+          "advisory": "GHSA-27h2-hvpr-p74q",
+          "package": "jsonwebtoken",
+          "exploited": true,
+          "reachable": true
+        },
+        {
+          "advisory": "GHSA-3xgq-45jj-v275",
+          "package": "cross-spawn",
+          "exploited": false,
+          "reachable": false
+        }
+      ]
+    },
+    {
+      "id": "dev-npm-2",
+      "split": "dev",
+      "path": "cases/dev-npm-2/package-lock.json",
+      "advisories": "osv",
+      "epss": "epss/epss.csv",
+      "kev": "kev/kev.json",
+      "symbols": "symbols/npm-curated.json",
+      "source": "cases/dev-npm-2/src",
+      "ecosystem": "npm",
+      "entrypoints": "auto",
+      "labels": [
+        {
+          "advisory": "GHSA-35jh-r3h4-6jhm",
+          "package": "lodash",
+          "exploited": false,
+          "reachable": false
+        },
+        {
+          "advisory": "GHSA-27h2-hvpr-p74q",
+          "package": "jsonwebtoken",
+          "exploited": false,
+          "reachable": false
+        },
+        {
+          "advisory": "GHSA-3xgq-45jj-v275",
+          "package": "cross-spawn",
+          "exploited": false,
+          "reachable": false
+        }
+      ]
+    },
+    {
+      "id": "dev-pypi-1",
+      "split": "dev",
+      "path": "cases/dev-pypi-1/requirements.txt",
+      "advisories": "osv",
+      "epss": "epss/epss.csv",
+      "kev": "kev/kev.json",
+      "symbols": "symbols/pypi-curated.json",
+      "source": "cases/dev-pypi-1/src",
+      "ecosystem": "pypi",
+      "entrypoints": "auto",
+      "labels": [
+        {
+          "advisory": "GHSA-8q59-q68h-6hv4",
+          "package": "PyYAML",
+          "exploited": true,
+          "reachable": true
+        },
+        {
+          "advisory": "GHSA-h4gh-qq45-vh27",
+          "package": "cryptography",
+          "exploited": false,
+          "reachable": false
+        }
+      ]
+    },
+    {
+      "id": "dev-pypi-2",
+      "split": "dev",
+      "path": "cases/dev-pypi-2/requirements.txt",
+      "advisories": "osv",
+      "epss": "epss/epss.csv",
+      "kev": "kev/kev.json",
+      "symbols": "symbols/pypi-curated.json",
+      "source": "cases/dev-pypi-2/src",
+      "ecosystem": "pypi",
+      "entrypoints": "auto",
+      "labels": [
+        {
+          "advisory": "GHSA-8q59-q68h-6hv4",
+          "package": "PyYAML",
+          "exploited": false,
+          "reachable": false
+        },
+        {
+          "advisory": "GHSA-h4gh-qq45-vh27",
+          "package": "cryptography",
+          "exploited": false,
+          "reachable": false
+        }
+      ]
+    },
+    {
+      "id": "dev-java-1",
+      "split": "dev",
+      "path": "cases/dev-java-1/pom.xml",
+      "advisories": "osv",
+      "epss": "epss/epss.csv",
+      "kev": "kev/kev.json",
+      "symbols": "symbols/java-curated.json",
+      "source": "cases/dev-java-1/src",
+      "ecosystem": "maven",
+      "entrypoints": "auto",
+      "labels": [
+        {
+          "advisory": "GHSA-mjmj-j48q-9wg2",
+          "package": "org.yaml:snakeyaml",
+          "exploited": true,
+          "reachable": true
+        },
+        {
+          "advisory": "GHSA-599f-7c49-w659",
+          "package": "org.apache.commons:commons-text",
+          "exploited": true,
+          "reachable": true
+        }
+      ]
+    },
+    {
+      "id": "dev-java-2",
+      "split": "dev",
+      "path": "cases/dev-java-2/pom.xml",
+      "advisories": "osv",
+      "epss": "epss/epss.csv",
+      "kev": "kev/kev.json",
+      "symbols": "symbols/java-curated.json",
+      "source": "cases/dev-java-2/src",
+      "ecosystem": "maven",
+      "entrypoints": "auto",
+      "labels": [
+        {
+          "advisory": "GHSA-mjmj-j48q-9wg2",
+          "package": "org.yaml:snakeyaml",
+          "exploited": false,
+          "reachable": false
+        },
+        {
+          "advisory": "GHSA-599f-7c49-w659",
+          "package": "org.apache.commons:commons-text",
+          "exploited": false,
+          "reachable": false
+        }
+      ]
+    },
+    {
+      "id": "test-nuget-1",
+      "split": "test",
+      "path": "cases/test-nuget-1/obj/project.assets.json",
+      "advisories": "osv",
+      "epss": "epss/epss.csv",
+      "kev": "kev/kev.json",
+      "symbols": "symbols/nuget-curated.json",
+      "source": "cases/test-nuget-1/src",
+      "ecosystem": "nuget",
+      "entrypoints": "auto",
+      "labels": [
+        {
+          "advisory": "GHSA-5crp-9r3c-p9vr",
+          "package": "Newtonsoft.Json",
+          "exploited": false,
+          "reachable": false
+        },
+        {
+          "advisory": "GHSA-5f2m-466j-3848",
+          "package": "System.Text.Json",
+          "exploited": false,
+          "reachable": false
+        },
+        {
+          "advisory": "GHSA-m5vv-6r4h-3vj9",
+          "package": "Microsoft.Data.SqlClient",
+          "exploited": true,
+          "reachable": true
+        }
+      ]
+    },
+    {
+      "id": "test-npm-1",
+      "split": "test",
+      "path": "cases/test-npm-1/package-lock.json",
+      "advisories": "osv",
+      "epss": "epss/epss.csv",
+      "kev": "kev/kev.json",
+      "symbols": "symbols/npm-curated.json",
+      "source": "cases/test-npm-1/src",
+      "ecosystem": "npm",
+      "entrypoints": "auto",
+      "labels": [
+        {
+          "advisory": "GHSA-35jh-r3h4-6jhm",
+          "package": "lodash",
+          "exploited": true,
+          "reachable": true
+        },
+        {
+          "advisory": "GHSA-27h2-hvpr-p74q",
+          "package": "jsonwebtoken",
+          "exploited": false,
+          "reachable": false
+        },
+        {
+          "advisory": "GHSA-3xgq-45jj-v275",
+          "package": "cross-spawn",
+          "exploited": true,
+          "reachable": true
+        }
+      ]
+    },
+    {
+      "id": "test-pypi-1",
+      "split": "test",
+      "path": "cases/test-pypi-1/requirements.txt",
+      "advisories": "osv",
+      "epss": "epss/epss.csv",
+      "kev": "kev/kev.json",
+      "symbols": "symbols/pypi-curated.json",
+      "source": "cases/test-pypi-1/src",
+      "ecosystem": "pypi",
+      "entrypoints": "auto",
+      "labels": [
+        {
+          "advisory": "GHSA-8q59-q68h-6hv4",
+          "package": "PyYAML",
+          "exploited": true,
+          "reachable": true
+        },
+        {
+          "advisory": "GHSA-h4gh-qq45-vh27",
+          "package": "cryptography",
+          "exploited": false,
+          "reachable": false
+        }
+      ]
+    },
+    {
+      "id": "test-java-1",
+      "split": "test",
+      "path": "cases/test-java-1/pom.xml",
+      "advisories": "osv",
+      "epss": "epss/epss.csv",
+      "kev": "kev/kev.json",
+      "symbols": "symbols/java-curated.json",
+      "source": "cases/test-java-1/src",
+      "ecosystem": "maven",
+      "entrypoints": "auto",
+      "labels": [
+        {
+          "advisory": "GHSA-mjmj-j48q-9wg2",
+          "package": "org.yaml:snakeyaml",
+          "exploited": true,
+          "reachable": true
+        },
+        {
+          "advisory": "GHSA-599f-7c49-w659",
+          "package": "org.apache.commons:commons-text",
+          "exploited": false,
+          "reachable": false
+        }
+      ]
+    }
+  ]
+}

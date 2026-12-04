@@ -32,6 +32,16 @@ The script performs three deterministic offline steps:
 2. Fits the Beta posterior Reach parameters on `--split dev` (`risk-params.calibrated.json`) via `deprisk bench calibrate`.
 3. Evaluates the fitted parameters on the held-out `--split test` (`bench-test-calibrated.json`) so calibration is never judged on training data.
 
-## 3. Using calibrated parameters in CI gates
+## 3. Included reproducible 4-language corpus (`v1.5-curated`)
 
-Once `risk-params.calibrated.json` has been evaluated on a held-out real `test` split, it can be passed to `deprisk ci --model risk --risk-params risk-params.calibrated.json --fail-on "risk-cvar95>=0.5"` (ADR 0049). Uncalibrated placeholder defaults are always refused with exit code `4`.
+A self-contained 4-language corpus (`C#`, `JS/TS`, `Python`, `Java` — 12 cases: 8 `dev`, 4 `test`) is included at [`datasets/v1.5-curated/manifest.json`](datasets/v1.5-curated/manifest.json) (ADR 0062). Its untouched outputs produced by `deprisk bench` and `deprisk bench calibrate` with the compiled `deprisk-reach` binary are committed under `benchmarks/results/`:
+
+- [`results/bench-v1.5.0-dev.json`](results/bench-v1.5.0-dev.json)
+- [`results/risk-params.calibrated.json`](results/risk-params.calibrated.json)
+- [`results/bench-v1.5.0-test.json`](results/bench-v1.5.0-test.json)
+
+> Because `v1.5-curated` is a self-contained micro-project corpus rather than longitudinal production telemetry, its manifest sets `"synthetic": true` so every output transparently states that it exercises the calibration pipeline rather than claiming real-world incidence rates.
+
+## 4. Using calibrated parameters in CI gates
+
+Once `risk-params.calibrated.json` has been evaluated on a held-out real (`"synthetic": false`) `test` split, it can be passed to `deprisk ci --model risk --risk-params risk-params.calibrated.json --fail-on "risk-cvar95>=0.5"` (ADR 0049). Uncalibrated placeholder defaults are always refused with exit code `4`.

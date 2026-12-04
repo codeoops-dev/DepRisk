@@ -1,0 +1,137 @@
+{
+  "schemaVersion": 1,
+  "language": "csharp",
+  "entries": [
+    {
+      "advisory": "GHSA-5crp-9r3c-p9vr",
+      "package": "Newtonsoft.Json",
+      "symbols": [
+        "Newtonsoft.Json.JsonConvert.DeserializeObject",
+        "Newtonsoft.Json.JsonConvert.DeserializeAnonymousType",
+        "Newtonsoft.Json.JsonConvert.PopulateObject",
+        "Newtonsoft.Json.JsonSerializer.Deserialize",
+        "Newtonsoft.Json.Linq.JToken.Parse",
+        "Newtonsoft.Json.Linq.JObject.Parse",
+        "Newtonsoft.Json.Linq.JArray.Parse"
+      ],
+      "complete": false,
+      "source": "CVE-2024-21907 / GHSA-5crp-9r3c-p9vr (Newtonsoft.Json < 13.0.1; fix commit JamesNK/Newtonsoft.Json@a6c27b0)"
+    },
+    {
+      "advisory": "GHSA-8g4q-xg66-9fp4",
+      "package": "System.Text.Json",
+      "symbols": [
+        "System.Text.Json.JsonSerializer.Deserialize",
+        "System.Text.Json.JsonSerializer.DeserializeAsync",
+        "System.Text.Json.JsonDocument.Parse",
+        "System.Text.Json.Nodes.JsonNode.Parse"
+      ],
+      "complete": false,
+      "source": "CVE-2024-43485 / GHSA-8g4q-xg66-9fp4 (System.Text.Json DoS; dotnet/runtime advisory)"
+    },
+    {
+      "advisory": "GHSA-5f2m-466j-3848",
+      "package": "System.Text.Json",
+      "symbols": [
+        "System.Text.Json.JsonSerializer.DeserializeAsyncEnumerable"
+      ],
+      "complete": true,
+      "source": "CVE-2024-30105 / GHSA-5f2m-466j-3848 (System.Text.Json DeserializeAsyncEnumerable DoS; dotnet/runtime)"
+    },
+    {
+      "advisory": "GHSA-447r-wph3-92pm",
+      "package": "System.Formats.Asn1",
+      "symbols": [
+        "System.Formats.Asn1.AsnDecoder.ReadEncodedValue",
+        "System.Formats.Asn1.AsnReader.#ctor",
+        "System.Formats.Asn1.AsnReader.ReadEncodedValue"
+      ],
+      "complete": false,
+      "source": "CVE-2024-38095 / GHSA-447r-wph3-92pm (System.Formats.Asn1 DoS; dotnet/runtime)"
+    },
+    {
+      "advisory": "GHSA-59j7-ghrg-fj52",
+      "package": "System.IdentityModel.Tokens.Jwt",
+      "symbols": [
+        "System.IdentityModel.Tokens.Jwt.JwtSecurityTokenHandler.ValidateToken",
+        "System.IdentityModel.Tokens.Jwt.JwtSecurityTokenHandler.ReadJwtToken",
+        "System.IdentityModel.Tokens.Jwt.JwtSecurityTokenHandler.ReadToken"
+      ],
+      "complete": false,
+      "source": "CVE-2024-21319 / GHSA-59j7-ghrg-fj52 (AzureAD/azure-activedirectory-identitymodel-extensions-for-dotnet)"
+    },
+    {
+      "advisory": "GHSA-68w7-72jg-6qpp",
+      "package": "Microsoft.IdentityModel.JsonWebTokens",
+      "symbols": [
+        "Microsoft.IdentityModel.JsonWebTokens.JsonWebTokenHandler.ValidateToken",
+        "Microsoft.IdentityModel.JsonWebTokens.JsonWebTokenHandler.ValidateTokenAsync",
+        "Microsoft.IdentityModel.JsonWebTokens.JsonWebTokenHandler.ReadJsonWebToken"
+      ],
+      "complete": false,
+      "source": "CVE-2024-21319 / GHSA-68w7-72jg-6qpp (Microsoft.IdentityModel.JsonWebTokens JWE DoS)"
+    },
+    {
+      "advisory": "GHSA-qj66-m88j-hmgj",
+      "package": "System.Security.Cryptography.Pkcs",
+      "symbols": [
+        "System.Security.Cryptography.Pkcs.SignedCms.Decode",
+        "System.Security.Cryptography.Pkcs.EnvelopedCms.Decode"
+      ],
+      "complete": false,
+      "source": "CVE-2024-43483 / GHSA-qj66-m88j-hmgj (System.Security.Cryptography.Pkcs ASN.1 DoS)"
+    },
+    {
+      "advisory": "GHSA-cmhx-cq75-c4j7",
+      "package": "System.Security.Cryptography.Pkcs",
+      "symbols": [
+        "System.Security.Cryptography.Pkcs.SignedCms.Decode",
+        "System.Security.Cryptography.Pkcs.SignedCms.CheckSignature"
+      ],
+      "complete": false,
+      "source": "CVE-2023-29331 / GHSA-cmhx-cq75-c4j7 (System.Security.Cryptography.Pkcs DoS)"
+    },
+    {
+      "advisory": "GHSA-rvv3-g6hj-g44x",
+      "package": "System.Security.Cryptography.Xml",
+      "symbols": [
+        "System.Security.Cryptography.Xml.SignedXml.LoadXml",
+        "System.Security.Cryptography.Xml.SignedXml.CheckSignature",
+        "System.Security.Cryptography.Xml.EncryptedXml.DecryptDocument"
+      ],
+      "complete": false,
+      "source": "CVE-2022-34716 / GHSA-rvv3-g6hj-g44x (System.Security.Cryptography.Xml external entity / spoofing)"
+    },
+    {
+      "advisory": "GHSA-343c-c2m7-848j",
+      "package": "System.Net.Http",
+      "symbols": [
+        "System.Net.Http.HttpClient.SendAsync",
+        "System.Net.Http.HttpClient.GetAsync",
+        "System.Net.Http.HttpClient.GetStringAsync"
+      ],
+      "complete": false,
+      "source": "CVE-2023-36049 / GHSA-343c-c2m7-848j (System.Net.Http URI elevation)"
+    },
+    {
+      "advisory": "GHSA-m5vv-6r4h-3vj9",
+      "package": "Microsoft.Data.SqlClient",
+      "symbols": [
+        "Microsoft.Data.SqlClient.SqlConnection.Open",
+        "Microsoft.Data.SqlClient.SqlConnection.OpenAsync"
+      ],
+      "complete": true,
+      "source": "CVE-2024-0056 / GHSA-m5vv-6r4h-3vj9 (Microsoft.Data.SqlClient TLS downgrade on connection open)"
+    },
+    {
+      "advisory": "GHSA-847g-c42w-p5f3",
+      "package": "Microsoft.AspNetCore.Server.Kestrel.Core",
+      "symbols": [
+        "Microsoft.AspNetCore.Server.Kestrel.Core.KestrelServer.StartAsync",
+        "Microsoft.AspNetCore.Server.Kestrel.Core.KestrelServerOptions.Listen"
+      ],
+      "complete": false,
+      "source": "CVE-2024-35264 / GHSA-847g-c42w-p5f3 (Kestrel HTTP/3 data corruption)"
+    }
+  ]
+}

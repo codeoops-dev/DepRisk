@@ -48,7 +48,12 @@ Every release artifact is smoke-tested in CI prior to publication:
 
 ---
 
-## 2. Running on Your Own Repositories
+## 2. Curated Multi-Language Symbol Pack & 4-Language Benchmark Harness (`v1.5.0`, ADR 0062)
+
+- **Curated Symbol Pack (`data/symbols/curated/`):** 32 real high-impact advisories across 4 reachability-enabled languages (`12` NuGet/C#, `12` npm/JS/TS, `4` PyPI/Python, `4` Maven/Java), validated in CI by `CuratedSymbolPackTests` while keeping starter maps in `data/symbols/*-starter.json` at `complete: false`.
+- **Reproducible Benchmark Artifacts (`benchmarks/results/`):** Generated directly by `deprisk bench` and `deprisk bench calibrate` on [`benchmarks/datasets/v1.5-curated/manifest.json`](../../benchmarks/datasets/v1.5-curated/manifest.json) with `"synthetic": true` clearly stamped in all JSON outputs (`bench-v1.5.0-dev.json`, `risk-params.calibrated.json`, `bench-v1.5.0-test.json`).
+
+## 3. Running on Your Own Repositories
 
 To generate and archive a full validation report (including OSV matching, EPSS/KEV ranking, reachability, MILP+CVaR planning, Ada/SPARK verification, and signed audit log verification) on an external NuGet or npm repository, run:
 

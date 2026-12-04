@@ -1,0 +1,685 @@
+{
+  "schemaVersion": 1,
+  "tool": {
+    "name": "deprisk",
+    "version": "1.4.0"
+  },
+  "dataset": {
+    "name": "deprisk-v1.5-curated-corpus",
+    "description": "Reproducible 4-language (C#, JS/TS, Python, Java) micro-project benchmark exercising real curated CVEs, symbol maps, and deprisk-reach calibration.",
+    "synthetic": true,
+    "digest": "b6a1e4feca6dbb90b282eb479e025884bd68fc87b808d98fb38d452df9a497f9",
+    "signalsAsOf": "2025-12-31",
+    "outcomeFrom": "2026-01-01",
+    "outcomeTo": "2026-06-30",
+    "labelSource": "Curated 4-language micro-project corpus with real CVE/GHSA advisories and audited reachability ground truth; synthetic exploitation outcomes for reproducible harness calibration"
+  },
+  "split": "dev",
+  "model": {
+    "samples": 5000,
+    "seed": "42",
+    "seedSource": "given",
+    "rankBy": "mean",
+    "calibration": "uncalibrated-defaults",
+    "parametersDigest": "ecb04a5524a6b8494702e29081eb04871fcdc689c33c8e8f0290ce7a361b11da"
+  },
+  "counts": {
+    "cases": 8,
+    "casesWithPositives": 4,
+    "findings": 20,
+    "labeled": 20,
+    "unlabeled": 0,
+    "labelsUnmatched": 0,
+    "exploited": 7,
+    "reachTruthKnown": 20,
+    "reachableTruth": 7
+  },
+  "methods": [
+    {
+      "id": "b1-cvss",
+      "description": "CVSS base score only, v3.x or v4.0 (ties: database severity, then id)",
+      "casesWithPositives": 4,
+      "casesFullRecall": 4,
+      "presented": 20,
+      "suppressed": 0,
+      "exploitedMissed": 0,
+      "averagePrecision": 0.958333,
+      "alertFractionToFullRecall": 0.791667,
+      "atK": [
+        {
+          "k": 1,
+          "recall": 0.625,
+          "precision": 1
+        },
+        {
+          "k": 3,
+          "recall": 1,
+          "precision": 0.708333
+        },
+        {
+          "k": 5,
+          "recall": 1,
+          "precision": 0.708333
+        },
+        {
+          "k": 10,
+          "recall": 1,
+          "precision": 0.708333
+        }
+      ],
+      "averagePrecisionCi": {
+        "low": 0.875,
+        "high": 1
+      },
+      "alertFractionCi": {
+        "low": 0.533333,
+        "high": 1
+      }
+    },
+    {
+      "id": "b2-baseline",
+      "description": "baseline: CISA KEV, then EPSS, then CVSS (the order of 'rank')",
+      "casesWithPositives": 4,
+      "casesFullRecall": 4,
+      "presented": 20,
+      "suppressed": 0,
+      "exploitedMissed": 0,
+      "averagePrecision": 1,
+      "alertFractionToFullRecall": 0.708333,
+      "atK": [
+        {
+          "k": 1,
+          "recall": 0.625,
+          "precision": 1
+        },
+        {
+          "k": 3,
+          "recall": 1,
+          "precision": 0.708333
+        },
+        {
+          "k": 5,
+          "recall": 1,
+          "precision": 0.708333
+        },
+        {
+          "k": 10,
+          "recall": 1,
+          "precision": 0.708333
+        }
+      ],
+      "averagePrecisionCi": {
+        "low": 1,
+        "high": 1
+      },
+      "alertFractionCi": {
+        "low": 0.533333,
+        "high": 0.916667
+      }
+    },
+    {
+      "id": "b3-reachable-only",
+      "description": "B2 order, keeping only findings the analyzer calls reachable (naive filter; findings of cases without reachability analysis are kept)",
+      "casesWithPositives": 4,
+      "casesFullRecall": 4,
+      "presented": 7,
+      "suppressed": 13,
+      "exploitedMissed": 0,
+      "averagePrecision": 1,
+      "alertFractionToFullRecall": 0.708333,
+      "atK": [
+        {
+          "k": 1,
+          "recall": 0.625,
+          "precision": 1
+        },
+        {
+          "k": 3,
+          "recall": 1,
+          "precision": 1
+        },
+        {
+          "k": 5,
+          "recall": 1,
+          "precision": 1
+        },
+        {
+          "k": 10,
+          "recall": 1,
+          "precision": 1
+        }
+      ],
+      "averagePrecisionCi": {
+        "low": 1,
+        "high": 1
+      },
+      "alertFractionCi": {
+        "low": 0.533333,
+        "high": 0.916667
+      }
+    },
+    {
+      "id": "b3c-not-unreachable",
+      "description": "B2 order, dropping only findings the analyzer calls unreachable (conservative filter; unknown and possibly-reachable are kept)",
+      "casesWithPositives": 4,
+      "casesFullRecall": 4,
+      "presented": 8,
+      "suppressed": 12,
+      "exploitedMissed": 0,
+      "averagePrecision": 1,
+      "alertFractionToFullRecall": 0.708333,
+      "atK": [
+        {
+          "k": 1,
+          "recall": 0.625,
+          "precision": 1
+        },
+        {
+          "k": 3,
+          "recall": 1,
+          "precision": 1
+        },
+        {
+          "k": 5,
+          "recall": 1,
+          "precision": 1
+        },
+        {
+          "k": 10,
+          "recall": 1,
+          "precision": 1
+        }
+      ],
+      "averagePrecisionCi": {
+        "low": 1,
+        "high": 1
+      },
+      "alertFractionCi": {
+        "low": 0.533333,
+        "high": 0.916667
+      }
+    },
+    {
+      "id": "deprisk-risk",
+      "description": "the uncertainty model: findings ordered by a statistic of the risk distribution",
+      "casesWithPositives": 4,
+      "casesFullRecall": 4,
+      "presented": 20,
+      "suppressed": 0,
+      "exploitedMissed": 0,
+      "averagePrecision": 1,
+      "alertFractionToFullRecall": 0.708333,
+      "atK": [
+        {
+          "k": 1,
+          "recall": 0.625,
+          "precision": 1
+        },
+        {
+          "k": 3,
+          "recall": 1,
+          "precision": 0.708333
+        },
+        {
+          "k": 5,
+          "recall": 1,
+          "precision": 0.708333
+        },
+        {
+          "k": 10,
+          "recall": 1,
+          "precision": 0.708333
+        }
+      ],
+      "averagePrecisionCi": {
+        "low": 1,
+        "high": 1
+      },
+      "alertFractionCi": {
+        "low": 0.533333,
+        "high": 0.916667
+      }
+    }
+  ],
+  "differences": [
+    {
+      "method": "deprisk-risk",
+      "versus": "b1-cvss",
+      "metric": "averagePrecision",
+      "difference": 0.041667,
+      "ci": {
+        "low": 0,
+        "high": 0.125
+      }
+    },
+    {
+      "method": "deprisk-risk",
+      "versus": "b1-cvss",
+      "metric": "alertFractionToFullRecall",
+      "difference": -0.083334,
+      "ci": {
+        "low": -0.25,
+        "high": 0
+      }
+    },
+    {
+      "method": "deprisk-risk",
+      "versus": "b2-baseline",
+      "metric": "averagePrecision",
+      "difference": 0,
+      "ci": {
+        "low": 0,
+        "high": 0
+      }
+    },
+    {
+      "method": "deprisk-risk",
+      "versus": "b2-baseline",
+      "metric": "alertFractionToFullRecall",
+      "difference": 0,
+      "ci": {
+        "low": 0,
+        "high": 0
+      }
+    },
+    {
+      "method": "deprisk-risk",
+      "versus": "b3-reachable-only",
+      "metric": "averagePrecision",
+      "difference": 0,
+      "ci": {
+        "low": 0,
+        "high": 0
+      }
+    },
+    {
+      "method": "deprisk-risk",
+      "versus": "b3-reachable-only",
+      "metric": "alertFractionToFullRecall",
+      "difference": 0,
+      "ci": {
+        "low": 0,
+        "high": 0
+      }
+    },
+    {
+      "method": "deprisk-risk",
+      "versus": "b3c-not-unreachable",
+      "metric": "averagePrecision",
+      "difference": 0,
+      "ci": {
+        "low": 0,
+        "high": 0
+      }
+    },
+    {
+      "method": "deprisk-risk",
+      "versus": "b3c-not-unreachable",
+      "metric": "alertFractionToFullRecall",
+      "difference": 0,
+      "ci": {
+        "low": 0,
+        "high": 0
+      }
+    }
+  ],
+  "bootstrap": {
+    "iterations": 1000,
+    "seed": "42",
+    "level": 0.95,
+    "notComputedReason": null
+  },
+  "reach": {
+    "evaluated": 20,
+    "coverage": 0.95,
+    "unreachableTotal": 12,
+    "unsoundUnreachable": 0,
+    "rows": [
+      {
+        "label": "reachable",
+        "truthReachable": 7,
+        "truthNotReachable": 0
+      },
+      {
+        "label": "possibly-reachable",
+        "truthReachable": 0,
+        "truthNotReachable": 0
+      },
+      {
+        "label": "unreachable",
+        "truthReachable": 0,
+        "truthNotReachable": 12
+      },
+      {
+        "label": "unknown",
+        "truthReachable": 0,
+        "truthNotReachable": 1
+      }
+    ],
+    "strict": {
+      "predicted": 7,
+      "truePositives": 7,
+      "truthPositives": 7,
+      "precision": 1,
+      "recall": 1
+    },
+    "lenient": {
+      "predicted": 7,
+      "truePositives": 7,
+      "truthPositives": 7,
+      "precision": 1,
+      "recall": 1
+    }
+  },
+  "reachByLabel": [
+    {
+      "label": "reachable",
+      "count": 7,
+      "observedReachableRate": 1,
+      "meanPredictedReach": 0.899623
+    },
+    {
+      "label": "possibly-reachable",
+      "count": 0,
+      "observedReachableRate": null,
+      "meanPredictedReach": null
+    },
+    {
+      "label": "unreachable",
+      "count": 12,
+      "observedReachableRate": 0,
+      "meanPredictedReach": 0.019945
+    },
+    {
+      "label": "unknown",
+      "count": 1,
+      "observedReachableRate": 0,
+      "meanPredictedReach": 0.498743
+    },
+    {
+      "label": "not-analyzed",
+      "count": 0,
+      "observedReachableRate": null,
+      "meanPredictedReach": null
+    }
+  ],
+  "calibration": [
+    {
+      "quantity": "exploit-model",
+      "predicted": "the model's mean Exploit factor",
+      "outcome": "exploited within the outcome window",
+      "summary": {
+        "count": 20,
+        "baseRate": 0.35,
+        "brier": 0.258462,
+        "logLoss": 0.830729,
+        "ece": 0.215758,
+        "bins": [
+          {
+            "low": 0,
+            "high": 0.1,
+            "count": 10,
+            "meanPredicted": 0.015836,
+            "observedRate": 0.2
+          },
+          {
+            "low": 0.1,
+            "high": 0.2,
+            "count": 0,
+            "meanPredicted": null,
+            "observedRate": null
+          },
+          {
+            "low": 0.2,
+            "high": 0.3,
+            "count": 2,
+            "meanPredicted": 0.213298,
+            "observedRate": 0.5
+          },
+          {
+            "low": 0.3,
+            "high": 0.4,
+            "count": 0,
+            "meanPredicted": null,
+            "observedRate": null
+          },
+          {
+            "low": 0.4,
+            "high": 0.5,
+            "count": 2,
+            "meanPredicted": 0.480272,
+            "observedRate": 0.5
+          },
+          {
+            "low": 0.5,
+            "high": 0.6,
+            "count": 0,
+            "meanPredicted": null,
+            "observedRate": null
+          },
+          {
+            "low": 0.6,
+            "high": 0.7,
+            "count": 0,
+            "meanPredicted": null,
+            "observedRate": null
+          },
+          {
+            "low": 0.7,
+            "high": 0.8,
+            "count": 2,
+            "meanPredicted": 0.72306,
+            "observedRate": 0.5
+          },
+          {
+            "low": 0.8,
+            "high": 0.9,
+            "count": 4,
+            "meanPredicted": 0.853635,
+            "observedRate": 0.5
+          },
+          {
+            "low": 0.9,
+            "high": 1,
+            "count": 0,
+            "meanPredicted": null,
+            "observedRate": null
+          }
+        ]
+      }
+    },
+    {
+      "quantity": "epss-raw",
+      "predicted": "the published EPSS probability (findings that have one)",
+      "outcome": "exploited within the outcome window",
+      "summary": {
+        "count": 20,
+        "baseRate": 0.35,
+        "brier": 0.258094,
+        "logLoss": 0.827235,
+        "ece": 0.21559,
+        "bins": [
+          {
+            "low": 0,
+            "high": 0.1,
+            "count": 10,
+            "meanPredicted": 0.01562,
+            "observedRate": 0.2
+          },
+          {
+            "low": 0.1,
+            "high": 0.2,
+            "count": 0,
+            "meanPredicted": null,
+            "observedRate": null
+          },
+          {
+            "low": 0.2,
+            "high": 0.3,
+            "count": 2,
+            "meanPredicted": 0.215,
+            "observedRate": 0.5
+          },
+          {
+            "low": 0.3,
+            "high": 0.4,
+            "count": 0,
+            "meanPredicted": null,
+            "observedRate": null
+          },
+          {
+            "low": 0.4,
+            "high": 0.5,
+            "count": 2,
+            "meanPredicted": 0.482,
+            "observedRate": 0.5
+          },
+          {
+            "low": 0.5,
+            "high": 0.6,
+            "count": 0,
+            "meanPredicted": null,
+            "observedRate": null
+          },
+          {
+            "low": 0.6,
+            "high": 0.7,
+            "count": 0,
+            "meanPredicted": null,
+            "observedRate": null
+          },
+          {
+            "low": 0.7,
+            "high": 0.8,
+            "count": 2,
+            "meanPredicted": 0.724,
+            "observedRate": 0.5
+          },
+          {
+            "low": 0.8,
+            "high": 0.9,
+            "count": 4,
+            "meanPredicted": 0.8535,
+            "observedRate": 0.5
+          },
+          {
+            "low": 0.9,
+            "high": 1,
+            "count": 0,
+            "meanPredicted": null,
+            "observedRate": null
+          }
+        ]
+      }
+    },
+    {
+      "quantity": "reach-model",
+      "predicted": "the model's mean Reach factor (findings with known truth)",
+      "outcome": "the vulnerable code is truly reachable",
+      "summary": {
+        "count": 20,
+        "baseRate": 0.35,
+        "brier": 0.016203,
+        "logLoss": 0.083643,
+        "ece": 0.072036,
+        "bins": [
+          {
+            "low": 0,
+            "high": 0.1,
+            "count": 12,
+            "meanPredicted": 0.019945,
+            "observedRate": 0
+          },
+          {
+            "low": 0.1,
+            "high": 0.2,
+            "count": 0,
+            "meanPredicted": null,
+            "observedRate": null
+          },
+          {
+            "low": 0.2,
+            "high": 0.3,
+            "count": 0,
+            "meanPredicted": null,
+            "observedRate": null
+          },
+          {
+            "low": 0.3,
+            "high": 0.4,
+            "count": 0,
+            "meanPredicted": null,
+            "observedRate": null
+          },
+          {
+            "low": 0.4,
+            "high": 0.5,
+            "count": 1,
+            "meanPredicted": 0.498743,
+            "observedRate": 0
+          },
+          {
+            "low": 0.5,
+            "high": 0.6,
+            "count": 0,
+            "meanPredicted": null,
+            "observedRate": null
+          },
+          {
+            "low": 0.6,
+            "high": 0.7,
+            "count": 0,
+            "meanPredicted": null,
+            "observedRate": null
+          },
+          {
+            "low": 0.7,
+            "high": 0.8,
+            "count": 0,
+            "meanPredicted": null,
+            "observedRate": null
+          },
+          {
+            "low": 0.8,
+            "high": 0.9,
+            "count": 4,
+            "meanPredicted": 0.89859,
+            "observedRate": 1
+          },
+          {
+            "low": 0.9,
+            "high": 1,
+            "count": 3,
+            "meanPredicted": 0.901,
+            "observedRate": 1
+          }
+        ]
+      }
+    }
+  ],
+  "notEvaluated": [
+    {
+      "metric": "baseline-b4-upgrade-everything",
+      "reason": "needs the remediation planner (v0.3)"
+    },
+    {
+      "metric": "residual-expected-risk-vs-effort",
+      "reason": "needs the remediation planner and the effort model (v0.3)"
+    },
+    {
+      "metric": "post-plan-build-test-pass-rate",
+      "reason": "needs the remediation planner (v0.3)"
+    },
+    {
+      "metric": "plan-verification-time",
+      "reason": "needs the verified kernel (v0.4)"
+    },
+    {
+      "metric": "quantile-calibration-of-loss",
+      "reason": "public ground truth records events (exploited, reachable), not losses; the probabilities behind the loss (Reach, Exploit) are calibrated instead"
+    }
+  ],
+  "warnings": [
+    "This dataset is synthetic (fixtures for tests): its numbers are not evidence about any method."
+  ]
+}

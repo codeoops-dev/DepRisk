@@ -1,0 +1,51 @@
+{
+  "schemaVersion": 1,
+  "language": "python",
+  "entries": [
+    {
+      "advisory": "GHSA-8q59-q68h-6hv4",
+      "package": "PyYAML",
+      "symbols": [
+        "yaml.load",
+        "yaml.unsafe_load",
+        "yaml.full_load",
+        "yaml.load_all"
+      ],
+      "complete": true,
+      "source": "CVE-2020-14343 / GHSA-8q59-q68h-6hv4 (PyYAML arbitrary code execution via FullLoader/load; yaml/pyyaml@5080ba5)"
+    },
+    {
+      "advisory": "GHSA-34jh-p97f-mpxf",
+      "package": "urllib3",
+      "symbols": [
+        "urllib3.PoolManager.request",
+        "urllib3.ProxyManager.request",
+        "urllib3.HTTPConnectionPool.urlopen"
+      ],
+      "complete": false,
+      "source": "CVE-2024-37891 / GHSA-34jh-p97f-mpxf (urllib3 Proxy-Authorization header not stripped on cross-origin redirect)"
+    },
+    {
+      "advisory": "GHSA-9wx4-h78v-vm56",
+      "package": "requests",
+      "symbols": [
+        "requests.get",
+        "requests.post",
+        "requests.request",
+        "requests.Session.request",
+        "requests.Session.send"
+      ],
+      "complete": false,
+      "source": "CVE-2024-35195 / GHSA-9wx4-h78v-vm56 (requests Session verify=False persistence; psf/requests@a58d7f2)"
+    },
+    {
+      "advisory": "GHSA-h4gh-qq45-vh27",
+      "package": "cryptography",
+      "symbols": [
+        "cryptography.hazmat.primitives.serialization.pkcs12.serialize_key_and_certificates"
+      ],
+      "complete": true,
+      "source": "CVE-2024-26130 / GHSA-h4gh-qq45-vh27 (pyca/cryptography NULL pointer dereference in pkcs12.serialize_key_and_certificates)"
+    }
+  ]
+}

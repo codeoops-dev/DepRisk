@@ -1,0 +1,46 @@
+{
+  "schemaVersion": 1,
+  "provenance": "Reach fitted by 'deprisk bench calibrate' on the dev split (8 case(s), 20 findings with a known truth) of 'deprisk-v1.5-curated-corpus' (manifest b6a1e4feca6d, SYNTHETIC: not evidence); uniform Beta(1, 1) prior; minimum 3 per label. Truly reachable/total per fitted label: reachable 7/7, unreachable 0/12. Kept as before: possibly-reachable, unknown, not-analyzed. Exploit and Impact are not fitted.",
+  "reach": {
+    "reachable": {
+      "alpha": 8,
+      "beta": 1
+    },
+    "possiblyReachable": {
+      "alpha": 4,
+      "beta": 2
+    },
+    "unknown": {
+      "alpha": 2,
+      "beta": 2
+    },
+    "unreachable": {
+      "alpha": 1,
+      "beta": 13
+    },
+    "notAnalyzed": {
+      "alpha": 2,
+      "beta": 2
+    }
+  },
+  "exploit": {
+    "epssConcentration": 20,
+    "noEpss": {
+      "alpha": 0.5,
+      "beta": 9.5
+    },
+    "kevMean": 0.7,
+    "ransomwareKevMean": 0.85,
+    "kevConcentration": 10
+  },
+  "impact": {
+    "low": 3,
+    "high": 6,
+    "lowSeverityFactor": 0.2,
+    "moderateSeverityFactor": 0.5,
+    "highSeverityFactor": 0.75,
+    "criticalSeverityFactor": 0.95,
+    "unknownSeverityLow": 0.1,
+    "unknownSeverityHigh": 1
+  }
+}

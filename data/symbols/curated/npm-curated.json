@@ -1,0 +1,145 @@
+{
+  "schemaVersion": 1,
+  "language": "javascript",
+  "entries": [
+    {
+      "advisory": "GHSA-jf85-cpcp-j695",
+      "package": "lodash",
+      "symbols": [
+        "defaultsDeep",
+        "merge",
+        "mergeWith",
+        "zipObjectDeep",
+        "set",
+        "setWith"
+      ],
+      "complete": false,
+      "source": "CVE-2019-10744 / GHSA-jf85-cpcp-j695 (lodash prototype pollution; lodash/lodash@4e15499)"
+    },
+    {
+      "advisory": "GHSA-35jh-r3h4-6jhm",
+      "package": "lodash",
+      "symbols": [
+        "template"
+      ],
+      "complete": true,
+      "source": "CVE-2021-23337 / GHSA-35jh-r3h4-6jhm (lodash command injection strictly via template(); lodash/lodash@3469357)"
+    },
+    {
+      "advisory": "GHSA-xvch-5gv4-984h",
+      "package": "minimist",
+      "symbols": [
+        "default",
+        "*"
+      ],
+      "complete": true,
+      "source": "CVE-2021-44906 / GHSA-xvch-5gv4-984h (minimist prototype pollution; single exported parser)"
+    },
+    {
+      "advisory": "GHSA-c2qf-rxjj-qqgw",
+      "package": "semver",
+      "symbols": [
+        "validRange",
+        "satisfies",
+        "Range",
+        "maxSatisfying",
+        "minSatisfying",
+        "minVersion"
+      ],
+      "complete": false,
+      "source": "CVE-2022-25883 / GHSA-c2qf-rxjj-qqgw (semver ReDoS; npm/node-semver@717534e)"
+    },
+    {
+      "advisory": "GHSA-wf5p-g6vw-rhxx",
+      "package": "axios",
+      "symbols": [
+        "default",
+        "get",
+        "post",
+        "request",
+        "create"
+      ],
+      "complete": false,
+      "source": "CVE-2023-45857 / GHSA-wf5p-g6vw-rhxx (axios XSRF-TOKEN exposure)"
+    },
+    {
+      "advisory": "GHSA-8hc4-vh64-cxmj",
+      "package": "axios",
+      "symbols": [
+        "default",
+        "get",
+        "post",
+        "put",
+        "delete",
+        "request",
+        "create"
+      ],
+      "complete": false,
+      "source": "CVE-2024-39338 / GHSA-8hc4-vh64-cxmj (axios SSRF on path-relative URLs)"
+    },
+    {
+      "advisory": "GHSA-952p-6rrq-rcjv",
+      "package": "braces",
+      "symbols": [
+        "default",
+        "expand",
+        "parse",
+        "compile"
+      ],
+      "complete": true,
+      "source": "CVE-2024-4068 / GHSA-952p-6rrq-rcjv (braces uncontrolled resource consumption; micromatch/braces@38c6e03)"
+    },
+    {
+      "advisory": "GHSA-3xgq-45jj-v275",
+      "package": "cross-spawn",
+      "symbols": [
+        "default",
+        "sync"
+      ],
+      "complete": true,
+      "source": "CVE-2024-21538 / GHSA-3xgq-45jj-v275 (cross-spawn ReDoS; moxystudio/node-cross-spawn@5ff3a07)"
+    },
+    {
+      "advisory": "GHSA-p8p7-x288-28g6",
+      "package": "follow-redirects",
+      "symbols": [
+        "http.request",
+        "https.request",
+        "http.get",
+        "https.get"
+      ],
+      "complete": false,
+      "source": "CVE-2023-26159 / GHSA-p8p7-x288-28g6 (follow-redirects improper URL handling)"
+    },
+    {
+      "advisory": "GHSA-27h2-hvpr-p74q",
+      "package": "jsonwebtoken",
+      "symbols": [
+        "verify"
+      ],
+      "complete": true,
+      "source": "CVE-2022-23529 / GHSA-27h2-hvpr-p74q (jsonwebtoken RCE strictly via verify() secretOrPublicKey; auth0/node-jsonwebtoken@e1fa9dc)"
+    },
+    {
+      "advisory": "GHSA-4r6h-8v6p-xvw6",
+      "package": "xlsx",
+      "symbols": [
+        "read",
+        "readFile"
+      ],
+      "complete": false,
+      "source": "CVE-2023-30533 / GHSA-4r6h-8v6p-xvw6 (SheetJS xlsx prototype pollution)"
+    },
+    {
+      "advisory": "GHSA-grv7-fg5c-xmjg",
+      "package": "express",
+      "symbols": [
+        "default",
+        "response.redirect",
+        "response.location"
+      ],
+      "complete": false,
+      "source": "CVE-2024-29041 / GHSA-grv7-fg5c-xmjg (express open redirect; expressjs/express@0b74695)"
+    }
+  ]
+}
