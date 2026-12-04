@@ -6,11 +6,11 @@ This directory records reproducible, untouched validation runs produced with Dep
 
 ---
 
-## 1. DepRisk `1.2.0` Self-Validation (Dogfooding & Distribution Matrix)
+## 1. DepRisk `1.4.0` Self-Validation (Dogfooding & Distribution Matrix)
 
-Recorded on `2026-12-04` using DepRisk `1.2.0` with **zero network calls** during analysis.
+Recorded on `2026-12-04` using DepRisk `1.4.0` with **zero network calls** during analysis (verified in CI inside a kernel-isolated Linux `unshare -n` network namespace across 29 commands including `deprisk mcp`).
 
-### A. Self-scan & hypergraph checks (5 ecosystems: NuGet, npm, PyPI, Cargo, Go)
+### A. Self-scan & hypergraph checks (7 ecosystems: NuGet, npm/pnpm/Yarn, PyPI, Cargo, Go, Maven/Gradle, Composer)
 
 | Target | Ecosystem | Projects / Targets | Resolved Packages | Hyperedges | Violated Constraints |
 |---|---|---:|---:|---:|---:|
@@ -18,8 +18,12 @@ Recorded on `2026-12-04` using DepRisk `1.2.0` with **zero network calls** durin
 | DepRisk Rust reachability analyzer (`analyzers/reach/Cargo.lock`) | Cargo | 1 target | 38 crates (7 direct) | 23 (60 requirements) | 0 |
 | `tests/fixtures/npm/simple.package-lock.json` | npm | 1 target | 26 | 7 | 0 |
 | `tests/fixtures/npm/workspaces.package-lock.json` | npm | 1 target | 5 | 3 | 0 |
+| `tests/fixtures/npm/pnpm-lock.fixture.yaml` | npm (pnpm v9) | 1 target | 3 (2 direct) | 2 | 0 |
+| `tests/fixtures/npm/yarn-berry.lock.fixture` | npm (Yarn Berry) | 1 target | 2 | 1 | 0 |
 | `tests/fixtures/pypi/poetry.lock.fixture` | PyPI | 1 target | 3 (1 direct) | 2 | 0 |
 | `tests/fixtures/go/go.mod.fixture` | Go | 1 target | 4 (2 direct, 2 indirect) | 1 | 0 |
+| `tests/fixtures/maven/pom.xml.fixture` | Maven | 1 target | 3 (property-resolved, XXE-hardened) | 1 | 0 |
+| `tests/fixtures/composer/composer.lock.fixture` | Composer | 1 target | 3 (2 direct) | 2 | 0 |
 
 Reproduce locally:
 

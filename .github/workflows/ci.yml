@@ -21,9 +21,9 @@ jobs:
         os: [ubuntu-latest, windows-latest]
     runs-on: ${{ matrix.os }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
 
-      - uses: actions/setup-dotnet@v4
+      - uses: actions/setup-dotnet@v5
         with:
           dotnet-version: 10.0.x
 
@@ -450,7 +450,7 @@ jobs:
       run:
         working-directory: analyzers/reach
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
 
       - name: Rust toolchain (pinned by analyzers/reach/rust-toolchain.toml)
         working-directory: analyzers/reach
@@ -529,9 +529,9 @@ jobs:
     name: reach command with the real analyzer
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
 
-      - uses: actions/setup-dotnet@v4
+      - uses: actions/setup-dotnet@v5
         with:
           dotnet-version: 10.0.x
 
@@ -939,7 +939,7 @@ jobs:
       run:
         working-directory: kernel/spark
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
 
       - name: Setup Alire
         uses: alire-project/setup-alire@v6
@@ -1057,7 +1057,7 @@ jobs:
               print(f"SPARK adversarial fuzz [{name}]: exit={proc.returncode} ({out[:60]})")
           PY
 
-      - uses: actions/setup-dotnet@v4
+      - uses: actions/setup-dotnet@v5
         with:
           dotnet-version: 10.0.x
 
@@ -1174,9 +1174,9 @@ jobs:
     name: GitHub Action wrapper self-test
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
 
-      - uses: actions/setup-dotnet@v4
+      - uses: actions/setup-dotnet@v5
         with:
           dotnet-version: 10.0.x
 
@@ -1215,7 +1215,7 @@ jobs:
     name: Docker image (build, non-root, offline smoke)
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
 
       - uses: docker/setup-buildx-action@v3
 
@@ -1272,14 +1272,14 @@ jobs:
     needs: analyzers
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
 
-      - uses: actions/setup-dotnet@v4
+      - uses: actions/setup-dotnet@v5
         with:
           dotnet-version: 10.0.x
 
       - name: Download Linux Rust reachability analyzer
-        uses: actions/download-artifact@v4
+        uses: actions/download-artifact@v7
         with:
           name: analyzer-linux-x64
           path: offline-bin

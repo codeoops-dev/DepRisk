@@ -34,7 +34,7 @@ jobs:
       run:
         shell: bash
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
 
       - name: Rust toolchain (pinned by analyzers/reach/rust-toolchain.toml)
         working-directory: analyzers/reach
@@ -88,7 +88,7 @@ jobs:
           echo '{"schemaVersion":1,"language":"javascript","root":".","targets":[]}' | docker run --rm -i -v "$PWD/$(dirname "$bin"):/analyzer:ro" alpine:3.22 /analyzer/${{ matrix.exe }} | tee alpine.json
           grep -q '"language":"javascript"' alpine.json
 
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v6
         with:
           name: analyzer-${{ matrix.rid }}
           path: analyzers/reach/${{ matrix.out }}/${{ matrix.exe }}
