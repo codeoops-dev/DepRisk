@@ -67,7 +67,7 @@ jobs:
           python3 build/verify-package.py "artifacts/${expected}" --version "${version}"
 
       - name: Attest the provenance of the package
-        uses: actions/attest-build-provenance@v3
+        uses: actions/attest-build-provenance@v4
         with:
           subject-path: artifacts/*.nupkg
 
@@ -125,7 +125,7 @@ jobs:
           cat release-assets/SHA256SUMS
 
       - name: Attest build provenance of standalone archives
-        uses: actions/attest-build-provenance@v3
+        uses: actions/attest-build-provenance@v4
         with:
           subject-path: release-assets/deprisk-*
 
@@ -202,7 +202,7 @@ jobs:
             org.opencontainers.image.revision=${{ github.sha }}
 
       - name: Attest OCI build provenance
-        uses: actions/attest-build-provenance@v3
+        uses: actions/attest-build-provenance@v4
         with:
           subject-name: ${{ steps.tags.outputs.image }}
           subject-digest: ${{ steps.push.outputs.digest }}
