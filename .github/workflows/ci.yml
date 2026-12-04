@@ -733,6 +733,10 @@ jobs:
     needs: analyzers
     uses: ./.github/workflows/package.yml
 
+  standalone:
+    needs: analyzers
+    uses: ./.github/workflows/standalone-build.yml
+
   # Formally verified Ada/SPARK remediation plan verification kernel (P1-P6, ADR 0003, ADR 0045).
   # The build fails if any verification condition is unproven.
   spark-kernel:

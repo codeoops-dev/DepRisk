@@ -36,5 +36,5 @@ OSV dumps (`https://osv-vulnerabilities.storage.googleapis.com/NuGet/all.zip` or
 
 Exit codes: 0 success, 1 policy gate failed, 2 plan verification failed (P1–P5), 3 integrity failure (audit log, a signed VEX document that does not verify, or a bundled analyzer checksum mismatch), 4 input or configuration error, 5 internal error.
 
-- Source, documentation, and roadmap: https://github.com/codeoops-dev/DepRisk
+- Source, documentation, standalone binaries (no .NET required), and roadmap: https://github.com/codeoops-dev/DepRisk
 - License: Apache-2.0

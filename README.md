@@ -129,7 +129,7 @@ Advisory data (OSV dumps), EPSS scores, and the CISA KEV list are files you down
 
 ## Installation
 
-> **Stable `1.0.0`:** Option A (NuGet global tool) and Option D (from source) ship today. Options B (standalone archives) and C (Docker image) are post-v1.0 distribution extras. The Rust reachability analyzer is bundled with the NuGet package for linux-x64, linux-musl-x64 (Alpine), linux-arm64, osx-x64, osx-arm64, win-x64, and win-arm64 with run-time SHA-256 verification (ADR 0022, ADR 0033, ADR 0034). The formally verified Ada/SPARK kernel lives in `kernel/spark/` and builds/proves with Alire + GNATprove (ADR 0045).
+> **Installation channels:** Option A (NuGet global tool), Option B (standalone self-contained binaries for `linux-x64`, `osx-arm64`, and `win-x64` — no .NET required, ADR 0051), and Option D (from source) ship today. Option C (Docker image on GHCR) is next on the `v1.1` roadmap. The Rust reachability analyzer is bundled with run-time SHA-256 verification (ADR 0022, ADR 0033, ADR 0034). The formally verified Ada/SPARK kernel lives in `kernel/spark/` (bundled in the `linux-x64` standalone archive and buildable/provable from source with Alire + GNATprove, ADR 0045).
 
 ### Option A: .NET global tool
 
@@ -138,15 +138,26 @@ dotnet tool install -g DepRisk.Cli
 deprisk doctor        # checks the installation
 ```
 
-### Option B: prebuilt binaries (planned)
+### Option B: standalone binaries (no .NET required)
 
-Download the archive for your OS from the Releases page. Archives will include checksums and signatures.
+Download the archive for your OS (`linux-x64`, `osx-arm64`, or `win-x64`) and `SHA256SUMS` from [GitHub Releases](https://github.com/codeoops-dev/DepRisk/releases) (ADR 0051). Each archive includes `deprisk`, the matching bundled Rust reachability analyzer (`analyzers/<rid>/deprisk-reach` with run-time SHA-256 verification), and — on `linux-x64` — the GNATprove-verified Ada/SPARK `deprisk-kernel`:
 
 ```bash
-sha256sum -c SHA256SUMS
+# Linux (x64) / macOS (arm64)
+sha256sum -c --ignore-missing SHA256SUMS
 tar -xzf deprisk-<version>-linux-x64.tar.gz
-sudo install deprisk /usr/local/bin/
+cd deprisk-<version>-linux-x64
+./deprisk doctor
 ```
+
+```powershell
+# Windows (x64)
+Get-FileHash .\deprisk-<version>-win-x64.zip -Algorithm SHA256
+Expand-Archive -Path .\deprisk-<version>-win-x64.zip -DestinationPath .
+.\deprisk-<version>-win-x64\deprisk.exe doctor
+```
+
+> Keep `analyzers/<rid>/` next to the `deprisk` executable so reachability analysis finds and verifies the bundled analyzer automatically.
 
 ### Option C: Docker (planned)
 
@@ -394,7 +405,7 @@ deprisk/
 ├── scripts/                    # Reproducible real-world validation scripts (.ps1 / .sh)
 ├── build/                      # packaging and bundled-checksum verification scripts
 ├── docs/
-│   ├── adr/                    # 50 architecture decision records (ADR 0001–0050)
+│   ├── adr/                    # 51 architecture decision records (ADR 0001–0051)
 │   ├── stability.md            # v1.0 stability & compatibility contract
 │   ├── real-world-validation.md # end-to-end validation protocol for real repositories
 │   ├── method.md               # full mathematical specification
@@ -698,6 +709,7 @@ Legend: ✅ implemented (built, tested, behaves as documented) · 🧪 experimen
 | Distribution | Analyzers for linux-musl-x64 (static, started in an Alpine container in CI) and win-arm64 (ADR 0033) | ✅ |
 | Distribution | Run-time SHA-256 checksum of the bundled analyzer embedded in `deprisk.dll` at pack time and checked before every run (exit code 3 on mismatch; `--analyzer` exempt, ADR 0034) | ✅ |
 | Distribution | Automated GitHub Releases on `v*` tags (auto-generated notes, `.nupkg` + `SHA256SUMS`, build provenance) and zero-telemetry public download metrics workflow (ADR 0050) | ✅ |
+| Distribution | Standalone self-contained native archives (`linux-x64`, `osx-arm64`, `win-x64`, no .NET required) with bundled `deprisk-reach` (+ GNATprove-verified `deprisk-kernel` on Linux), `SHA256SUMS`, and build provenance (ADR 0051) | ✅ |
 | CLI | `doctor --format json`, a different key location for `init` (`--key-file`, `DEPRISK_KEY_FILE`) | ✅ |
 
 *(Update this table as features land; it is the source of truth for what works today. ✅ means the feature does what its documentation says; it does not mean the numbers it produces have been validated. Where they have not been, the row is 🧪, and no accuracy figure appears anywhere in this README until a benchmark on real data has produced one. Shipped in `0.1.0-alpha.1`: the rows that were ✅ then; `0.2.0-alpha.1` added reachability, uncertainty, `explain`, `vex`, `symbols` and `bench`; `0.2.0-alpha.2` completed v0.2 with lockfiles/SBOMs, CVSS v4.0, encrypted audit keys, 7 bundled platforms with run-time SHA-256 verification, `deprisk.toml`, local store + `--only-new` + `--max-data-age`, path consistency, and `symbols mine`; `0.3.0-alpha.1` completed v0.3 with offline candidate catalogs, integer-minute effort budgets, `plan.v1`, greedy + exact MILP/CVaR + external optimizer protocol, independent P1–P5 verification, `plan`, and `apply --dry-run`; `0.4.0-alpha.1` completed v0.4 with `kernel-input.v1`, the GNATprove-verified Ada/SPARK kernel (P1–P6), and `deprisk verify`; `0.5.0-alpha.1` completed v0.5 with DSSE-signed offline data bundles (`deprisk bundle create|verify|import`) and the official GitHub Action wrapper (`action.yml`); `1.0.0` freezes all 21 `v1` schemas, exit codes `0..5`, calibrated risk-quantile gates, verified `apply --write` with rollback, real-world validation kit (`docs/real-world-validation.md`), and stability guarantees ([docs/stability.md](docs/stability.md)).)*

@@ -26,6 +26,12 @@ jobs:
     with:
       run-tests: true
 
+  standalone:
+    needs: analyzers
+    uses: ./.github/workflows/standalone-build.yml
+    with:
+      version: ${{ github.ref_name }}
+
   publish:
     needs: package
     runs-on: ubuntu-latest
@@ -79,10 +85,12 @@ jobs:
           --source https://api.nuget.org/v3/index.json
 
   github-release:
-    needs: publish
+    needs: [publish, standalone]
     runs-on: ubuntu-latest
     permissions:
-      contents: write # create/update the GitHub Release and upload verified release assets (ADR 0050)
+      contents: write # create/update the GitHub Release and upload verified release assets (ADR 0050, ADR 0051)
+      id-token: write # OIDC token for build provenance attestation of standalone archives
+      attestations: write # attest provenance for standalone archives
 
     steps:
       - uses: actions/download-artifact@v4
@@ -90,18 +98,36 @@ jobs:
           name: package
           path: release-assets
 
-      - name: Generate SHA256SUMS for release assets
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: standalone-*
+          merge-multiple: true
+          path: release-assets
+
+      - name: Verify expected release assets and generate SHA256SUMS
         shell: bash
         run: |
           version="${GITHUB_REF_NAME#v}"
-          expected="DepRisk.Cli.${version}.nupkg"
-          if [ ! -f "release-assets/${expected}" ]; then
-            echo "Expected release-assets/${expected}, found:"
-            ls -1 release-assets
-            exit 1
-          fi
-          (cd release-assets && sha256sum "${expected}" > SHA256SUMS)
+          expected=(
+            "DepRisk.Cli.${version}.nupkg"
+            "deprisk-${version}-linux-x64.tar.gz"
+            "deprisk-${version}-osx-arm64.tar.gz"
+            "deprisk-${version}-win-x64.zip"
+          )
+          for f in "${expected[@]}"; do
+            if [ ! -f "release-assets/${f}" ]; then
+              echo "Expected release-assets/${f}, found:"
+              ls -1 release-assets
+              exit 1
+            fi
+          done
+          (cd release-assets && LC_ALL=C sha256sum "${expected[@]}" > SHA256SUMS)
           cat release-assets/SHA256SUMS
+
+      - name: Attest build provenance of standalone archives
+        uses: actions/attest-build-provenance@v3
+        with:
+          subject-path: release-assets/deprisk-*
 
       - name: Publish GitHub Release
         shell: bash

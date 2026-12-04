@@ -1,0 +1,199 @@
+name: standalone-build
+
+# Builds self-contained single-file standalone archives for linux-x64, osx-arm64, and win-x64 (Option B, ADR 0051).
+# Each archive bundles the matching Rust reachability analyzer under analyzers/<rid>/ with its SHA-256 embedded in deprisk
+# (ADR 0034). The linux-x64 archive also bundles the GNATprove-verified Ada/SPARK kernel (deprisk-kernel, ADR 0045).
+# Expects analyzer-<rid> artifacts from analyzer-build.yml in the same workflow run.
+
+on:
+  workflow_call:
+    inputs:
+      version:
+        description: Version string (optional; defaults to VersionPrefix in Directory.Build.props)
+        type: string
+        default: ""
+
+permissions:
+  contents: read
+
+jobs:
+  spark-kernel:
+    name: standalone SPARK kernel (linux-x64)
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: kernel/spark
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Setup Alire
+        uses: alire-project/setup-alire@v6
+
+      - name: Build SPARK kernel
+        run: alr -n build
+
+      - name: Prove P1-P6 with GNATprove (zero unproven VCs)
+        run: alr -n exec -- gnatprove -P deprisk_kernel.gpr --mode=prove --level=2 --warnings=error
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: spark-kernel-linux-x64
+          path: kernel/spark/bin/deprisk-kernel
+          if-no-files-found: error
+          retention-days: 14
+
+  bundle:
+    name: standalone (${{ matrix.rid }})
+    needs: spark-kernel
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { rid: linux-x64, os: ubuntu-latest, exe: deprisk, reach_exe: deprisk-reach, archive: tar.gz }
+          - { rid: osx-arm64, os: macos-15, exe: deprisk, reach_exe: deprisk-reach, archive: tar.gz }
+          - { rid: win-x64, os: windows-latest, exe: deprisk.exe, reach_exe: deprisk-reach.exe, archive: zip }
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 10.0.x
+
+      - name: Download matching Rust reachability analyzer
+        uses: actions/download-artifact@v4
+        with:
+          name: analyzer-${{ matrix.rid }}
+          path: src/DepRisk.Cli/analyzers/${{ matrix.rid }}
+
+      - name: Download GNATprove-verified SPARK kernel (linux-x64)
+        if: matrix.rid == 'linux-x64'
+        uses: actions/download-artifact@v4
+        with:
+          name: spark-kernel-linux-x64
+          path: staging-kernel
+
+      - name: Resolve package version
+        id: meta
+        shell: bash
+        run: |
+          ver="${{ inputs.version }}"
+          ver="${ver#v}"
+          if [ -z "$ver" ]; then
+            ver="$(sed -n 's:.*<VersionPrefix>\([^<]*\)</VersionPrefix>.*:\1:p' Directory.Build.props | head -n 1 | tr -d '\r')"
+          fi
+          if [ -z "$ver" ]; then
+            echo "Could not determine DepRisk version"
+            exit 1
+          fi
+          echo "version=${ver}" >> "$GITHUB_OUTPUT"
+          echo "Resolved standalone version: ${ver}"
+
+      - name: Publish self-contained single-file CLI with embedded analyzer checksum
+        shell: bash
+        run: |
+          rid="${{ matrix.rid }}"
+          reach="src/DepRisk.Cli/analyzers/${rid}/${{ matrix.reach_exe }}"
+          if [ ! -f "$reach" ]; then
+            echo "Missing staged analyzer: $reach"
+            exit 1
+          fi
+          if [ "${{ runner.os }}" != "Windows" ]; then
+            chmod +x "$reach"
+          fi
+          dotnet publish src/DepRisk.Cli/DepRisk.Cli.csproj \
+            -c Release \
+            -r "${rid}" \
+            --self-contained true \
+            -p:PackAsTool=false \
+            -p:PublishSingleFile=true \
+            -p:IncludeNativeLibrariesForSelfExtract=true \
+            -p:DebugType=none \
+            -p:DebugSymbols=false \
+            -p:BundleAnalyzers=true \
+            -p:AllowMissingAnalyzers=true \
+            -o publish-out
+
+      - name: Stage archive layout
+        shell: bash
+        run: |
+          ver="${{ steps.meta.outputs.version }}"
+          rid="${{ matrix.rid }}"
+          root="stage/deprisk-${ver}-${rid}"
+          mkdir -p "${root}/analyzers/${rid}"
+          cp "publish-out/${{ matrix.exe }}" "${root}/${{ matrix.exe }}"
+          cp "src/DepRisk.Cli/analyzers/${rid}/${{ matrix.reach_exe }}" "${root}/analyzers/${rid}/${{ matrix.reach_exe }}"
+          cp LICENSE THIRD-PARTY-NOTICES.md "${root}/"
+          if [ "${rid}" = "linux-x64" ]; then
+            cp staging-kernel/deprisk-kernel "${root}/deprisk-kernel"
+            chmod +x "${root}/deprisk-kernel"
+          fi
+          if [ "${{ runner.os }}" != "Windows" ]; then
+            chmod +x "${root}/${{ matrix.exe }}" "${root}/analyzers/${rid}/${{ matrix.reach_exe }}"
+          fi
+          ls -laR "${root}"
+
+      - name: Smoke test standalone binary (self-contained, bundled analyzer + SHA-256 check)
+        shell: bash
+        run: |
+          ver="${{ steps.meta.outputs.version }}"
+          rid="${{ matrix.rid }}"
+          root="stage/deprisk-${ver}-${rid}"
+          cli="${root}/${{ matrix.exe }}"
+
+          DOTNET_ROOT="" "$cli" --version | tee version.txt
+          grep -q "${ver}" version.txt
+
+          DOTNET_ROOT="" "$cli" doctor --format json | tee doctor.json
+          grep -q "deprisk-reach" doctor.json
+
+          DOTNET_ROOT="" "$cli" reach tests/fixtures/reach/assets \
+            --advisories tests/fixtures/reach/osv \
+            --symbols tests/fixtures/reach/symbols \
+            --source tests/fixtures/reach/csharp \
+            --format json --out reach-standalone.json
+          grep -q '"label": "reachable"' reach-standalone.json
+
+          if [ "${rid}" = "linux-x64" ]; then
+            out="$("${root}/deprisk-kernel" <<'EOF'
+          KERNEL_INPUT 1
+          COUNTS 1 1 0 0 1 1
+          BUDGET 120 60
+          PKG 1 2 2 0
+          CAND 1 1 0
+          CAND 1 2 60
+          FIX 1 1 2
+          CLAIM 1
+          END
+          EOF
+            )"
+            echo "SPARK kernel smoke: $out"
+            test "$out" = "ACCEPT"
+          fi
+
+      - name: Create tar.gz archive (Unix)
+        if: matrix.archive == 'tar.gz'
+        shell: bash
+        run: |
+          ver="${{ steps.meta.outputs.version }}"
+          rid="${{ matrix.rid }}"
+          mkdir -p dist
+          tar -C stage -czf "dist/deprisk-${ver}-${rid}.tar.gz" "deprisk-${ver}-${rid}"
+          ls -lh dist/
+
+      - name: Create zip archive (Windows)
+        if: matrix.archive == 'zip'
+        shell: pwsh
+        run: |
+          $ver = "${{ steps.meta.outputs.version }}"
+          $rid = "${{ matrix.rid }}"
+          New-Item -ItemType Directory -Force -Path dist | Out-Null
+          Compress-Archive -Path "stage/deprisk-$ver-$rid" -DestinationPath "dist/deprisk-$ver-$rid.zip" -Force
+          Get-ChildItem dist
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: standalone-${{ matrix.rid }}
+          path: dist/deprisk-*
+          if-no-files-found: error
+          retention-days: 14
