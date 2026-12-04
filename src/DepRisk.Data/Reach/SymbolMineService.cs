@@ -207,7 +207,7 @@ public static partial class SymbolMineService
 
         if (!SymbolLanguages.IsKnown(options.Language))
         {
-            throw new InvalidInputException($"--language must be 'csharp' or 'javascript', not '{SafeText.Clean(options.Language, 40)}'.");
+            throw new InvalidInputException($"--language must be 'csharp', 'javascript', 'python', or 'java', not '{SafeText.Clean(options.Language, 40)}'.");
         }
 
         if (!CommitRefPattern().IsMatch(options.Commit))

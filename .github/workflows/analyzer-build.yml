@@ -76,6 +76,8 @@ jobs:
         run: |
           echo '{"schemaVersion":1,"language":"javascript","root":".","targets":[]}' | analyzers/reach/${{ matrix.out }}/${{ matrix.exe }} | tee smoke.json
           grep -q '"language":"javascript"' smoke.json
+          echo '{"schemaVersion":1,"language":"python","root":".","targets":[]}' | analyzers/reach/${{ matrix.out }}/${{ matrix.exe }} | grep -q '"language":"python"'
+          echo '{"schemaVersion":1,"language":"java","root":".","targets":[]}' | analyzers/reach/${{ matrix.out }}/${{ matrix.exe }} | grep -q '"language":"java"'
           echo '{"schemaVersion":1,"root":".","targets":[]}' | analyzers/reach/${{ matrix.out }}/${{ matrix.exe }} | grep -q '"language":"csharp"'
 
       # A static binary runs on a glibc runner too, so the smoke test above proves little for musl: this one runs it where it is for.

@@ -77,7 +77,15 @@ public static class ReachProtocol
 
             if (name != AnalyzerName || Str(root, "language", 16) != expectedLanguage)
             {
-                throw Invalid($"not the {(expectedLanguage == SymbolLanguages.CSharp ? "C#" : "JavaScript and TypeScript")} reachability analyzer");
+                string label = expectedLanguage switch
+                {
+                    SymbolLanguages.CSharp => "C#",
+                    SymbolLanguages.JavaScript => "JavaScript and TypeScript",
+                    SymbolLanguages.Python => "Python",
+                    SymbolLanguages.Java => "Java",
+                    _ => expectedLanguage,
+                };
+                throw Invalid($"not the {label} reachability analyzer");
             }
 
             string version = Str(analyzer, "version", 64);

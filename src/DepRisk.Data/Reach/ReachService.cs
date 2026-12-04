@@ -50,9 +50,12 @@ public static class ReachService
                 if (!ExplicitEntrypointIsValid(language!, name))
                 {
                     throw new InvalidInputException(
-                        language == SymbolLanguages.JavaScript
-                            ? $"--entrypoint '{SafeText.Clean(name, 80)}' is not a function id for JavaScript or TypeScript (path/to/file.js::name, path/to/file.ts::Class.method, or path/to/file.js::* for every function of a file)."
-                            : $"--entrypoint '{SafeText.Clean(name, 80)}' is not a method name (Namespace.Type.Method, or Namespace.Type.* for every member).");
+                        language switch
+                        {
+                            SymbolLanguages.JavaScript => $"--entrypoint '{SafeText.Clean(name, 80)}' is not a function id for JavaScript or TypeScript (path/to/file.js::name, path/to/file.ts::Class.method, or path/to/file.js::* for every function of a file).",
+                            SymbolLanguages.Python => $"--entrypoint '{SafeText.Clean(name, 80)}' is not a function id for Python (path/to/file.py::name, path/to/file.py::Class.method, or path/to/file.py::* for every function of a file).",
+                            _ => $"--entrypoint '{SafeText.Clean(name, 80)}' is not a method name (Namespace.Type.Method, or Namespace.Type.* for every member).",
+                        });
                 }
             }
         }
@@ -130,7 +133,7 @@ public static class ReachService
 
         if (language is not null && maps.Map.CountFor(language) == 0 && maps.Map.Count > 0)
         {
-            diagnostics.Add($"The symbol maps hold no entries for {(language == SymbolLanguages.JavaScript ? "JavaScript and TypeScript (npm)" : "C# (NuGet)")}: entries for the other language do not apply to this project.");
+            diagnostics.Add($"The symbol maps hold no entries for {SymbolLanguages.DisplayName(language)}: entries for other languages do not apply to this project.");
         }
 
         if (output is not null)
@@ -172,10 +175,14 @@ public static class ReachService
 
     /// <summary>The analyzer's language for an ecosystem; null where there is no analyzer.</summary>
     public static string? LanguageOf(string ecosystemId) =>
-        ecosystemId == Ecosystem.NuGet.Id ? SymbolLanguages.CSharp : ecosystemId == Ecosystem.Npm.Id ? SymbolLanguages.JavaScript : null;
+        ecosystemId == Ecosystem.NuGet.Id ? SymbolLanguages.CSharp
+        : ecosystemId == Ecosystem.Npm.Id ? SymbolLanguages.JavaScript
+        : ecosystemId == Ecosystem.PyPI.Id ? SymbolLanguages.Python
+        : ecosystemId == Ecosystem.Maven.Id ? SymbolLanguages.Java
+        : null;
 
     private static bool ExplicitEntrypointIsValid(string language, string name) =>
-        language == SymbolLanguages.JavaScript
+        language is SymbolLanguages.JavaScript or SymbolLanguages.Python
             ? SymbolSyntax.IsValidJsFunctionId(name)
             : SymbolSyntax.IsValid(name) && !name.EndsWith(".#ctor", StringComparison.Ordinal);
 

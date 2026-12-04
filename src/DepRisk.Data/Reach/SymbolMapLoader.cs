@@ -144,7 +144,7 @@ public static class SymbolMapLoader
 
             if (!SymbolLanguages.IsKnown(languageName))
             {
-                throw new InvalidInputException($"{display}: 'language' must be \"csharp\" or \"javascript\" (JavaScript and TypeScript).");
+                throw new InvalidInputException($"{display}: 'language' must be \"csharp\", \"javascript\", \"python\", or \"java\".");
             }
 
             if (!root.TryGetProperty("entries", out JsonElement entries) || entries.ValueKind != JsonValueKind.Array)
@@ -181,7 +181,10 @@ public static class SymbolMapLoader
 
         string advisory = RequiredString(entry, "advisory", where, 100, IsAdvisoryChar);
         bool javascript = languageName == SymbolLanguages.JavaScript;
-        string package = RequiredString(entry, "package", where, 200, javascript ? IsJsPackageChar : IsPackageChar);
+        bool python = languageName == SymbolLanguages.Python;
+        bool java = languageName == SymbolLanguages.Java;
+        Func<char, bool> pkgChars = javascript ? IsJsPackageChar : java ? IsJavaPackageChar : IsPackageChar;
+        string package = RequiredString(entry, "package", where, 200, pkgChars);
 
         if (javascript && !SymbolSyntax.IsValidJsPackage(package))
         {
@@ -207,14 +210,20 @@ public static class SymbolMapLoader
         {
             string? text = symbol.ValueKind == JsonValueKind.String ? symbol.GetString() : null;
 
-            string? composed = javascript ? SymbolSyntax.ComposeJs(package, text) : (SymbolSyntax.IsValid(text) ? text : null);
+            string? composed = javascript
+                ? SymbolSyntax.ComposeJs(package, text)
+                : python
+                    ? (SymbolSyntax.IsValidPython(text) ? text : null)
+                    : (SymbolSyntax.IsValid(text) ? text : null);
 
             if (composed is null)
             {
                 throw new InvalidInputException(
                     javascript
                         ? $"{where}: '{SafeText.Clean(text ?? "(not a string)", 80)}' is not a valid symbol for '{SafeText.Clean(package, 60)}' (a path such as parse, Parser.parse, Parser.*, default, or *; or package::path with the package or a subpath of it)."
-                        : $"{where}: '{SafeText.Clean(text ?? "(not a string)", 80)}' is not a valid symbol (Namespace.Type.Member, Namespace.Type.#ctor, or Namespace.Type.*).");
+                        : python
+                            ? $"{where}: '{SafeText.Clean(text ?? "(not a string)", 80)}' is not a valid Python symbol (module.func, pkg.Class.method, or module.*)."
+                            : $"{where}: '{SafeText.Clean(text ?? "(not a string)", 80)}' is not a valid symbol (Namespace.Type.Member, Namespace.Type.#ctor, or Namespace.Type.*).");
             }
 
             list.Add(composed);
@@ -251,6 +260,8 @@ public static class SymbolMapLoader
     private static bool IsAdvisoryChar(char c) => char.IsAsciiLetterOrDigit(c) || c is '.' or '_' or ':' or '-';
 
     private static bool IsPackageChar(char c) => char.IsAsciiLetterOrDigit(c) || c is '.' or '_' or '-';
+
+    private static bool IsJavaPackageChar(char c) => char.IsAsciiLetterOrDigit(c) || c is '.' or '_' or '-' or ':';
 
     private static bool IsJsPackageChar(char c) => char.IsAsciiLetterOrDigit(c) || c is '.' or '_' or '-' or '@' or '/' or '~';
 }

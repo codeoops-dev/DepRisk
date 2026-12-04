@@ -45,6 +45,24 @@ public static partial class SymbolMiner
                     MineJsHunkHeaders(path, hunkHeaders, found);
                 }
             }
+            else if (language == SymbolLanguages.Python && path.EndsWith(".py", StringComparison.OrdinalIgnoreCase))
+            {
+                string? content = readFileAtCommit?.Invoke(path);
+
+                if (content is not null)
+                {
+                    MinePythonFile(path, content, changedLines, found);
+                }
+            }
+            else if (language == SymbolLanguages.Java && path.EndsWith(".java", StringComparison.OrdinalIgnoreCase))
+            {
+                string? content = readFileAtCommit?.Invoke(path);
+
+                if (content is not null)
+                {
+                    MineJavaFile(path, content, changedLines, found);
+                }
+            }
         }
 
         return found.Values
@@ -323,6 +341,193 @@ public static partial class SymbolMiner
         }
     }
 
+    private static void MinePythonFile(string path, string content, List<int> changedLines, Dictionary<string, MinedCandidate> found)
+    {
+        if (changedLines.Count == 0)
+        {
+            return;
+        }
+
+        string module = PythonModuleFromPath(path);
+        string[] lines = content.Replace("\r\n", "\n", StringComparison.Ordinal).Split('\n');
+        HashSet<int> changed = [.. changedLines];
+
+        string? currentClass = null;
+        int classIndent = -1;
+        string? currentFunc = null;
+        int funcIndent = -1;
+
+        for (int i = 0; i < lines.Length; i++)
+        {
+            int lineNo = i + 1;
+            string raw = lines[i];
+            string trimmed = raw.TrimStart(' ', '\t');
+
+            if (trimmed.Length > 0 && !trimmed.StartsWith('#'))
+            {
+                int indent = raw.Length - trimmed.Length;
+
+                if (currentFunc is not null && indent <= funcIndent)
+                {
+                    currentFunc = null;
+                    funcIndent = -1;
+                }
+
+                if (currentClass is not null && indent <= classIndent)
+                {
+                    currentClass = null;
+                    classIndent = -1;
+                }
+
+                Match cls = PythonClass().Match(trimmed);
+
+                if (cls.Success)
+                {
+                    currentClass = cls.Groups[1].Value;
+                    classIndent = indent;
+                    currentFunc = null;
+                    funcIndent = -1;
+                }
+                else
+                {
+                    Match fn = PythonDef().Match(trimmed);
+
+                    if (fn.Success)
+                    {
+                        currentFunc = fn.Groups[1].Value;
+                        funcIndent = indent;
+                    }
+                }
+            }
+
+            if (changed.Contains(lineNo) && currentFunc is not null && !string.IsNullOrEmpty(module))
+            {
+                string symbol = currentClass is not null ? $"{module}.{currentClass}.{currentFunc}" : $"{module}.{currentFunc}";
+
+                if (SymbolSyntax.IsValidPython(symbol))
+                {
+                    found.TryAdd(symbol, new MinedCandidate(symbol, path, lineNo));
+                }
+            }
+        }
+    }
+
+    private static string PythonModuleFromPath(string path)
+    {
+        string normalized = path.Replace('\\', '/');
+
+        if (normalized.StartsWith("src/", StringComparison.Ordinal))
+        {
+            normalized = normalized[4..];
+        }
+
+        if (normalized.EndsWith("/__init__.py", StringComparison.OrdinalIgnoreCase))
+        {
+            normalized = normalized[..^12];
+        }
+        else if (normalized.EndsWith(".py", StringComparison.OrdinalIgnoreCase))
+        {
+            normalized = normalized[..^3];
+        }
+
+        return normalized.Replace('/', '.').Trim('.');
+    }
+
+    private static void MineJavaFile(string path, string content, List<int> changedLines, Dictionary<string, MinedCandidate> found)
+    {
+        if (changedLines.Count == 0)
+        {
+            return;
+        }
+
+        string[] lines = content.Replace("\r\n", "\n", StringComparison.Ordinal).Split('\n');
+        HashSet<int> changed = [.. changedLines];
+
+        string? currentPackage = null;
+        string? currentType = null;
+        int typeBraceDepth = -1;
+        string? currentMember = null;
+        int memberBraceDepth = -1;
+        int braceDepth = 0;
+
+        for (int i = 0; i < lines.Length; i++)
+        {
+            int lineNo = i + 1;
+            string trimmed = StripLineComment(lines[i]).Trim();
+
+            if (trimmed.Length > 0)
+            {
+                Match pkg = JavaPackage().Match(trimmed);
+
+                if (pkg.Success)
+                {
+                    currentPackage = pkg.Groups[1].Value;
+                }
+
+                Match typeMatch = JavaType().Match(trimmed);
+
+                if (typeMatch.Success)
+                {
+                    currentType = typeMatch.Groups[1].Value;
+                    typeBraceDepth = braceDepth;
+                    currentMember = null;
+                    memberBraceDepth = -1;
+                }
+                else if (currentType is not null && currentMember is null)
+                {
+                    Match ctorMatch = CSharpCtor().Match(trimmed);
+
+                    if (ctorMatch.Success && string.Equals(ctorMatch.Groups[1].Value, currentType, StringComparison.Ordinal))
+                    {
+                        currentMember = "#ctor";
+                        memberBraceDepth = braceDepth;
+                    }
+                    else
+                    {
+                        Match methodMatch = JavaMethod().Match(trimmed);
+
+                        if (methodMatch.Success)
+                        {
+                            string name = methodMatch.Groups[1].Value;
+
+                            if (name is not ("if" or "for" or "while" or "switch" or "catch" or "synchronized" or "return" or "new"))
+                            {
+                                currentMember = name;
+                                memberBraceDepth = braceDepth;
+                            }
+                        }
+                    }
+                }
+            }
+
+            if (changed.Contains(lineNo) && currentPackage is not null && currentType is not null && currentMember is not null)
+            {
+                string symbol = $"{currentPackage}.{currentType}.{currentMember}";
+
+                if (SymbolSyntax.IsValid(symbol))
+                {
+                    found.TryAdd(symbol, new MinedCandidate(symbol, path, lineNo));
+                }
+            }
+
+            int opens = CountChar(trimmed, '{');
+            int closes = CountChar(trimmed, '}');
+            braceDepth = Math.Max(0, braceDepth + opens - closes);
+
+            if (currentMember is not null && braceDepth <= memberBraceDepth && (closes > 0 || trimmed.EndsWith(';')))
+            {
+                currentMember = null;
+                memberBraceDepth = -1;
+            }
+
+            if (currentType is not null && braceDepth <= typeBraceDepth && closes > 0)
+            {
+                currentType = null;
+                typeBraceDepth = -1;
+            }
+        }
+    }
+
     private static bool IsJsOrTsFile(string path) =>
         path.EndsWith(".js", StringComparison.OrdinalIgnoreCase)
         || path.EndsWith(".mjs", StringComparison.OrdinalIgnoreCase)
@@ -380,4 +585,19 @@ public static partial class SymbolMiner
 
     [GeneratedRegex(@"^(?:(?:public|private|protected|static|async|get|set)\s+)*([A-Za-z_$][A-Za-z0-9_$]*)\s*\(")]
     private static partial Regex JsClassMethod();
+
+    [GeneratedRegex(@"^class\s+([A-Za-z_][A-Za-z0-9_]*)")]
+    private static partial Regex PythonClass();
+
+    [GeneratedRegex(@"^(?:async\s+)?def\s+([A-Za-z_][A-Za-z0-9_]*)\s*\(")]
+    private static partial Regex PythonDef();
+
+    [GeneratedRegex(@"^package\s+([A-Za-z_][A-Za-z0-9_.]*)\s*;")]
+    private static partial Regex JavaPackage();
+
+    [GeneratedRegex(@"\b(?:class|interface|enum|record)\s+([A-Za-z_][A-Za-z0-9_]*)")]
+    private static partial Regex JavaType();
+
+    [GeneratedRegex(@"^(?:(?:public|protected|private|static|final|abstract|synchronized|native|default)\s+)+(?:<[^>]+>\s+)?[A-Za-z_][A-Za-z0-9_<>,.\[\]?]*\s+([A-Za-z_][A-Za-z0-9_]*)\s*\(")]
+    private static partial Regex JavaMethod();
 }

@@ -715,7 +715,7 @@ internal static class McpCommand
             ]),
         new(
             "deprisk_reach",
-            "Run conservative static call-graph reachability analysis (C# and JS/TS) to determine whether vulnerable symbols are reachable from application entrypoints.",
+            "Run conservative static call-graph reachability analysis (C#, JS/TS, Python, and Java) to determine whether vulnerable symbols are reachable from application entrypoints.",
             ["advisories", "symbols"],
             [
                 ("path", "string", "Project directory or lockfile path."),
@@ -724,7 +724,7 @@ internal static class McpCommand
                 ("source", "string", "Optional source directory to analyze."),
                 ("analyzer", "string", "Optional path to deprisk-reach binary."),
                 ("entrypoints", "string", "Optional entrypoint discovery mode: auto|public-api|none."),
-                ("ecosystem", "string", "Optional ecosystem override: auto|nuget|npm."),
+                ("ecosystem", "string", "Optional ecosystem override: auto|nuget|npm|pypi|maven."),
             ]),
         new(
             "deprisk_explain",

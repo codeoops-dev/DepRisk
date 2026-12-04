@@ -39,6 +39,15 @@ pub fn discover(root: &Path, max_files: usize) -> Result<Discovery, String> {
 }
 
 pub fn discover_with(root: &Path, max_files: usize, classify: impl Fn(&str) -> FileClass) -> Result<Discovery, String> {
+    discover_with_skip(root, max_files, &[], classify)
+}
+
+pub fn discover_with_skip(
+    root: &Path,
+    max_files: usize,
+    extra_skipped_dirs: &[&str],
+    classify: impl Fn(&str) -> FileClass,
+) -> Result<Discovery, String> {
     let meta = fs::symlink_metadata(root).map_err(|e| format!("cannot read root: {e}"))?;
     if !meta.is_dir() {
         return Err("root is not a directory".to_string());
@@ -68,7 +77,7 @@ pub fn discover_with(root: &Path, max_files: usize, classify: impl Fn(&str) -> F
             if meta.file_type().is_symlink() {
                 skipped.push((relative(root, &path), "symbolic link not followed".to_string()));
             } else if meta.is_dir() {
-                if SKIPPED_DIRS.iter().any(|d| d.eq_ignore_ascii_case(&name)) {
+                if SKIPPED_DIRS.iter().chain(extra_skipped_dirs.iter()).any(|d| d.eq_ignore_ascii_case(&name)) {
                     continue;
                 }
                 if depth + 1 > MAX_DEPTH {

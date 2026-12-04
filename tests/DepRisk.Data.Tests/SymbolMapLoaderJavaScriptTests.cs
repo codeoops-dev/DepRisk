@@ -82,9 +82,9 @@ public sealed class SymbolMapLoaderJavaScriptTests : IDisposable
     }
 
     [Fact]
-    public void Only_csharp_and_javascript_are_languages()
+    public void Only_known_languages_are_accepted()
     {
-        Refused(Put("a.json", Map("", "typescript")), "'language' must be \"csharp\" or \"javascript\"");
+        Refused(Put("a.json", Map("", "typescript")), "'language' must be \"csharp\", \"javascript\", \"python\", or \"java\"");
         Refused(Put("b.json", """{ "schemaVersion": 1, "entries": [] }"""), "'language' must be");
     }
 

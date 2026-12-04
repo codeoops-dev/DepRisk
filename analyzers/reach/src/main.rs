@@ -1,14 +1,17 @@
-//! deprisk-reach: the DepRisk reachability analyzer for C#. Reads one request (JSON) on stdin, writes one result (JSON) on
-//! stdout. Exit codes: 0 success, 2 invalid request or unreadable root, 101 internal error.
+//! deprisk-reach: the DepRisk reachability analyzer for C#, JavaScript/TypeScript, Python, and Java.
+//! Reads one request (JSON) on stdin, writes one result (JSON) on stdout.
+//! Exit codes: 0 success, 2 invalid request or unreadable root, 101 internal error.
 
 #![forbid(unsafe_code)]
 
 mod analyze;
 mod discover;
+mod java;
 mod js;
 mod jsflow;
 mod program;
 mod protocol;
+mod py;
 mod reach;
 mod targets;
 
@@ -71,8 +74,14 @@ pub fn execute(request: &Request) -> Result<Output, String> {
     if request.language == "javascript" {
         return jsflow::execute(request);
     }
+    if request.language == "python" {
+        return py::execute(request);
+    }
+    if request.language == "java" {
+        return java::execute(request);
+    }
     if request.language != "csharp" {
-        return Err(format!("unknown language '{}' (supported: csharp, javascript)", safe(&request.language)));
+        return Err(format!("unknown language '{}' (supported: csharp, javascript, python, java)", safe(&request.language)));
     }
     let index = targets::TargetIndex::build(&request.targets)?;
     let root = Path::new(&request.root);

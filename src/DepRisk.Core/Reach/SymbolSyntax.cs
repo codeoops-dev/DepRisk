@@ -5,8 +5,20 @@ public static class SymbolLanguages
 {
     public const string CSharp = "csharp";
     public const string JavaScript = "javascript";
+    public const string Python = "python";
+    public const string Java = "java";
 
-    public static bool IsKnown(string? language) => language is CSharp or JavaScript;
+    public static bool IsKnown(string? language) => language is CSharp or JavaScript or Python or Java;
+
+    public static string DisplayName(string language) =>
+        language switch
+        {
+            CSharp => "C# (NuGet)",
+            JavaScript => "JavaScript and TypeScript (npm)",
+            Python => "Python (PyPI)",
+            Java => "Java (Maven)",
+            _ => language,
+        };
 }
 
 /// <summary>
@@ -117,6 +129,32 @@ public static class SymbolSyntax
 
         return split > 0 && split < id.Length - 2;
     }
+
+    /// <summary>
+    /// A Python symbol: dotted ASCII identifiers (<c>module.func</c>, <c>pkg.sub.Class.method</c>, <c>module.*</c>, <c>pkg.Class.*</c>),
+    /// at least two parts, last part may be <c>*</c>. Same rule as <c>analyzers/reach/src/py.rs</c> (ADR 0061).
+    /// </summary>
+    public static bool IsValidPython(string? symbol)
+    {
+        if (string.IsNullOrEmpty(symbol) || symbol.Length > MaxLength)
+        {
+            return false;
+        }
+
+        string[] parts = symbol.Split('.');
+
+        if (parts.Length < 2)
+        {
+            return false;
+        }
+
+        string last = parts[^1];
+
+        return (IsIdentifier(last) || last == "*") && parts[..^1].All(IsIdentifier);
+    }
+
+    /// <summary>A Python function id as the analyzer reports it: <c>path/to/file.py::name</c>, <c>path/to/file.py::Class.method</c>, or <c>path/to/file.py::*</c>.</summary>
+    public static bool IsValidPythonFunctionId(string? id) => IsValidJsFunctionId(id);
 
     private static bool IsJsIdentifier(string part) =>
         part.Length > 0

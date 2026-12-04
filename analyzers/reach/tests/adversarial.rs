@@ -106,3 +106,47 @@ fn hostile_javascript_sources_never_panic_and_never_claim_unreachable() {
     let label = doc["results"][0]["label"].as_str().unwrap();
     assert_ne!(label, "unreachable", "broken/unreadable JS/TS files must never yield 'unreachable'");
 }
+
+#[test]
+fn hostile_python_sources_never_panic_and_never_claim_unreachable() {
+    let nested = format!("def main():\n    x = {}\n", "(".repeat(120) + "1" + &")".repeat(120));
+    let truncated = b"import yaml\ndef main():\n    if True:\n        x = ((";
+    let binary = b"\x00\xff\xfedef broken(:\x00";
+
+    let proj = TempDir::new(&[("nested.py", nested.as_bytes()), ("truncated.py", truncated), ("binary.py", binary)]);
+    let req = json!({
+        "schemaVersion": 1,
+        "language": "python",
+        "root": proj.dir.to_string_lossy(),
+        "entrypoints": { "mode": "auto" },
+        "targets": [{ "key": "t1", "symbols": ["yaml.load"], "complete": true }]
+    });
+
+    let (code, stdout, stderr) = invoke(req.to_string().as_bytes());
+    assert_eq!(code, 0, "stderr: {}", String::from_utf8_lossy(&stderr));
+    let doc: Value = serde_json::from_slice(&stdout).unwrap();
+    let label = doc["results"][0]["label"].as_str().unwrap();
+    assert_ne!(label, "unreachable", "broken/unreadable Python files must never yield 'unreachable'");
+}
+
+#[test]
+fn hostile_java_sources_never_panic_and_never_claim_unreachable() {
+    let nested = format!("public class C {{ public static void main(String[] a) {{ {} }} }}", "{".repeat(120) + &"}".repeat(120));
+    let truncated = b"package bad; public class X { public static void main(String[] a) { var x = ";
+    let binary = b"\x00\x01\x02\xff\xfeclass Broken { \x00";
+
+    let proj = TempDir::new(&[("Nested.java", nested.as_bytes()), ("Truncated.java", truncated), ("Binary.java", binary)]);
+    let req = json!({
+        "schemaVersion": 1,
+        "language": "java",
+        "root": proj.dir.to_string_lossy(),
+        "entrypoints": { "mode": "auto" },
+        "targets": [{ "key": "t1", "symbols": ["org.yaml.snakeyaml.Yaml.load"], "complete": true }]
+    });
+
+    let (code, stdout, stderr) = invoke(req.to_string().as_bytes());
+    assert_eq!(code, 0, "stderr: {}", String::from_utf8_lossy(&stderr));
+    let doc: Value = serde_json::from_slice(&stdout).unwrap();
+    let label = doc["results"][0]["label"].as_str().unwrap();
+    assert_ne!(label, "unreachable", "broken/unreadable Java files must never yield 'unreachable'");
+}

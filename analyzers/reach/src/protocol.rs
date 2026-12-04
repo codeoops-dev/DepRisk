@@ -11,7 +11,7 @@ pub struct Request {
     pub schema_version: u32,
     /// Directory with the sources. Everything below it is analyzed as one program.
     pub root: String,
-    /// `csharp` (the default) or `javascript` (JavaScript and TypeScript, ADR 0019).
+    /// `csharp` (the default), `javascript` (JavaScript and TypeScript, ADR 0019), `python`, or `java` (ADR 0061).
     #[serde(default = "default_language")]
     pub language: String,
     #[serde(default)]

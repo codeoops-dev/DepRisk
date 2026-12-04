@@ -15,10 +15,12 @@
       "const": 1
     },
     "language": {
-      "description": "csharp: NuGet packages, analyzed as C#. javascript: npm packages, analyzed as JavaScript and TypeScript.",
+      "description": "csharp: NuGet packages (C#). javascript: npm packages (JS/TS). python: PyPI packages (Python). java: Maven packages (Java).",
       "enum": [
         "csharp",
-        "javascript"
+        "javascript",
+        "python",
+        "java"
       ]
     },
     "entries": {
@@ -99,7 +101,7 @@
         "items": {
           "properties": {
             "package": {
-              "pattern": "^[A-Za-z0-9._-]{1,200}$"
+              "pattern": "^[A-Za-z0-9._:-]{1,200}$"
             },
             "symbols": {
               "items": {

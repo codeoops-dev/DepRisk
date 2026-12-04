@@ -88,7 +88,7 @@ public sealed class SymbolMapLoaderTests : IDisposable
     [InlineData("""{ "language": "csharp", "entries": [] }""", "missing 'schemaVersion'")]
     [InlineData("""{ "schemaVersion": 2, "language": "csharp", "entries": [] }""", "unsupported schemaVersion 2")]
     [InlineData("""{ "schemaVersion": 1, "entries": [] }""", "'language' must be \"csharp\"")]
-    [InlineData("""{ "schemaVersion": 1, "language": "java", "entries": [] }""", "'language' must be \"csharp\"")]
+    [InlineData("""{ "schemaVersion": 1, "language": "ruby", "entries": [] }""", "'language' must be \"csharp\"")]
     [InlineData("""{ "schemaVersion": 1, "language": "csharp" }""", "'entries' must be an array")]
     [InlineData("""{ "schemaVersion": 1, "language": "csharp", "entries": [ 5 ] }""", "entry 0 is not an object")]
     public void A_file_that_is_not_a_symbol_map_is_rejected_with_the_reason(string json, string expected)
