@@ -174,6 +174,8 @@ public sealed partial class DocsConsistencyTests
             "Decision optimization** *(planned)*",
             "Verified plans** *(planned)*",
             "Partially implemented (v0.3/v0.4 sections still planned)",
+            "Not built yet: the optimizer, the SPARK kernel",
+            "*(Planned with the bundles.)*",
         })
         {
             Assert.DoesNotContain(stale, readme);

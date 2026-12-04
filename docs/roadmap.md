@@ -100,6 +100,15 @@ Items that wait for real data and are not scheduled until it exists: the micro-a
 4. **S47 (DONE):** real-world validation kit (`data/symbols/nuget-starter.json`, `data/symbols/npm-starter.json`, `docs/real-world-validation.md`, `scripts/validate-real-project.ps1` and `.sh`).
 5. **S48 (DONE):** v1.0 stability contract (`docs/stability.md`, `schemas/README.md`) and stable `1.0.0` release.
 
+## v1.1: universal distribution, automated releases, and real-world validation
+
+**In progress:**
+
+1. **S49 (DONE, ADR 0050):** automated GitHub Releases on `v*` tags (`release.yml` `github-release` job with `SHA256SUMS` and `--generate-notes`), live Shields.io version/download/CI badges in `README.md`, and zero-telemetry weekly public metrics snapshot workflow (`metrics-snapshot.yml`).
+2. **S50 (ADR 0051):** standalone self-contained native archives (`linux-x64`, `osx-arm64`, `win-x64`) with bundled Rust reachability analyzer and `deprisk-kernel` (Linux), verified by `SHA256SUMS` (Option B).
+3. **S51 (ADR 0052):** official multi-stage non-root Docker image on GHCR (`ghcr.io/codeoops-dev/deprisk`, Option C).
+4. **S52:** real-world validation results under `docs/validation-results/` and `1.1.0` release.
+
 ## Rules that stay true in every phase
 
 Offline analysis, no execution of scanned code, every command audited, every output deterministic and schema-validated, and no verdict quieter than the evidence for it.

@@ -1,7 +1,8 @@
 name: release
 
-# Publishes DepRisk.Cli to nuget.org with Trusted Publishing (no long-lived API key).
-# Trigger: push a tag such as v0.2.0-alpha.1 (the tag must match the version in Directory.Build.props).
+# Publishes DepRisk.Cli to nuget.org with Trusted Publishing (no long-lived API key) and creates the
+# corresponding GitHub Release with release notes, checksums, and verified artifacts (ADR 0050).
+# Trigger: push a tag such as v1.1.0 (the tag must match the version in Directory.Build.props).
 #
 # The package bundles the reachability analyzer for every supported platform (ADR 0022): it is built on a runner of each platform
 # from the tagged source (analyzer-build.yml), packed and checked (package.yml), and only then published, with a build provenance
@@ -76,3 +77,49 @@ jobs:
           dotnet nuget push artifacts/*.nupkg
           --api-key ${{ steps.login.outputs.NUGET_API_KEY }}
           --source https://api.nuget.org/v3/index.json
+
+  github-release:
+    needs: publish
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write # create/update the GitHub Release and upload verified release assets (ADR 0050)
+
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: package
+          path: release-assets
+
+      - name: Generate SHA256SUMS for release assets
+        shell: bash
+        run: |
+          version="${GITHUB_REF_NAME#v}"
+          expected="DepRisk.Cli.${version}.nupkg"
+          if [ ! -f "release-assets/${expected}" ]; then
+            echo "Expected release-assets/${expected}, found:"
+            ls -1 release-assets
+            exit 1
+          fi
+          (cd release-assets && sha256sum "${expected}" > SHA256SUMS)
+          cat release-assets/SHA256SUMS
+
+      - name: Publish GitHub Release
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          tag="${GITHUB_REF_NAME}"
+          flags=(--generate-notes --title "DepRisk ${tag}")
+          if [[ "${tag}" == *-* ]]; then
+            flags+=(--prerelease)
+          else
+            flags+=(--latest)
+          fi
+
+          if gh release view "${tag}" >/dev/null 2>&1; then
+            echo "Release ${tag} already exists; uploading assets with --clobber"
+            gh release upload "${tag}" release-assets/* --clobber
+          else
+            gh release create "${tag}" release-assets/* "${flags[@]}"
+          fi

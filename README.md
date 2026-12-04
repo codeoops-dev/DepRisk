@@ -8,7 +8,11 @@
 
 A command-line framework for **risk-aware, uncertainty-driven prioritization and safe remediation of software dependency vulnerabilities**, built on reachability analysis, dependency hypergraphs, and decision optimization, with a **formally verified plan checker** and a **tamper-evident audit log**.
 
-![status](https://img.shields.io/badge/status-v1.0.0-brightgreen)
+![GitHub Release](https://img.shields.io/github/v/release/codeoops-dev/DepRisk)
+![NuGet Version](https://img.shields.io/nuget/v/DepRisk.Cli)
+![NuGet Downloads](https://img.shields.io/nuget/dt/DepRisk.Cli)
+![GitHub Downloads](https://img.shields.io/github/downloads/codeoops-dev/DepRisk/total)
+![CI](https://github.com/codeoops-dev/DepRisk/actions/workflows/ci.yml/badge.svg)
 ![license](https://img.shields.io/badge/license-Apache--2.0-blue)
 ![offline](https://img.shields.io/badge/works-air--gapped-success)
 ![telemetry](https://img.shields.io/badge/telemetry-none-brightgreen)
@@ -321,7 +325,7 @@ subject to   Σ_v x_{p,v} = 1                       for every package p     (one
 
 ## Architecture
 
-The diagram is the **target** architecture. Built today: ingest and the hypergraph, the reachability analyzer, the risk model, the CLI commands and the audit log. Not built yet: the optimizer, the SPARK kernel, signed bundles and the local store.
+Every core component in the diagram below is built and tested (ingest and hypergraph, Rust reachability analyzer, Monte Carlo risk model, MILP+CVaR optimizer, Ada/SPARK verification kernel, DSSE-signed offline bundles, local store under `.deprisk/store/`, and signed audit log); only the optional local-LLM narrative explainer and SQLite/PostgreSQL team-store backends remain post-v1.0 roadmap items.
 
 ```mermaid
 flowchart LR
@@ -390,7 +394,7 @@ deprisk/
 ├── scripts/                    # Reproducible real-world validation scripts (.ps1 / .sh)
 ├── build/                      # packaging and bundled-checksum verification scripts
 ├── docs/
-│   ├── adr/                    # 49 architecture decision records (ADR 0001–0049)
+│   ├── adr/                    # 50 architecture decision records (ADR 0001–0050)
 │   ├── stability.md            # v1.0 stability & compatibility contract
 │   ├── real-world-validation.md # end-to-end validation protocol for real repositories
 │   ├── method.md               # full mathematical specification
@@ -628,9 +632,9 @@ DepRisk analyzes untrusted code and handles security-relevant decisions, so its 
 
 **Security posture**
 
-- Static analysis only; scanned projects are never executed by `scan`, `reach`, `rank`, `explain` or `vex` (nor by `plan`, once it exists).
+- Static analysis only; scanned projects are never executed by `scan`, `graph`, `match`, `reach`, `rank`, `explain`, `vex`, `plan`, `verify`, or `apply`.
 - Parsers run in the memory-safe analyzer process; `apply --validate` (planned) will run project commands only inside a sandbox you configure.
-- *(Planned with the bundles.)* Data bundles will be signature-verified before import; unsigned bundles will be rejected unless `--insecure-allow-unsigned` is passed (and this is logged).
+- Data bundles are DSSE-signed (ECDSA P-256) and verified (signature + per-file SHA-256 + path safety) before a single byte is extracted (`deprisk bundle verify|import`, exit code 3 on any tamper or extra file, ADR 0047).
 - No telemetry, no phone-home.
 - See [`docs/threat-model.md`](docs/threat-model.md) for assets, adversaries, and mitigations.
 
@@ -693,6 +697,7 @@ Legend: ✅ implemented (built, tested, behaves as documented) · 🧪 experimen
 | Distribution | A pinned Rust toolchain for every build of the analyzer (`analyzers/reach/rust-toolchain.toml`, installed by every workflow, ADR 0031) | ✅ |
 | Distribution | Analyzers for linux-musl-x64 (static, started in an Alpine container in CI) and win-arm64 (ADR 0033) | ✅ |
 | Distribution | Run-time SHA-256 checksum of the bundled analyzer embedded in `deprisk.dll` at pack time and checked before every run (exit code 3 on mismatch; `--analyzer` exempt, ADR 0034) | ✅ |
+| Distribution | Automated GitHub Releases on `v*` tags (auto-generated notes, `.nupkg` + `SHA256SUMS`, build provenance) and zero-telemetry public download metrics workflow (ADR 0050) | ✅ |
 | CLI | `doctor --format json`, a different key location for `init` (`--key-file`, `DEPRISK_KEY_FILE`) | ✅ |
 
 *(Update this table as features land; it is the source of truth for what works today. ✅ means the feature does what its documentation says; it does not mean the numbers it produces have been validated. Where they have not been, the row is 🧪, and no accuracy figure appears anywhere in this README until a benchmark on real data has produced one. Shipped in `0.1.0-alpha.1`: the rows that were ✅ then; `0.2.0-alpha.1` added reachability, uncertainty, `explain`, `vex`, `symbols` and `bench`; `0.2.0-alpha.2` completed v0.2 with lockfiles/SBOMs, CVSS v4.0, encrypted audit keys, 7 bundled platforms with run-time SHA-256 verification, `deprisk.toml`, local store + `--only-new` + `--max-data-age`, path consistency, and `symbols mine`; `0.3.0-alpha.1` completed v0.3 with offline candidate catalogs, integer-minute effort budgets, `plan.v1`, greedy + exact MILP/CVaR + external optimizer protocol, independent P1–P5 verification, `plan`, and `apply --dry-run`; `0.4.0-alpha.1` completed v0.4 with `kernel-input.v1`, the GNATprove-verified Ada/SPARK kernel (P1–P6), and `deprisk verify`; `0.5.0-alpha.1` completed v0.5 with DSSE-signed offline data bundles (`deprisk bundle create|verify|import`) and the official GitHub Action wrapper (`action.yml`); `1.0.0` freezes all 21 `v1` schemas, exit codes `0..5`, calibrated risk-quantile gates, verified `apply --write` with rollback, real-world validation kit (`docs/real-world-validation.md`), and stability guarantees ([docs/stability.md](docs/stability.md)).)*
@@ -705,7 +710,8 @@ Legend: ✅ implemented (built, tested, behaves as documented) · 🧪 experimen
 - **v0.4** *(code-complete)* Minimal integer-only kernel interchange (`kernel-input.v1` / `kernel-verdict.v1`), formally verified Ada/SPARK kernel (`kernel/spark/`, P1–P6 proven by GNATprove in CI), and `deprisk verify <plan>` (ADR 0044–0046). Still to do for the research milestone: real labeled benchmark dataset and calibration of placeholder parameters.
 - **v0.5** *(code-complete)* DSSE-signed offline data bundles (`deprisk bundle create|verify|import`, ADR 0047) and official GitHub Action wrapper (`action.yml`, ADR 0048).
 - **v1.0** *(released in `1.0.0`)* Stable `v1` schemas (21/21 CI-validated), frozen exit codes `0..5` ([docs/stability.md](docs/stability.md)), calibrated risk-quantile gates, verified `apply --write` with rollback, hardening/oracle test suite, and real-world validation kit ([docs/real-world-validation.md](docs/real-world-validation.md)).
-- **Later** More ecosystems (Cargo, PyPI, Maven, Go), PostgreSQL team mode, transparency-log checkpoints, richer API-diff-based cost model.
+- **v1.1** *(in progress)* Automated GitHub Releases, live badges, and zero-telemetry adoption metrics (ADR 0050); standalone self-contained binaries (Linux/macOS/Windows, Option B); official multi-stage non-root GHCR Docker image (Option C); published real-world validation reports.
+- **Later** More ecosystems (PyPI, Cargo, Maven, Go), empirical benchmark calibration, deep security self-audit (`unshare --net` + red-team suite), PostgreSQL team mode, transparency-log checkpoints, richer API-diff-based cost model.
 
 ## For teams and companies
 
