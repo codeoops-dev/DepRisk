@@ -119,12 +119,12 @@ Items that wait for real data and are not scheduled until it exists: the micro-a
 
 ## v1.3: deep security self-audit, red-team, and zero-leakage assurance
 
-**In progress (`S56–S59`):**
+**Released in `1.3.0`:**
 
 1. **S56 (DONE, ADR 0055):** static network/process/zero-NuGet API ban tests (`SecurityStaticBanTests`) + kernel-level Linux `unshare -n` offline CI proof across all 26 CLI commands (`offline-proof` job).
 2. **S57 (DONE, ADR 0056):** secret zero-leakage canary suite (`SecretZeroLeakageTests`) + config-smuggling, JSON depth bomb, zip-slip, symlink-escape, and ANSI/CRLF injection red-team tests (`RedTeamSecurityTests`, `MaliciousRepoRedTeamTests`).
-3. **S58 (DONE, ADR 0057):** Rust `#![forbid(unsafe_code)]`, `cargo audit` in CI, adversarial fuzzing for Rust `deprisk-reach` and Ada/SPARK `deprisk-kernel`, and deterministic CycloneDX 1.5 Self-SBOM (`build/generate-self-sbom.py`) published and attested on every release.
-4. **S59:** reproducible security assurance report (`docs/security-assurance.md`) and threat-model closure.
+3. **S58 (DONE, ADR 0057):** Rust `#![forbid(unsafe_code)]`, `cargo audit` in CI, adversarial fuzzing for Rust `deprisk-reach` and Ada/SPARK `deprisk-kernel` (including bounded 4096-byte kernel line input), and deterministic CycloneDX 1.5 Self-SBOM (`build/generate-self-sbom.py`) published and attested on every release.
+4. **S59 (DONE):** reproducible security assurance dossier (`docs/security-assurance.md`), updated `docs/threat-model.md` traceability closure, and `1.3.0` release.
 
 ## Rules that stay true in every phase
 

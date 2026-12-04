@@ -68,7 +68,7 @@ DepRisk answers all three, from the terminal, offline if you need it.
 
 ## What DepRisk does differently
 
-Every capability below is implemented and tested in `1.2.0`; full status (including which statistical priors remain uncalibrated until fitted on real data) is tracked in [Feature status](#feature-status) and [docs/stability.md](docs/stability.md).
+Every capability below is implemented and tested in `1.3.0`; full status (including which statistical priors remain uncalibrated until fitted on real data) is tracked in [Feature status](#feature-status) and [docs/stability.md](docs/stability.md).
 
 - **Reachability-aware** *(experimental calibration)*. Maps each advisory to vulnerable symbols and checks whether your code can reach them (C# and JS/TS via the bundled Rust analyzer with run-time SHA-256 verification). Findings are labeled `reachable`, `possibly-reachable`, `unreachable`, or `unknown`, never silently dropped.
 - **Uncertainty-driven** *(experimental defaults)*. Risk is modeled as a probability distribution (seeded Monte Carlo `R = Reach x Exploit x Impact`), and `deprisk plan --solver milp` optimizes expected risk *and* tail risk (Rockafellar–Uryasev CVaR).
@@ -82,7 +82,7 @@ Every capability below is implemented and tested in `1.2.0`; full status (includ
 
 ## Quick start
 
-Everything works offline in **`1.2.0`**:
+Everything works offline in **`1.3.0`**:
 
 ```bash
 # 1. Install the .NET global tool
@@ -264,7 +264,7 @@ deprisk bundle import offline-bundle.zip --pubkey bundle.pub --dest ./offline-da
 GitHub Actions (`action.yml`, ADR 0048):
 
 ```yaml
-- uses: codeoops-dev/DepRisk@v1.2.0
+- uses: codeoops-dev/DepRisk@v1.3.0
   with:
     bundle: offline-bundle.zip
     bundle-pubkey: bundle.pub
@@ -540,9 +540,9 @@ jobs:
           dotnet-version: 10.0.x
       - run: dotnet restore    # deprisk reads obj/project.assets.json
       - name: DepRisk gate (official Action)
-        uses: codeoops-dev/DepRisk@v1.2.0
+        uses: codeoops-dev/DepRisk@v1.3.0
         with:
-          version: 1.2.0
+          version: 1.3.0
           bundle: offline-bundle.zip
           bundle-pubkey: release.pub
           fail-on: 'kev&fixable,cvss>=9'
@@ -560,7 +560,7 @@ The advisory, EPSS, and KEV files (or signed bundle) are supplied by *your* work
 
 All analysis and planning commands (`scan`, `graph`, `match`, `rank`, `ci`, `reach`, `explain`, `vex`, `symbols`, `plan`, `verify`, `apply`) read `./deprisk.toml` when present (`--config <file>` to choose another file, `--no-config` to ignore it; CLI options always override, and `deprisk doctor` validates it; ADR 0035, ADR 0040). It is a strict subset of TOML parsed by DepRisk itself (zero dependencies; any unknown key is an error, exit code 4). For security reasons, executable paths (`--analyzer`, `--optimizer`, `--kernel`, `--git`), signing keys (`--key`), and output paths (`--out`) cannot be set in `deprisk.toml`.
 
-Complete `deprisk.toml` (`1.2.0`):
+Complete `deprisk.toml` (`1.3.0`):
 
 ```toml
 [project]
@@ -654,7 +654,7 @@ DepRisk analyzes untrusted code and handles security-relevant decisions, so its 
 - Parsers run in the memory-safe analyzer process; `apply --validate` (planned) will run project commands only inside a sandbox you configure.
 - Data bundles are DSSE-signed (ECDSA P-256) and verified (signature + per-file SHA-256 + path safety) before a single byte is extracted (`deprisk bundle verify|import`, exit code 3 on any tamper or extra file, ADR 0047).
 - No telemetry, no phone-home.
-- See [`docs/threat-model.md`](docs/threat-model.md) for assets, adversaries, and mitigations.
+- See [`docs/threat-model.md`](docs/threat-model.md) for assets, adversaries, and mitigations, and [`docs/security-assurance.md`](docs/security-assurance.md) for the machine-verifiable threat-to-proof traceability matrix (`unshare -n`, static API ban, canary zero-leakage, red-team, fuzzing, and GNATprove P1–P6).
 
 **Known limitations**
 
@@ -725,7 +725,7 @@ Legend: ✅ implemented (built, tested, behaves as documented) · 🧪 experimen
 | Distribution | Official multi-stage non-root Docker image on GHCR (`ghcr.io/codeoops-dev/deprisk`, `linux/amd64`) bundling `deprisk`, `deprisk-reach`, and `deprisk-kernel` with OCI provenance attestation (ADR 0052) | ✅ |
 | CLI | `doctor --format json`, a different key location for `init` (`--key-file`, `DEPRISK_KEY_FILE`) | ✅ |
 
-*(Update this table as features land; it is the source of truth for what works today. ✅ means the feature does what its documentation says; it does not mean the numbers it produces have been validated. Where they have not been, the row is 🧪, and no accuracy figure appears anywhere in this README until a benchmark on real data has produced one. Shipped in `0.1.0-alpha.1`: the rows that were ✅ then; `0.2.0-alpha.1` added reachability, uncertainty, `explain`, `vex`, `symbols` and `bench`; `0.2.0-alpha.2` completed v0.2 with lockfiles/SBOMs, CVSS v4.0, encrypted audit keys, 7 bundled platforms with run-time SHA-256 verification, `deprisk.toml`, local store + `--only-new` + `--max-data-age`, path consistency, and `symbols mine`; `0.3.0-alpha.1` completed v0.3 with offline candidate catalogs, integer-minute effort budgets, `plan.v1`, greedy + exact MILP/CVaR + external optimizer protocol, independent P1–P5 verification, `plan`, and `apply --dry-run`; `0.4.0-alpha.1` completed v0.4 with `kernel-input.v1`, the GNATprove-verified Ada/SPARK kernel (P1–P6), and `deprisk verify`; `0.5.0-alpha.1` completed v0.5 with DSSE-signed offline data bundles (`deprisk bundle create|verify|import`) and the official GitHub Action wrapper (`action.yml`); `1.0.0` freezes all 21 `v1` schemas, exit codes `0..5`, calibrated risk-quantile gates, verified `apply --write` with rollback, real-world validation kit ([docs/real-world-validation.md](docs/real-world-validation.md)), and stability guarantees ([docs/stability.md](docs/stability.md)); `1.1.0` adds automated GitHub Releases with `SHA256SUMS` and zero-telemetry metrics (ADR 0050), standalone self-contained binaries for Linux/macOS/Windows (ADR 0051), official non-root GHCR Docker image (ADR 0052), and recorded validation results ([docs/validation-results/README.md](docs/validation-results/README.md)); `1.2.0` adds Python/PyPI (`uv.lock`, `poetry.lock`, pinned `requirements.txt`, PEP 440/503, ADR 0053), Rust/Cargo (`Cargo.lock`, OSV `crates.io`) and Go (`go.mod`, OSV `Go`, ADR 0054), `pkg:pypi`/`pkg:cargo`/`pkg:golang` SBOM & OpenVEX, and the reproducible benchmark & paper evaluation kit ([benchmarks/README.md](benchmarks/README.md), [paper/README.md](paper/README.md)).)*
+*(Update this table as features land; it is the source of truth for what works today. ✅ means the feature does what its documentation says; it does not mean the numbers it produces have been validated. Where they have not been, the row is 🧪, and no accuracy figure appears anywhere in this README until a benchmark on real data has produced one. Shipped in `0.1.0-alpha.1`: the rows that were ✅ then; `0.2.0-alpha.1` added reachability, uncertainty, `explain`, `vex`, `symbols` and `bench`; `0.2.0-alpha.2` completed v0.2 with lockfiles/SBOMs, CVSS v4.0, encrypted audit keys, 7 bundled platforms with run-time SHA-256 verification, `deprisk.toml`, local store + `--only-new` + `--max-data-age`, path consistency, and `symbols mine`; `0.3.0-alpha.1` completed v0.3 with offline candidate catalogs, integer-minute effort budgets, `plan.v1`, greedy + exact MILP/CVaR + external optimizer protocol, independent P1–P5 verification, `plan`, and `apply --dry-run`; `0.4.0-alpha.1` completed v0.4 with `kernel-input.v1`, the GNATprove-verified Ada/SPARK kernel (P1–P6), and `deprisk verify`; `0.5.0-alpha.1` completed v0.5 with DSSE-signed offline data bundles (`deprisk bundle create|verify|import`) and the official GitHub Action wrapper (`action.yml`); `1.0.0` freezes all 21 `v1` schemas, exit codes `0..5`, calibrated risk-quantile gates, verified `apply --write` with rollback, real-world validation kit ([docs/real-world-validation.md](docs/real-world-validation.md)), and stability guarantees ([docs/stability.md](docs/stability.md)); `1.1.0` adds automated GitHub Releases with `SHA256SUMS` and zero-telemetry metrics (ADR 0050), standalone self-contained binaries for Linux/macOS/Windows (ADR 0051), official non-root GHCR Docker image (ADR 0052), and recorded validation results ([docs/validation-results/README.md](docs/validation-results/README.md)); `1.2.0` adds Python/PyPI (`uv.lock`, `poetry.lock`, pinned `requirements.txt`, PEP 440/503, ADR 0053), Rust/Cargo (`Cargo.lock`, OSV `crates.io`) and Go (`go.mod`, OSV `Go`, ADR 0054), `pkg:pypi`/`pkg:cargo`/`pkg:golang` SBOM & OpenVEX, and the reproducible benchmark & paper evaluation kit ([benchmarks/README.md](benchmarks/README.md), [paper/README.md](paper/README.md)); `1.3.0` completes the deep security self-audit with static API/subprocess/zero-NuGet bans + Linux `unshare -n` offline CI proof (ADR 0055), secret zero-leakage canary & malicious-repo red-team suites (ADR 0056), Rust `#![forbid(unsafe_code)]` + `cargo audit` + Rust/SPARK adversarial fuzzing + CycloneDX 1.5 Self-SBOM (ADR 0057), and the threat-to-proof dossier ([docs/security-assurance.md](docs/security-assurance.md)).)*
 
 ## Roadmap
 
@@ -737,7 +737,7 @@ Legend: ✅ implemented (built, tested, behaves as documented) · 🧪 experimen
 - **v1.0** *(released in `1.0.0`)* Stable `v1` schemas (21/21 CI-validated), frozen exit codes `0..5` ([docs/stability.md](docs/stability.md)), calibrated risk-quantile gates, verified `apply --write` with rollback, hardening/oracle test suite, and real-world validation kit ([docs/real-world-validation.md](docs/real-world-validation.md)).
 - **v1.1** *(released in `1.1.0`)* Automated GitHub Releases, live badges, and zero-telemetry adoption metrics (ADR 0050); standalone self-contained binaries for Linux/macOS/Windows with `SHA256SUMS` and build provenance (Option B, ADR 0051); official multi-stage non-root GHCR Docker image with OCI provenance (Option C, ADR 0052); recorded validation results ([docs/validation-results/README.md](docs/validation-results/README.md)).
 - **v1.2** *(released in `1.2.0`)* Python / PyPI (`uv.lock`, `poetry.lock`, pinned `requirements.txt`, PEP 440/503, ADR 0053); Rust / Cargo (`Cargo.lock`, OSV `crates.io`) and Go (`go.mod`, OSV `Go`, ADR 0054); `pkg:pypi`/`pkg:cargo`/`pkg:golang` SBOM & OpenVEX; reproducible benchmark & calibration scripts ([benchmarks/README.md](benchmarks/README.md)) and academic paper artifact guide ([paper/README.md](paper/README.md)).
-- **v1.3** *(in progress)* Deep security self-audit: static network/process/zero-NuGet API ban + kernel-level Linux `unshare -n` offline CI proof (ADR 0055); secret zero-leakage & malicious-repo red-team suite; `#![forbid(unsafe_code)]` + `cargo audit` + fuzzing; reproducible security assurance dossier.
+- **v1.3** *(released in `1.3.0`)* Deep security self-audit: static network/process/zero-NuGet API ban + kernel-level Linux `unshare -n` offline CI proof (ADR 0055); secret zero-leakage canary & malicious-repo red-team suites (ADR 0056); Rust `#![forbid(unsafe_code)]`, `cargo audit`, Rust & Ada/SPARK adversarial fuzzing, and deterministic CycloneDX 1.5 Self-SBOM (ADR 0057); complete threat-to-proof dossier ([docs/security-assurance.md](docs/security-assurance.md)).
 - **Later** Deep security self-audit (`unshare --net` + red-team suite), PostgreSQL team mode, transparency-log checkpoints, richer API-diff-based cost model.
 
 ## For teams and companies
