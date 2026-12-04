@@ -1,0 +1,20 @@
+{
+  "packages": [
+    {
+      "name": "laravel/framework",
+      "version": "v10.10.0",
+      "require": {
+        "php": "^8.1",
+        "symfony/http-foundation": "^6.2"
+      }
+    },
+    {
+      "name": "symfony/http-foundation",
+      "version": "v6.2.10",
+      "require": {
+        "php": ">=8.1"
+      }
+    }
+  ],
+  "packages-dev": []
+}

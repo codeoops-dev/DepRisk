@@ -21,7 +21,7 @@ public class EcosystemTests
         Assert.False(Ecosystem.TryFromId("auto", out _));
         Assert.False(Ecosystem.TryFromId("", out _));
         Assert.False(Ecosystem.TryFromId(null, out _));
-        Assert.Throws<ArgumentException>(() => Ecosystem.FromId("maven"));
+        Assert.Throws<ArgumentException>(() => Ecosystem.FromId("rubygems"));
     }
 
     [Theory]

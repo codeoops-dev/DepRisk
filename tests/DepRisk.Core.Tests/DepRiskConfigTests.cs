@@ -73,7 +73,7 @@ public sealed class DepRiskConfigTests
     [InlineData("ecosystem = \"nuget\"\n", "top-level key")]
     [InlineData("[unknown]\nx = 1\n", "unknown section")]
     [InlineData("[project]\nfoo = 1\n", "unknown key")]
-    [InlineData("[project]\necosystem = \"maven\"\n", "project.ecosystem")]
+    [InlineData("[project]\necosystem = \"rubygems\"\n", "project.ecosystem")]
     [InlineData("[project]\nstrict = \"yes\"\n", "must be a boolean")]
     [InlineData("[data]\nadvisories = \"\"\n", "must not be empty")]
     [InlineData("[reach]\nanalyzer = \"./evil.sh\"\n", "security reasons")]

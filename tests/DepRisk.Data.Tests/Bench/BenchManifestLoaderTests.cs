@@ -197,7 +197,7 @@ public sealed class BenchManifestLoaderTests : IDisposable
     [Fact]
     public void Ecosystem_entrypoint_options_and_their_dependence_on_symbols_are_checked()
     {
-        Refused(Write(CaseJson(extra: ", \"ecosystem\": \"maven\"")), "not supported");
+        Refused(Write(CaseJson(extra: ", \"ecosystem\": \"rubygems\"")), "not supported");
         Refused(Write(CaseJson(extra: ", \"symbols\": \"symbols/s.json\", \"entrypoints\": \"everything\"")), "must be one of");
         Refused(Write(CaseJson(extra: ", \"source\": \"proj\"")), "only apply together with 'symbols'");
         Refused(Write(CaseJson(extra: """, "entrypointNames": ["A.B"]""")), "only apply together with 'symbols'");

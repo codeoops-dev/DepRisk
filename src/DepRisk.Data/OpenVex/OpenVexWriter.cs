@@ -125,7 +125,7 @@ public static class OpenVexWriter
         return statement;
     }
 
-    /// <summary>A Package URL (https://github.com/package-url/purl-spec): <c>pkg:nuget/Id@Version</c>, <c>pkg:npm/%40scope/name@Version</c>, <c>pkg:pypi/name@Version</c>, <c>pkg:cargo/name@Version</c>, <c>pkg:golang/module@Version</c>.</summary>
+    /// <summary>A Package URL (https://github.com/package-url/purl-spec) for any supported DepRisk ecosystem.</summary>
     public static string PackageUrl(string ecosystem, string id, string version)
     {
         string type = ecosystem == Ecosystem.Npm.Id
@@ -136,8 +136,13 @@ public static class OpenVexWriter
                     ? "cargo"
                     : ecosystem == Ecosystem.Go.Id
                         ? "golang"
-                        : "nuget";
-        string name = string.Join('/', id.Split('/').Select(Uri.EscapeDataString));
+                        : ecosystem == Ecosystem.Maven.Id
+                            ? "maven"
+                            : ecosystem == Ecosystem.Composer.Id
+                                ? "composer"
+                                : "nuget";
+        string normalized = ecosystem == Ecosystem.Maven.Id ? id.Replace(':', '/') : id;
+        string name = string.Join('/', normalized.Split('/').Select(Uri.EscapeDataString));
 
         return new StringBuilder("pkg:").Append(type).Append('/').Append(name).Append('@').Append(Uri.EscapeDataString(version)).ToString();
     }

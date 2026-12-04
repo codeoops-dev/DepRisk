@@ -8,7 +8,7 @@ internal static class EcosystemOption
     public const string Name = "--ecosystem";
 
     /// <summary>Usage text for the option (one line, for help output).</summary>
-    public const string Usage = "--ecosystem auto|nuget|npm|pypi|cargo|go   what to read (default: auto, from the files found)";
+    public const string Usage = "--ecosystem auto|nuget|npm|pypi|cargo|go|maven|composer   what to read (default: auto, from the files found)";
 
     /// <returns>The ecosystem, or null for "auto" (detect from the files found).</returns>
     public static Ecosystem? Parse(string value, string command)

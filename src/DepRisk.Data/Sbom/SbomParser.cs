@@ -2,7 +2,9 @@ using System.Text.Json;
 using DepRisk.Core;
 using DepRisk.Core.Model;
 using DepRisk.Data.Cargo;
+using DepRisk.Data.Composer;
 using DepRisk.Data.Go;
+using DepRisk.Data.Maven;
 using DepRisk.Data.Npm;
 using DepRisk.Data.PyPi;
 
@@ -391,6 +393,8 @@ public static class SbomParser
             "pypi" => Ecosystem.PyPI,
             "cargo" => Ecosystem.Cargo,
             "golang" => Ecosystem.Go,
+            "maven" => Ecosystem.Maven,
+            "composer" => Ecosystem.Composer,
             _ => null,
         };
 
@@ -399,7 +403,11 @@ public static class SbomParser
             return false;
         }
 
-        string id = purl.Namespace is null ? purl.Name : purl.Namespace + "/" + purl.Name;
+        // Maven purls are pkg:maven/<groupId>/<artifactId>@<version>; OSV Maven ids use groupId:artifactId.
+        string id = ecosystem == Ecosystem.Maven && purl.Namespace is not null
+            ? purl.Namespace + ":" + purl.Name
+            : purl.Namespace is null ? purl.Name : purl.Namespace + "/" + purl.Name;
+
         bool validId = ecosystem == Ecosystem.Npm
             ? NpmLockParser.IsValidPackageName(id)
             : ecosystem == Ecosystem.PyPI
@@ -408,7 +416,11 @@ public static class SbomParser
                     ? purl.Namespace is null && CargoLockParser.IsValidCrateName(id)
                     : ecosystem == Ecosystem.Go
                         ? GoModParser.IsValidModulePath(id)
-                        : purl.Namespace is null && id.Length is > 0 and <= MaxIdLength && !id.Any(c => char.IsControl(c) || char.IsWhiteSpace(c) || c is '/' or '\\');
+                        : ecosystem == Ecosystem.Maven
+                            ? purl.Namespace is not null && PomXmlParser.IsValidCoordinate(purl.Namespace) && PomXmlParser.IsValidCoordinate(purl.Name)
+                            : ecosystem == Ecosystem.Composer
+                                ? ComposerLockParser.IsValidComposerName(id)
+                                : purl.Namespace is null && id.Length is > 0 and <= MaxIdLength && !id.Any(c => char.IsControl(c) || char.IsWhiteSpace(c) || c is '/' or '\\');
 
         if (!validId)
         {
@@ -448,7 +460,7 @@ public static class SbomParser
 
         return present.Count switch
         {
-            0 => throw new InvalidInputException($"{displayPath}: the SBOM has no NuGet, npm, PyPI, Cargo, or Go components (components with a supported package URL)."),
+            0 => throw new InvalidInputException($"{displayPath}: the SBOM has no NuGet, npm, PyPI, Cargo, Go, Maven, or Composer components (components with a supported package URL)."),
             1 => present[0],
             _ => throw new InvalidInputException($"{displayPath}: the SBOM has multiple ecosystems ({string.Join(", ", present.Select(e => e.DisplayName))}). Choose one with {string.Join(", ", present.Select(e => $"--ecosystem {e.Id}")) }."),
         };

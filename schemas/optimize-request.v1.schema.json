@@ -7,7 +7,7 @@
   "required": ["schemaVersion", "ecosystem", "budgetMinutes", "riskAversion", "cvarAlpha", "packages", "advisories"],
   "properties": {
     "schemaVersion": { "const": 1 },
-    "ecosystem": { "type": "string", "enum": ["nuget", "npm", "pypi", "cargo", "go"] },
+    "ecosystem": { "type": "string", "enum": ["nuget", "npm", "pypi", "cargo", "go", "maven", "composer"] },
     "budgetMinutes": { "type": "integer", "minimum": 1 },
     "riskAversion": { "type": "number", "minimum": 0, "maximum": 1 },
     "cvarAlpha": { "type": "number", "exclusiveMinimum": 0, "exclusiveMaximum": 1 },

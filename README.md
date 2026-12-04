@@ -77,7 +77,7 @@ Every capability below is implemented and tested in `1.3.0`; full status (includ
 - **Verified plans (Ada/SPARK).** A small, formally proven kernel (`kernel/spark/`, P1–P6 proven by GNATprove in CI) independently checks every plan (`deprisk verify --kernel`). The optimizer is *untrusted*; the checker is *proven*.
 - **Auditable.** Every command is recorded in a hash-chained, ECDSA-signed log (`deprisk audit verify`) with optional passphrase-encrypted keys (`init --encrypt`).
 - **Air-gapped ready.** Zero network calls during analysis, DSSE-signed offline data bundles (`deprisk bundle create|verify|import`), and data-freshness enforcement (`--max-data-age`).
-- **Interoperable.** Reads NuGet (`project.assets.json`, `packages.lock.json`), npm/pnpm/Yarn (`package-lock.json` v1–v3, `pnpm-lock.yaml` v6/v9, `yarn.lock` v1/Berry, ADR 0058), Python/PyPI (`uv.lock`, `poetry.lock`, pinned `requirements.txt`, ADR 0053), Rust/Cargo (`Cargo.lock`, ADR 0054), Go (`go.mod`, ADR 0054), and CycloneDX/SPDX SBOMs (JSON) and emits SARIF 2.1.0, JSON (21/21 CI-validated schemas), Graphviz DOT, and signed OpenVEX 0.2.0 (DSSE/in-toto).
+- **Interoperable.** Reads NuGet (`project.assets.json`, `packages.lock.json`), npm/pnpm/Yarn (`package-lock.json` v1–v3, `pnpm-lock.yaml` v6/v9, `yarn.lock` v1/Berry, ADR 0058), Python/PyPI (`uv.lock`, `poetry.lock`, pinned `requirements.txt`, ADR 0053), Rust/Cargo (`Cargo.lock`, ADR 0054), Go (`go.mod`, ADR 0054), Java/Maven (`pom.xml`, `gradle.lockfile`, ADR 0059), PHP/Composer (`composer.lock`, ADR 0059), and CycloneDX/SPDX SBOMs (JSON) and emits SARIF 2.1.0, JSON (21/21 CI-validated schemas), Graphviz DOT, and signed OpenVEX 0.2.0 (DSSE/in-toto).
 - **Deterministic.** Same inputs, same seed, same output. Optional post-v1.0 local-LLM narrative explanations are *planned* and will never influence any plan or verdict.
 
 ## Quick start
@@ -412,7 +412,7 @@ deprisk/
 ├── scripts/                    # Reproducible real-world validation scripts (.ps1 / .sh)
 ├── build/                      # packaging and bundled-checksum verification scripts
 ├── docs/
-│   ├── adr/                    # 58 architecture decision records (ADR 0001–0058)
+│   ├── adr/                    # 59 architecture decision records (ADR 0001–0059)
 │   ├── stability.md            # v1.0 stability & compatibility contract
 │   ├── real-world-validation.md # end-to-end validation protocol for real repositories
 │   ├── method.md               # full mathematical specification
@@ -564,7 +564,7 @@ Complete `deprisk.toml` (`1.3.0`):
 
 ```toml
 [project]
-ecosystem = "nuget"        # auto | nuget | npm | pypi | cargo | go
+ecosystem = "nuget"        # auto | nuget | npm | pypi | cargo | go | maven | composer
 strict = false
 
 [data]
@@ -683,6 +683,7 @@ Legend: ✅ implemented (built, tested, behaves as documented) · 🧪 experimen
 | Ingest | CycloneDX 1.2 to 1.7 and SPDX 2.2/2.3 SBOM (JSON; NuGet, npm, PyPI, Cargo, and Go components with a package URL) | ✅ |
 | Ingest | Python / PyPI lockfiles (`uv.lock`, `poetry.lock`, pinned `requirements.txt`), PEP 503 package normalization, PEP 440 versions & specifiers, OSV `PyPI` matching, and `graph` support (ADR 0053) | ✅ |
 | Ingest | Rust / Cargo (`Cargo.lock`, OSV `crates.io`) and Go (`go.mod`, OSV `Go`) lockfile/module ingest, `graph` support, and `pkg:cargo`/`pkg:golang` SBOM & OpenVEX (ADR 0054) | ✅ |
+| Ingest | Java / Maven (`pom.xml` XXE-hardened, `gradle.lockfile`, OSV `Maven`) and PHP / Composer (`composer.lock`, OSV `Packagist`) ingest, `graph`, and `pkg:maven`/`pkg:composer` SBOM & OpenVEX (ADR 0059) | ✅ |
 | Match | Advisory matching: OSV records (dir, .zip, .json), NuGet and npm (SemVer) version ranges, offline, via `deprisk match` | ✅ |
 | Rank | Baseline ranking (KEV, EPSS, CVSS v3.x and v4.0 base score; no reachability or uncertainty) via `deprisk rank` | ✅ |
 | Rank | CVSS v4.0 base scoring (checked against FIRST's reference calculator on all 104,976 base vectors) | ✅ |

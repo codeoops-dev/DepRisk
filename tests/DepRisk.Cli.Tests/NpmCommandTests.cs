@@ -172,10 +172,10 @@ public sealed class NpmCommandTests : IDisposable
     [InlineData("ci")]
     public void An_unknown_ecosystem_is_an_input_error_for_every_command(string command)
     {
-        (int code, _, string error) = Run(command, _root, "--ecosystem", "maven", "--advisories", AdvisoryDir);
+        (int code, _, string error) = Run(command, _root, "--ecosystem", "rubygems", "--advisories", AdvisoryDir);
 
         Assert.Equal((int)ExitCode.InvalidInput, code);
-        Assert.Contains("ecosystem 'maven' is not supported", error);
+        Assert.Contains("ecosystem 'rubygems' is not supported", error);
     }
 
     [Fact]

@@ -132,7 +132,9 @@
               "npm",
         "pypi",
         "cargo",
-        "go"
+        "go",
+        "maven",
+        "composer"
             ]
           },
           "entrypoints": {

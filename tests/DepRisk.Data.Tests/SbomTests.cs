@@ -513,7 +513,7 @@ public sealed class SbomParserTests
     {
         string json = CycloneDx("""
             [ { "bom-ref": "a", "name": "a", "purl": "pkg:npm/a@1.0.0" },
-              { "bom-ref": "m", "name": "m", "purl": "pkg:maven/org.x/m@1.0.0" },
+              { "bom-ref": "m", "name": "m", "purl": "pkg:hex/m@1.0.0" },
               { "bom-ref": "p", "name": "p", "purl": "pkg:gem/p@1.0.0" },
               { "bom-ref": "n", "name": "n", "version": "1.0.0" } ]
             """);
@@ -553,9 +553,9 @@ public sealed class SbomParserTests
     [Fact]
     public void An_sbom_without_components_of_either_ecosystem_is_an_error()
     {
-        string json = CycloneDx("""[ { "bom-ref": "m", "purl": "pkg:maven/org.x/m@1.0.0" } ]""");
+        string json = CycloneDx("""[ { "bom-ref": "m", "purl": "pkg:gem/m@1.0.0" } ]""");
 
-        Assert.Contains("no NuGet, npm, PyPI, Cargo, or Go components", Assert.Throws<InvalidInputException>(() => Parse(json)).Message);
+        Assert.Contains("no NuGet, npm, PyPI, Cargo, Go, Maven, or Composer components", Assert.Throws<InvalidInputException>(() => Parse(json)).Message);
     }
 
     [Fact]

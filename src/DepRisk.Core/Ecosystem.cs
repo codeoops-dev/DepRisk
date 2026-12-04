@@ -15,12 +15,13 @@ public sealed class Ecosystem
         StrictSemVer,
         Pep440,
         GoSemVer,
+        MavenFlexible,
     }
 
     /// <summary>NuGet: <c>project.assets.json</c> or <c>packages.lock.json</c>, versions are NuGet versions (SemVer 2 plus an optional fourth part).</summary>
     public static readonly Ecosystem NuGet = new("nuget", "NuGet", "NuGet", VersionKind.NuGet);
 
-    /// <summary>npm: <c>package-lock.json</c>, versions are strict SemVer 2.0 (exactly three numeric parts).</summary>
+    /// <summary>npm: <c>package-lock.json</c>, <c>pnpm-lock.yaml</c>, or <c>yarn.lock</c>, versions are strict SemVer 2.0 (exactly three numeric parts).</summary>
     public static readonly Ecosystem Npm = new("npm", "npm", "npm", VersionKind.StrictSemVer);
 
     /// <summary>PyPI: <c>uv.lock</c>, <c>poetry.lock</c>, or pinned <c>requirements.txt</c>, versions follow PEP 440 (ADR 0053).</summary>
@@ -32,6 +33,12 @@ public sealed class Ecosystem
     /// <summary>Go: <c>go.mod</c>, OSV <c>Go</c>, SemVer 2.0 with optional leading <c>v</c> (ADR 0054).</summary>
     public static readonly Ecosystem Go = new("go", "Go", "Go", VersionKind.GoSemVer);
 
+    /// <summary>Maven: <c>pom.xml</c> or <c>gradle.lockfile</c>, OSV <c>Maven</c>, <c>groupId:artifactId</c> (ADR 0059).</summary>
+    public static readonly Ecosystem Maven = new("maven", "Maven", "Maven", VersionKind.MavenFlexible);
+
+    /// <summary>Composer: <c>composer.lock</c>, OSV <c>Packagist</c>, SemVer 2.0 with optional leading <c>v</c> (ADR 0059).</summary>
+    public static readonly Ecosystem Composer = new("composer", "Packagist", "Composer", VersionKind.GoSemVer);
+
     private readonly VersionKind _versionKind;
 
     private Ecosystem(string id, string osvName, string displayName, VersionKind versionKind)
@@ -42,7 +49,7 @@ public sealed class Ecosystem
         _versionKind = versionKind;
     }
 
-    public static IReadOnlyList<Ecosystem> All { get; } = [NuGet, Npm, PyPI, Cargo, Go];
+    public static IReadOnlyList<Ecosystem> All { get; } = [NuGet, Npm, PyPI, Cargo, Go, Maven, Composer];
 
     /// <summary>The identifier used in result files and on the command line (<c>nuget</c>, <c>npm</c>, <c>pypi</c>).</summary>
     public string Id { get; }
@@ -127,6 +134,11 @@ public sealed class Ecosystem
 
             version = pep.ToNuGetProjection();
             return true;
+        }
+
+        if (_versionKind == VersionKind.MavenFlexible)
+        {
+            return TryParseMavenVersion(text, out version);
         }
 
         if (_versionKind == VersionKind.GoSemVer)
@@ -225,4 +237,52 @@ public sealed class Ecosystem
         part.Length > 0
         && part.All(char.IsAsciiDigit)
         && (part.Length == 1 || part[0] != '0');
+
+    private static bool TryParseMavenVersion(string? text, out NuGetVersion? version)
+    {
+        version = null;
+        if (string.IsNullOrWhiteSpace(text))
+        {
+            return false;
+        }
+
+        string s = text.Trim();
+
+        // Strip common Maven final-release suffixes (.Final, .RELEASE, .GA, -RELEASE, -Final, -GA)
+        foreach (string suffix in new[] { ".Final", ".RELEASE", ".GA", "-Final", "-RELEASE", "-GA" })
+        {
+            if (s.EndsWith(suffix, StringComparison.OrdinalIgnoreCase) && s.Length > suffix.Length)
+            {
+                s = s[..^suffix.Length];
+                break;
+            }
+        }
+
+        if (NuGetVersion.TryParse(s, out version))
+        {
+            return true;
+        }
+
+        // Handle dot-separated qualifier like 3.1.2.alpha1 -> 3.1.2-alpha1
+        string[] dotParts = s.Split('.');
+        int numCount = 0;
+        while (numCount < dotParts.Length && numCount < 4 && dotParts[numCount].Length > 0 && dotParts[numCount].All(char.IsAsciiDigit))
+        {
+            numCount++;
+        }
+
+        if (numCount == 0)
+        {
+            return false;
+        }
+
+        string numeric = string.Join('.', dotParts[..numCount]);
+        if (numCount < dotParts.Length)
+        {
+            string qualifier = string.Join('.', dotParts[numCount..]).Replace('_', '-');
+            return NuGetVersion.TryParse(numeric + "-" + qualifier, out version);
+        }
+
+        return NuGetVersion.TryParse(numeric, out version);
+    }
 }

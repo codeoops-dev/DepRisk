@@ -140,7 +140,7 @@ public static class HypergraphBuilder
             return new Requirement(package, range, found.Version, pepRange.Contains(pepVersion));
         }
 
-        if (ecosystem == Ecosystem.Cargo || ecosystem == Ecosystem.Go)
+        if (ecosystem == Ecosystem.Cargo || ecosystem == Ecosystem.Go || ecosystem == Ecosystem.Maven || ecosystem == Ecosystem.Composer)
         {
             if (string.IsNullOrWhiteSpace(range) || range == "*")
             {

@@ -2,7 +2,9 @@ using System.Text;
 using DepRisk.Core;
 using DepRisk.Core.Model;
 using DepRisk.Data.Cargo;
+using DepRisk.Data.Composer;
 using DepRisk.Data.Go;
+using DepRisk.Data.Maven;
 using DepRisk.Data.NuGet;
 using DepRisk.Data.Npm;
 using DepRisk.Data.PyPi;
@@ -90,7 +92,9 @@ public static class ScanService
             || NpmLockFileLocator.IsRecognizedFileName(name)
             || PyPiLockFileLocator.IsRecognizedFileName(name)
             || name.Equals(CargoLockFileLocator.FileName, StringComparison.OrdinalIgnoreCase)
-            || name.Equals(GoModLocator.FileName, StringComparison.OrdinalIgnoreCase))
+            || name.Equals(GoModLocator.FileName, StringComparison.OrdinalIgnoreCase)
+            || MavenFileLocator.IsRecognizedFileName(name)
+            || name.Equals(ComposerLockFileLocator.FileName, StringComparison.OrdinalIgnoreCase))
         {
             return false;
         }
@@ -127,7 +131,11 @@ public static class ScanService
                         ? CargoLockFileLocator.Find(fullPath)
                         : requested == Ecosystem.Go
                             ? GoModLocator.Find(fullPath)
-                            : FindNuGet(fullPath);
+                            : requested == Ecosystem.Maven
+                                ? MavenFileLocator.Find(fullPath)
+                                : requested == Ecosystem.Composer
+                                    ? ComposerLockFileLocator.Find(fullPath)
+                                    : FindNuGet(fullPath);
 
             if (found.Count == 0)
             {
@@ -167,11 +175,22 @@ public static class ScanService
                 return (Ecosystem.Go, [fullPath]);
             }
 
+            if (MavenFileLocator.IsRecognizedFileName(name))
+            {
+                return (Ecosystem.Maven, [fullPath]);
+            }
+
+            if (name.Equals(ComposerLockFileLocator.FileName, StringComparison.OrdinalIgnoreCase))
+            {
+                return (Ecosystem.Composer, [fullPath]);
+            }
+
             throw new InvalidInputException(
-                $"'{displayPath}' is not a dependency file DepRisk recognizes by name (expected {AssetsFileLocator.FileName} or {NuGetLockFileLocator.FileName} "
-                + $"for NuGet, {NpmLockFileLocator.FileName} for npm, {PyPiLockFileLocator.UvLockFileName}/{PyPiLockFileLocator.PoetryLockFileName}/{PyPiLockFileLocator.RequirementsFileName} for PyPI, "
-                + $"{CargoLockFileLocator.FileName} for Cargo, {GoModLocator.FileName} for Go, "
-                + "or bom.json, sbom.json, *.cdx.json or *.spdx.json for an SBOM). If it has another name, say what it is with --ecosystem nuget|npm|pypi|cargo|go.");
+                $"'{displayPath}' is not a dependency file DepRisk recognizes by name (expected {AssetsFileLocator.FileName}/{NuGetLockFileLocator.FileName}, "
+                + $"{NpmLockFileLocator.FileName}/{NpmLockFileLocator.PnpmFileName}/{NpmLockFileLocator.YarnFileName}, "
+                + $"{PyPiLockFileLocator.UvLockFileName}/{PyPiLockFileLocator.PoetryLockFileName}/{PyPiLockFileLocator.RequirementsFileName}, "
+                + $"{CargoLockFileLocator.FileName}, {GoModLocator.FileName}, {MavenFileLocator.PomFileName}/{MavenFileLocator.GradleLockFileName}, "
+                + $"{ComposerLockFileLocator.FileName}, or bom.json, sbom.json, *.cdx.json or *.spdx.json for an SBOM). If it has another name, say what it is with --ecosystem nuget|npm|pypi|cargo|go|maven|composer.");
         }
 
         if (!Directory.Exists(fullPath))
@@ -184,6 +203,8 @@ public static class ScanService
         IReadOnlyList<string> pypi = PyPiLockFileLocator.FindIn(fullPath);
         IReadOnlyList<string> cargo = CargoLockFileLocator.FindIn(fullPath);
         IReadOnlyList<string> go = GoModLocator.FindIn(fullPath);
+        IReadOnlyList<string> maven = MavenFileLocator.FindIn(fullPath);
+        IReadOnlyList<string> composer = ComposerLockFileLocator.FindIn(fullPath);
 
         List<(Ecosystem Eco, string Summary, IReadOnlyList<string> Files)> detected = [];
         if (nuget.Count > 0)
@@ -209,6 +230,16 @@ public static class ScanService
         if (go.Count > 0)
         {
             detected.Add((Ecosystem.Go, $"Go ({go.Count} {GoModLocator.FileName})", go));
+        }
+
+        if (maven.Count > 0)
+        {
+            detected.Add((Ecosystem.Maven, $"Maven ({maven.Count} pom/gradle)", maven));
+        }
+
+        if (composer.Count > 0)
+        {
+            detected.Add((Ecosystem.Composer, $"Composer ({composer.Count} {ComposerLockFileLocator.FileName})", composer));
         }
 
         if (detected.Count > 1)
@@ -301,8 +332,12 @@ public static class ScanService
                     ? $"no {CargoLockFileLocator.FileName} found under '{displayPath}'. Run 'cargo generate-lockfile' first, or pass the path to a {CargoLockFileLocator.FileName}."
                     : ecosystem == Ecosystem.Go
                         ? $"no {GoModLocator.FileName} found under '{displayPath}'. Pass a directory containing a {GoModLocator.FileName} or the path to the file."
-                        : $"no {AssetsFileLocator.FileName} or {NuGetLockFileLocator.FileName} found under '{displayPath}'. Run 'dotnet restore' first "
-                          + $"(a {NuGetLockFileLocator.FileName} is written when the project uses lock files), or pass the path to one of these files.";
+                        : ecosystem == Ecosystem.Maven
+                            ? $"no {MavenFileLocator.PomFileName} or {MavenFileLocator.GradleLockFileName} found under '{displayPath}'."
+                            : ecosystem == Ecosystem.Composer
+                                ? $"no {ComposerLockFileLocator.FileName} found under '{displayPath}'. Run 'composer install' or 'composer update' first, or pass the path to a {ComposerLockFileLocator.FileName}."
+                                : $"no {AssetsFileLocator.FileName} or {NuGetLockFileLocator.FileName} found under '{displayPath}'. Run 'dotnet restore' first "
+                                  + $"(a {NuGetLockFileLocator.FileName} is written when the project uses lock files), or pass the path to one of these files.";
 
     private static Loaded Load(string file, string root, Ecosystem ecosystem)
     {
@@ -399,6 +434,33 @@ public static class ScanService
             string goFallback = Path.GetFileName(fileDirectory) is { Length: > 0 } goName ? goName : "unknown";
             ProjectGraph goGraph = GoModParser.Parse(json, display, goFallback);
             return new Loaded(goGraph with { ProjectFile = display }, Digest.Sha256Hex(bytes), []);
+        }
+
+        if (ecosystem == Ecosystem.Maven)
+        {
+            string mavenFallback = Path.GetFileName(fileDirectory) is { Length: > 0 } mName ? mName : "unknown";
+            string fileName = Path.GetFileName(file);
+            bool isXml = fileName.Contains("pom.xml", StringComparison.OrdinalIgnoreCase) || json.TrimStart().StartsWith('<');
+            ProjectGraph mavenGraph = isXml
+                ? PomXmlParser.Parse(json, display, mavenFallback)
+                : GradleLockParser.Parse(json, display, mavenFallback);
+            return new Loaded(mavenGraph with { ProjectFile = display }, Digest.Sha256Hex(bytes), []);
+        }
+
+        if (ecosystem == Ecosystem.Composer)
+        {
+            string compFallback = Path.GetFileName(fileDirectory) is { Length: > 0 } cName ? cName : "unknown";
+            string compJsonPath = Path.Combine(fileDirectory, "composer.json");
+            string compJsonDisplay = directoryPart + "composer.json";
+            byte[]? compJsonBytes = null;
+            ProjectGraph compGraph = ComposerLockParser.Parse(json, display, compFallback, () =>
+            {
+                compJsonBytes = ReadManifest(compJsonPath, compJsonDisplay);
+                return compJsonBytes is null ? null : DecodeText(compJsonBytes);
+            });
+            string? manifestFile = File.Exists(compJsonPath) ? compJsonDisplay : null;
+            List<(string Digest, string Name)> extraComp = compJsonBytes is null ? [] : [(Digest.Sha256Hex(compJsonBytes), compJsonDisplay)];
+            return new Loaded(compGraph with { ProjectFile = manifestFile }, Digest.Sha256Hex(bytes), extraComp);
         }
 
         if (Path.GetFileName(file).Equals(NuGetLockFileLocator.FileName, StringComparison.OrdinalIgnoreCase))

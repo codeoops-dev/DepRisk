@@ -325,6 +325,56 @@ jobs:
           print("Cargo and Go scan, graph, match, and rank match the schemas")
           PY
 
+      # Contract test: Java / Maven (pom.xml, gradle.lockfile) and PHP / Composer (composer.lock) through scan, graph, match, and rank (ADR 0059).
+      - name: Maven and Composer outputs match the schemas
+        if: runner.os == 'Linux'
+        run: |
+          adv="$(mktemp -d)"
+          cat > "$adv/DEPRISK-CI-MAVEN-0001.json" <<'JSON'
+          {
+            "id": "DEPRISK-CI-MAVEN-0001",
+            "summary": "Synthetic Maven advisory used by the CI contract test",
+            "database_specific": { "severity": "CRITICAL" },
+            "affected": [
+              {
+                "package": { "ecosystem": "Maven", "name": "org.apache.logging.log4j:log4j-core" },
+                "ranges": [ { "type": "ECOSYSTEM", "events": [ { "introduced": "2.0" }, { "fixed": "2.15.0" } ] } ]
+              }
+            ]
+          }
+          JSON
+          cat > "$adv/DEPRISK-CI-COMPOSER-0001.json" <<'JSON'
+          {
+            "id": "DEPRISK-CI-COMPOSER-0001",
+            "summary": "Synthetic Packagist advisory used by the CI contract test",
+            "database_specific": { "severity": "HIGH" },
+            "affected": [
+              {
+                "package": { "ecosystem": "Packagist", "name": "symfony/http-foundation" },
+                "ranges": [ { "type": "ECOSYSTEM", "events": [ { "introduced": "6.2.0" }, { "fixed": "6.2.12" } ] } ]
+              }
+            ]
+          }
+          JSON
+          cli="dotnet run --no-build -c Release --project src/DepRisk.Cli --"
+          $cli scan tests/fixtures/maven/pom.xml.fixture --ecosystem maven --format json --out maven-scan.json
+          $cli graph tests/fixtures/maven/gradle.lockfile.fixture --ecosystem maven --format json --out maven-graph.json
+          $cli match tests/fixtures/maven/pom.xml.fixture --ecosystem maven --advisories "$adv" --format json --out maven-findings.json
+          $cli scan tests/fixtures/composer/composer.lock.fixture --ecosystem composer --format json --out composer-scan.json
+          $cli rank tests/fixtures/composer/composer.lock.fixture --ecosystem composer --advisories "$adv" --format json --out composer-ranking.json
+          python3 -m check_jsonschema --schemafile schemas/scan-result.v1.schema.json maven-scan.json composer-scan.json
+          python3 -m check_jsonschema --schemafile schemas/graph.v1.schema.json maven-graph.json
+          python3 -m check_jsonschema --schemafile schemas/findings.v1.schema.json maven-findings.json
+          python3 -m check_jsonschema --schemafile schemas/ranking.v1.schema.json composer-ranking.json
+          python3 - <<'PY'
+          import json
+          mf = json.load(open("maven-findings.json", encoding="utf-8"))
+          assert mf["ecosystem"] == "maven" and [f["package"]["id"] for f in mf["findings"]] == ["org.apache.logging.log4j:log4j-core"], mf
+          cr = json.load(open("composer-ranking.json", encoding="utf-8"))
+          assert cr["ecosystem"] == "composer" and [f["package"]["id"] for f in cr["findings"]] == ["symfony/http-foundation"], cr
+          print("Maven and Composer scan, graph, match, and rank match the schemas")
+          PY
+
       # Self-SBOM generation and dogfood scan (S58, ADR 0057).
       - name: DepRisk Self-SBOM generates deterministically and scans cleanly
         if: runner.os == 'Linux'
