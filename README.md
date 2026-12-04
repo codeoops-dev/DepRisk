@@ -77,7 +77,7 @@ Every capability below is implemented and tested in `1.3.0`; full status (includ
 - **Verified plans (Ada/SPARK).** A small, formally proven kernel (`kernel/spark/`, P1–P6 proven by GNATprove in CI) independently checks every plan (`deprisk verify --kernel`). The optimizer is *untrusted*; the checker is *proven*.
 - **Auditable.** Every command is recorded in a hash-chained, ECDSA-signed log (`deprisk audit verify`) with optional passphrase-encrypted keys (`init --encrypt`).
 - **Air-gapped ready.** Zero network calls during analysis, DSSE-signed offline data bundles (`deprisk bundle create|verify|import`), and data-freshness enforcement (`--max-data-age`).
-- **Interoperable.** Reads NuGet (`project.assets.json`, `packages.lock.json`), npm (`package-lock.json` v1–v3), Python/PyPI (`uv.lock`, `poetry.lock`, pinned `requirements.txt`, ADR 0053), Rust/Cargo (`Cargo.lock`, ADR 0054), Go (`go.mod`, ADR 0054), and CycloneDX/SPDX SBOMs (JSON) and emits SARIF 2.1.0, JSON (21/21 CI-validated schemas), Graphviz DOT, and signed OpenVEX 0.2.0 (DSSE/in-toto).
+- **Interoperable.** Reads NuGet (`project.assets.json`, `packages.lock.json`), npm/pnpm/Yarn (`package-lock.json` v1–v3, `pnpm-lock.yaml` v6/v9, `yarn.lock` v1/Berry, ADR 0058), Python/PyPI (`uv.lock`, `poetry.lock`, pinned `requirements.txt`, ADR 0053), Rust/Cargo (`Cargo.lock`, ADR 0054), Go (`go.mod`, ADR 0054), and CycloneDX/SPDX SBOMs (JSON) and emits SARIF 2.1.0, JSON (21/21 CI-validated schemas), Graphviz DOT, and signed OpenVEX 0.2.0 (DSSE/in-toto).
 - **Deterministic.** Same inputs, same seed, same output. Optional post-v1.0 local-LLM narrative explanations are *planned* and will never influence any plan or verdict.
 
 ## Quick start
@@ -412,7 +412,7 @@ deprisk/
 ├── scripts/                    # Reproducible real-world validation scripts (.ps1 / .sh)
 ├── build/                      # packaging and bundled-checksum verification scripts
 ├── docs/
-│   ├── adr/                    # 57 architecture decision records (ADR 0001–0057)
+│   ├── adr/                    # 58 architecture decision records (ADR 0001–0058)
 │   ├── stability.md            # v1.0 stability & compatibility contract
 │   ├── real-world-validation.md # end-to-end validation protocol for real repositories
 │   ├── method.md               # full mathematical specification
@@ -679,6 +679,7 @@ Legend: ✅ implemented (built, tested, behaves as documented) · 🧪 experimen
 | Ingest | NuGet lockfiles (`packages.lock.json`, versions 1 to 3) via `deprisk scan` | ✅ |
 | Ingest | npm lockfiles (`package-lock.json`, lockfileVersion 2 and 3, workspaces, aliases) via `deprisk scan`; `rank` and `ci` work for npm too | ✅ |
 | Ingest | npm lockfileVersion 1 (read with the `package.json` beside it) | ✅ |
+| Ingest | Modern frontend lockfiles: pnpm (`pnpm-lock.yaml` v6/v9) and Yarn (`yarn.lock` Classic v1 and Berry v2+) under `Ecosystem.Npm` with full JS/TS `reach`, `graph`, `vex`, and `ci` support (ADR 0058) | ✅ |
 | Ingest | CycloneDX 1.2 to 1.7 and SPDX 2.2/2.3 SBOM (JSON; NuGet, npm, PyPI, Cargo, and Go components with a package URL) | ✅ |
 | Ingest | Python / PyPI lockfiles (`uv.lock`, `poetry.lock`, pinned `requirements.txt`), PEP 503 package normalization, PEP 440 versions & specifiers, OSV `PyPI` matching, and `graph` support (ADR 0053) | ✅ |
 | Ingest | Rust / Cargo (`Cargo.lock`, OSV `crates.io`) and Go (`go.mod`, OSV `Go`) lockfile/module ingest, `graph` support, and `pkg:cargo`/`pkg:golang` SBOM & OpenVEX (ADR 0054) | ✅ |
@@ -738,6 +739,7 @@ Legend: ✅ implemented (built, tested, behaves as documented) · 🧪 experimen
 - **v1.1** *(released in `1.1.0`)* Automated GitHub Releases, live badges, and zero-telemetry adoption metrics (ADR 0050); standalone self-contained binaries for Linux/macOS/Windows with `SHA256SUMS` and build provenance (Option B, ADR 0051); official multi-stage non-root GHCR Docker image with OCI provenance (Option C, ADR 0052); recorded validation results ([docs/validation-results/README.md](docs/validation-results/README.md)).
 - **v1.2** *(released in `1.2.0`)* Python / PyPI (`uv.lock`, `poetry.lock`, pinned `requirements.txt`, PEP 440/503, ADR 0053); Rust / Cargo (`Cargo.lock`, OSV `crates.io`) and Go (`go.mod`, OSV `Go`, ADR 0054); `pkg:pypi`/`pkg:cargo`/`pkg:golang` SBOM & OpenVEX; reproducible benchmark & calibration scripts ([benchmarks/README.md](benchmarks/README.md)) and academic paper artifact guide ([paper/README.md](paper/README.md)).
 - **v1.3** *(released in `1.3.0`)* Deep security self-audit: static network/process/zero-NuGet API ban + kernel-level Linux `unshare -n` offline CI proof (ADR 0055); secret zero-leakage canary & malicious-repo red-team suites (ADR 0056); Rust `#![forbid(unsafe_code)]`, `cargo audit`, Rust & Ada/SPARK adversarial fuzzing, and deterministic CycloneDX 1.5 Self-SBOM (ADR 0057); complete threat-to-proof dossier ([docs/security-assurance.md](docs/security-assurance.md)).
+- **v1.4** *(in progress)* Modern frontend lockfiles (`pnpm-lock.yaml` v6/v9, `yarn.lock` v1/Berry, ADR 0058); Maven & Composer ecosystems; native AI agent integration (`deprisk mcp` offline stdio server + Agent `SKILL.md`).
 - **Later** Deep security self-audit (`unshare --net` + red-team suite), PostgreSQL team mode, transparency-log checkpoints, richer API-diff-based cost model.
 
 ## For teams and companies

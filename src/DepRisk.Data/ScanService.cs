@@ -87,7 +87,7 @@ public static class ScanService
         if (requested is null
             || name.Equals(AssetsFileLocator.FileName, StringComparison.OrdinalIgnoreCase)
             || name.Equals(NuGetLockFileLocator.FileName, StringComparison.OrdinalIgnoreCase)
-            || name.Equals(NpmLockFileLocator.FileName, StringComparison.OrdinalIgnoreCase)
+            || NpmLockFileLocator.IsRecognizedFileName(name)
             || PyPiLockFileLocator.IsRecognizedFileName(name)
             || name.Equals(CargoLockFileLocator.FileName, StringComparison.OrdinalIgnoreCase)
             || name.Equals(GoModLocator.FileName, StringComparison.OrdinalIgnoreCase))
@@ -147,7 +147,7 @@ public static class ScanService
                 return (Ecosystem.NuGet, [fullPath]);
             }
 
-            if (name.Equals(NpmLockFileLocator.FileName, StringComparison.OrdinalIgnoreCase))
+            if (NpmLockFileLocator.IsRecognizedFileName(name))
             {
                 return (Ecosystem.Npm, [fullPath]);
             }
@@ -315,18 +315,37 @@ public static class ScanService
 
         if (ecosystem == Ecosystem.Npm)
         {
-            // package-lock.json lives in the project directory, next to package.json.
+            // package-lock.json, pnpm-lock.yaml, or yarn.lock lives in the project directory, next to package.json.
             string npmFallback = Path.GetFileName(fileDirectory) is { Length: > 0 } npmName ? npmName : "unknown";
             string manifestPath = Path.Combine(fileDirectory, "package.json");
             string manifestDisplay = directoryPart + "package.json";
+            string fileName = Path.GetFileName(file);
             byte[]? manifestBytes = null;
 
-            // Only lockfileVersion 1 asks for the package.json (it does not record what the project asks for); the others never read it.
-            ProjectGraph npm = NpmLockParser.Parse(json, display, npmFallback, () =>
+            ProjectGraph npm;
+            if (fileName.Contains("pnpm-lock", StringComparison.OrdinalIgnoreCase)
+                || (!json.TrimStart().StartsWith('{') && json.Contains("lockfileVersion:", StringComparison.Ordinal)))
             {
-                manifestBytes = ReadManifest(manifestPath, manifestDisplay);
-                return manifestBytes is null ? null : DecodeText(manifestBytes);
-            });
+                npm = PnpmLockParser.Parse(json, display, npmFallback);
+            }
+            else if (fileName.Contains("yarn", StringComparison.OrdinalIgnoreCase)
+                     || (!json.TrimStart().StartsWith('{') && (json.Contains("yarn lockfile", StringComparison.OrdinalIgnoreCase) || json.Contains("__metadata:", StringComparison.Ordinal))))
+            {
+                npm = YarnLockParser.Parse(json, display, npmFallback, () =>
+                {
+                    manifestBytes = ReadManifest(manifestPath, manifestDisplay);
+                    return manifestBytes is null ? null : DecodeText(manifestBytes);
+                });
+            }
+            else
+            {
+                // Only lockfileVersion 1 asks for the package.json (it does not record what the project asks for); the others never read it.
+                npm = NpmLockParser.Parse(json, display, npmFallback, () =>
+                {
+                    manifestBytes = ReadManifest(manifestPath, manifestDisplay);
+                    return manifestBytes is null ? null : DecodeText(manifestBytes);
+                });
+            }
 
             string? packageJson = File.Exists(manifestPath) ? manifestDisplay : null;
             List<(string Digest, string Name)> extra = manifestBytes is null ? [] : [(Digest.Sha256Hex(manifestBytes), manifestDisplay)];

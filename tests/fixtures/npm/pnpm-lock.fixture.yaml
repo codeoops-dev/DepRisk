@@ -1,0 +1,33 @@
+lockfileVersion: '9.0'
+
+importers:
+  .:
+    dependencies:
+      react:
+        specifier: ^18.3.0
+        version: 18.3.1
+      axios:
+        specifier: ^1.6.0
+        version: 1.6.8
+    devDependencies:
+      '@types/react':
+        specifier: ^18.3.0
+        version: 18.3.3
+
+packages:
+  '@types/react@18.3.3':
+    resolution: {integrity: sha512-dummy}
+  axios@1.6.8:
+    resolution: {integrity: sha512-dummy}
+  follow-redirects@1.15.6:
+    resolution: {integrity: sha512-dummy}
+  react@18.3.1:
+    resolution: {integrity: sha512-dummy}
+
+snapshots:
+  '@types/react@18.3.3': {}
+  axios@1.6.8:
+    dependencies:
+      follow-redirects: 1.15.6
+  follow-redirects@1.15.6: {}
+  react@18.3.1: {}

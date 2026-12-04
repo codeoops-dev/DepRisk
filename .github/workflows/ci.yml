@@ -200,6 +200,43 @@ jobs:
           print("npm graph matches the schema; nested resolution OK")
           PY
 
+      # Contract test: modern frontend lockfiles (pnpm-lock.yaml v9, yarn.lock v1 & Berry) match the schemas (ADR 0058).
+      - name: pnpm and Yarn lockfiles match the schemas
+        if: runner.os == 'Linux'
+        run: |
+          adv="$(mktemp -d)"
+          cat > "$adv/DEPRISK-CI-FRONTEND-0001.json" <<'JSON'
+          {
+            "id": "DEPRISK-CI-FRONTEND-0001",
+            "summary": "Synthetic npm advisory for pnpm/Yarn CI contract test",
+            "database_specific": { "severity": "HIGH" },
+            "affected": [
+              {
+                "package": { "ecosystem": "npm", "name": "follow-redirects" },
+                "ranges": [ { "type": "SEMVER", "events": [ { "introduced": "0" }, { "fixed": "1.15.7" } ] } ]
+              }
+            ]
+          }
+          JSON
+          cli="dotnet run --no-build -c Release --project src/DepRisk.Cli --"
+          $cli scan tests/fixtures/npm/pnpm-lock.fixture.yaml --ecosystem npm --format json --out pnpm-scan.json
+          $cli graph tests/fixtures/npm/pnpm-lock.fixture.yaml --ecosystem npm --format json --out pnpm-graph.json
+          $cli match tests/fixtures/npm/pnpm-lock.fixture.yaml --ecosystem npm --advisories "$adv" --format json --out pnpm-findings.json
+          $cli scan tests/fixtures/npm/yarn-v1.lock.fixture --ecosystem npm --format json --out yarn1-scan.json
+          $cli scan tests/fixtures/npm/yarn-berry.lock.fixture --ecosystem npm --format json --out yarnb-scan.json
+          $cli match tests/fixtures/npm/yarn-berry.lock.fixture --ecosystem npm --advisories "$adv" --format json --out yarnb-findings.json
+          python3 -m check_jsonschema --schemafile schemas/scan-result.v1.schema.json pnpm-scan.json yarn1-scan.json yarnb-scan.json
+          python3 -m check_jsonschema --schemafile schemas/graph.v1.schema.json pnpm-graph.json
+          python3 -m check_jsonschema --schemafile schemas/findings.v1.schema.json pnpm-findings.json yarnb-findings.json
+          python3 - <<'PY'
+          import json
+          pf = json.load(open("pnpm-findings.json", encoding="utf-8"))
+          yf = json.load(open("yarnb-findings.json", encoding="utf-8"))
+          assert [f["package"]["id"] for f in pf["findings"]] == ["follow-redirects"], pf
+          assert [f["package"]["id"] for f in yf["findings"]] == ["follow-redirects"], yf
+          print("pnpm and Yarn scan, graph, and match validated against schemas")
+          PY
+
       # Contract test: Python / PyPI lockfiles (uv.lock, poetry.lock, requirements.txt) through scan, graph, match, and rank (ADR 0053).
       - name: PyPI outputs match the schemas
         if: runner.os == 'Linux'

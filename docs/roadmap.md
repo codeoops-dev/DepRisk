@@ -126,6 +126,15 @@ Items that wait for real data and are not scheduled until it exists: the micro-a
 3. **S58 (DONE, ADR 0057):** Rust `#![forbid(unsafe_code)]`, `cargo audit` in CI, adversarial fuzzing for Rust `deprisk-reach` and Ada/SPARK `deprisk-kernel` (including bounded 4096-byte kernel line input), and deterministic CycloneDX 1.5 Self-SBOM (`build/generate-self-sbom.py`) published and attested on every release.
 4. **S59 (DONE):** reproducible security assurance dossier (`docs/security-assurance.md`), updated `docs/threat-model.md` traceability closure, and `1.3.0` release.
 
+## v1.4: modern frontend, high-CVE enterprise ecosystems, and AI agent integration
+
+**In progress (`S60–S63`):**
+
+1. **S60 (DONE, ADR 0058):** modern frontend lockfiles (`pnpm-lock.yaml` v6/v9 and `yarn.lock` Classic v1 / Berry v2+) under `Ecosystem.Npm` with full JS/TS `reach`, `graph`, `vex`, and `ci` support.
+2. **S61 (ADR 0059):** Java / Maven (`pom.xml`, `gradle.lockfile`) and PHP / Composer (`composer.lock`) ecosystem support.
+3. **S62 (ADR 0060):** native offline AI agent integration (`deprisk mcp` read-only stdio MCP server + `skills/deprisk/SKILL.md`).
+4. **S63:** documentation sync (`docs/ai-agents.md`), `1.4.0` release.
+
 ## Rules that stay true in every phase
 
 Offline analysis, no execution of scanned code, every command audited, every output deterministic and schema-validated, and no verdict quieter than the evidence for it.
