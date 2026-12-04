@@ -130,6 +130,9 @@ internal static class CliApp
             case "bundle":
                 return BundleCommand.Run(args[1..], output, context);
 
+            case "mcp":
+                return McpCommand.Run(args[1..], output, error, context);
+
             default:
                 error.WriteLine($"{ProductInfo.CommandName}: unknown command '{command}'. Run '{ProductInfo.CommandName} --help'.");
                 return ExitCode.InvalidInput;
@@ -193,6 +196,7 @@ internal static class CliApp
         output.WriteLine("  bundle create|verify|import  Package, DSSE-sign, verify, and unpack offline data bundles (advisories, epss, kev, symbols, catalog, risk-params)");
         output.WriteLine("                  create --key <pem> --out <bundle.zip> [--advisories ...] [--epss ...] [--kev ...] [--symbols ...] [--catalog ...] [--risk-params ...]");
         output.WriteLine("                  verify <bundle.zip> --pubkey <pem> [--format table|json]  |  import <bundle.zip> --pubkey <pem> --dest <dir> [--force]");
+        output.WriteLine("  mcp           Start an offline, read-only Model Context Protocol (MCP) JSON-RPC 2.0 server on stdin/stdout (ADR 0060)");
         output.WriteLine("  doctor        Check that this installation is healthy (--format table|json)");
         output.WriteLine("  version       Print the version");
         output.WriteLine("  help          Show this help");

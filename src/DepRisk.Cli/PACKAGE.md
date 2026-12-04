@@ -26,6 +26,7 @@ deprisk verify plan.json . --advisories NuGet.zip --catalog catalog.json   # pas
 deprisk apply plan.json --dry-run                                     # preview manifest edits without touching files
 deprisk bundle create --key bundle.key --out offline.zip --advisories NuGet.zip   # DSSE-signed offline bundle
 deprisk bundle verify offline.zip --pubkey bundle.pub                 # verify signature & SHA-256s (exit 3 on tamper)
+deprisk mcp                                                           # offline, read-only MCP stdio server for AI agents
 deprisk doctor
 ```
 

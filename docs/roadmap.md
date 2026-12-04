@@ -132,8 +132,8 @@ Items that wait for real data and are not scheduled until it exists: the micro-a
 
 1. **S60 (DONE, ADR 0058):** modern frontend lockfiles (`pnpm-lock.yaml` v6/v9 and `yarn.lock` Classic v1 / Berry v2+) under `Ecosystem.Npm` with full JS/TS `reach`, `graph`, `vex`, and `ci` support.
 2. **S61 (DONE, ADR 0059):** Java / Maven (`--ecosystem maven`, XXE-hardened `pom.xml`, `gradle.lockfile`, OSV `Maven`, `pkg:maven` SBOM/OpenVEX) and PHP / Composer (`--ecosystem composer`, `composer.lock`, OSV `Packagist`, `pkg:composer` SBOM/OpenVEX) ecosystem support.
-3. **S62 (ADR 0060):** native offline AI agent integration (`deprisk mcp` read-only stdio MCP server + `skills/deprisk/SKILL.md`).
-4. **S63:** documentation sync (`docs/ai-agents.md`), `1.4.0` release.
+3. **S62 (DONE, ADR 0060):** native offline AI agent integration (`deprisk mcp` read-only stdio MCP server + `skills/deprisk/SKILL.md` + `docs/ai-agents.md`).
+4. **S63:** final documentation & validation sync, `1.4.0` release.
 
 ## Rules that stay true in every phase
 

@@ -1359,6 +1359,8 @@ jobs:
           "${CLI[@]}" scan "$OFFLINE_REPO/tests/fixtures/pypi/uv.lock.fixture" --ecosystem pypi --format json --out scan-pypi.json
           "${CLI[@]}" scan "$OFFLINE_REPO/analyzers/reach" --format json --out scan-cargo.json
           "${CLI[@]}" scan "$OFFLINE_REPO/tests/fixtures/go/go.mod.fixture" --ecosystem go --format json --out scan-go.json
+          "${CLI[@]}" scan "$OFFLINE_REPO/tests/fixtures/maven/pom.xml.fixture" --ecosystem maven --format json --out scan-maven.json
+          "${CLI[@]}" scan "$OFFLINE_REPO/tests/fixtures/composer/composer.lock.fixture" --ecosystem composer --format json --out scan-composer.json
           "${CLI[@]}" graph "$OFFLINE_WORK/proj" --format json --out graph.json
           "${CLI[@]}" match "$OFFLINE_WORK/proj" --advisories "$OFFLINE_WORK/osv" --format json --out match.json
           "${CLI[@]}" rank "$OFFLINE_WORK/proj" --advisories "$OFFLINE_WORK/osv" --format json --out rank-base.json
@@ -1378,8 +1380,15 @@ jobs:
           "${CLI[@]}" bundle import offline-bundle.zip --pubkey "$OFFLINE_WORK/sign.pub" --dest "$OFFLINE_WORK/imported"
           "${CLI[@]}" ci "$OFFLINE_WORK/proj" --advisories "$OFFLINE_WORK/osv" --format sarif --out deprisk.sarif
           "${CLI[@]}" audit verify
+          printf '%s\n%s\n%s\n' \
+            '{"jsonrpc":"2.0","id":1,"method":"initialize","params":{"protocolVersion":"2025-03-26","capabilities":{}}}' \
+            '{"jsonrpc":"2.0","id":2,"method":"tools/list"}' \
+            '{"jsonrpc":"2.0","id":3,"method":"tools/call","params":{"name":"deprisk_doctor","arguments":{}}}' \
+            | "${CLI[@]}" mcp > mcp-responses.jsonl
+          grep -q '"deprisk_scan"' mcp-responses.jsonl
+          grep -q '"isError":false' mcp-responses.jsonl
 
           grep -q '"accepted": true' verdict.json
           grep -q 'Version="13.0.1"' "$OFFLINE_WORK/proj/App.csproj"
-          echo "ALL 26 OFFLINE COMMANDS SUCCEEDED INSIDE KERNEL-ISOLATED NETWORK NAMESPACE"
+          echo "ALL 29 OFFLINE COMMANDS (INCLUDING MCP) SUCCEEDED INSIDE KERNEL-ISOLATED NETWORK NAMESPACE"
           INNER
