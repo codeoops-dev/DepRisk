@@ -61,14 +61,14 @@ jobs:
           dotnet-version: 10.0.x
 
       - name: Download matching Rust reachability analyzer
-        uses: actions/download-artifact@v7
+        uses: actions/download-artifact@v8
         with:
           name: analyzer-${{ matrix.rid }}
           path: src/DepRisk.Cli/analyzers/${{ matrix.rid }}
 
       - name: Download GNATprove-verified SPARK kernel (linux-x64)
         if: matrix.rid == 'linux-x64'
-        uses: actions/download-artifact@v7
+        uses: actions/download-artifact@v8
         with:
           name: spark-kernel-linux-x64
           path: staging-kernel
