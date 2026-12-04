@@ -84,11 +84,18 @@ procedure Main is
    Count       : Natural;
    Ok          : Boolean;
    Res         : Verdict;
+   Line_Buf    : String (1 .. 4096);
+   Line_Last   : Natural;
 begin
    while not Ada.Text_IO.End_Of_File loop
+      Ada.Text_IO.Get_Line (Line_Buf, Line_Last);
+      if Line_Last = Line_Buf'Last and then not Ada.Text_IO.End_Of_Line then
+         Fail_Input ("line exceeds 4096-byte limit");
+         return;
+      end if;
+
       declare
-         Raw  : constant String := Ada.Text_IO.Get_Line;
-         Line : constant String := Trim_CR (Raw);
+         Line : constant String := Trim_CR (Line_Buf (1 .. Line_Last));
       begin
          if Line'Length = 0 then
             null;
@@ -258,4 +265,7 @@ begin
       end if;
       Ada.Command_Line.Set_Exit_Status (2);
    end if;
+exception
+   when others =>
+      Fail_Input ("unexpected input error");
 end Main;
