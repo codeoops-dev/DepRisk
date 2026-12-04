@@ -312,6 +312,7 @@ public sealed record DepRiskConfig(
         int? dataFreshnessDays = null;
         bool? onlyNew = null;
         IReadOnlyList<string>? licenseAllow = null;
+        IReadOnlyList<string>? licenseDeny = null;
 
         foreach (TomlEntry entry in table.Entries.Values)
         {
@@ -368,12 +369,16 @@ public sealed record DepRiskConfig(
                     licenseAllow = RequireStringList(entry, sourceName, "policy.license_allow");
                     break;
 
+                case "license_deny":
+                    licenseDeny = RequireStringList(entry, sourceName, "policy.license_deny");
+                    break;
+
                 default:
                     throw UnknownKey(sourceName, table.Name, entry);
             }
         }
 
-        return new PolicyConfig(failOn, symbolsFailOn, dataFreshnessDays, onlyNew, licenseAllow);
+        return new PolicyConfig(failOn, symbolsFailOn, dataFreshnessDays, onlyNew, licenseAllow, licenseDeny);
     }
 
     private static PlanConfig ParsePlan(TomlTable table, string sourceName)
@@ -530,7 +535,13 @@ public sealed record ReachConfig(string? Source, string? EntrypointsMode, IReadO
 
 public sealed record RiskConfig(string? Model, int? Samples, ulong? Seed, string? RankBy, string? Params);
 
-public sealed record PolicyConfig(string? FailOn, string? SymbolsFailOn, int? DataFreshnessDays, bool? OnlyNew, IReadOnlyList<string>? LicenseAllow);
+public sealed record PolicyConfig(
+    string? FailOn,
+    string? SymbolsFailOn,
+    int? DataFreshnessDays,
+    bool? OnlyNew,
+    IReadOnlyList<string>? LicenseAllow,
+    IReadOnlyList<string>? LicenseDeny = null);
 
 public sealed record VexConfig(string? Product, string? Author, string? Role);
 

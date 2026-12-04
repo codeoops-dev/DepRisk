@@ -1383,6 +1383,7 @@ jobs:
           "${CLI[@]}" rank "$OFFLINE_WORK/proj" --advisories "$OFFLINE_WORK/osv" --format md --out rank.md
           "${CLI[@]}" plan "$OFFLINE_WORK/proj" --advisories "$OFFLINE_WORK/osv" --catalog "$OFFLINE_WORK/catalog.json" --budget 10h --solver milp --format html --out plan.html
           "${CLI[@]}" explain DEPRISK-EXAMPLE-0001 "$OFFLINE_WORK/proj" --advisories "$OFFLINE_WORK/osv" --format md --out explain.md
+          "${CLI[@]}" license "$OFFLINE_REPO/tests/fixtures/composer/composer.lock.fixture" --ecosystem composer --format json --out license.json
           grep -q "default-src 'none'" rank.html
           ! grep -Eiq '<script|<link[^>]+href="http|src="http' rank.html plan.html
           "${CLI[@]}" audit verify

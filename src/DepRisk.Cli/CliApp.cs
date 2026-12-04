@@ -124,6 +124,9 @@ internal static class CliApp
             case "ci":
                 return RankCommand.Run(args[1..], output, error, context, "ci", ci: true);
 
+            case "license":
+                return LicenseCommand.Run(args[1..], output, error, context);
+
             case "audit":
                 return AuditCommand.Run(args[1..], output, error, context);
 
@@ -186,8 +189,10 @@ internal static class CliApp
         output.WriteLine("                  --symbols <file|dir> (adds reachability; also --source --analyzer --entrypoints --entrypoint --timeout)");
         output.WriteLine("                  --model baseline|risk (risk: seeded Monte Carlo; also --samples --seed --rank-by mean|p50|p90|p95|cvar95 --risk-params <file>)");
         output.WriteLine("  ci [path]     Like rank, plus a policy gate: exit code 1 if a finding matches --fail-on or data is older than --max-data-age");
-        output.WriteLine("                  --fail-on \"kev&fixable,cvss>=9\"  (terms: any kev ransomware direct fixable cvss>=N epss>=P severity>=LEVEL; with --symbols also reachable possibly-reachable reach-unknown unreachable not-unreachable)");
-        output.WriteLine("                  --only-new  --save-baseline  --store <dir>  --max-data-age <days>  --format table|json|sarif  --out <file>  (verdict is printed on standard error)");
+        output.WriteLine("                  --fail-on \"kev&fixable,cvss>=9\"  (terms: any kev ransomware direct fixable cvss>=N epss>=P severity>=LEVEL license-denied license-unknown; with --symbols also reachable possibly-reachable reach-unknown unreachable not-unreachable)");
+        output.WriteLine("                  --only-new  --save-baseline  --store <dir>  --max-data-age <days>  --format table|json|sarif|md|html  --out <file>  (verdict is printed on standard error)");
+        output.WriteLine("  license [path]  Offline SPDX license inventory and policy gate (SBOMs, catalog.v1, package-lock.json, pnpm-lock.yaml, composer.lock, pom.xml)");
+        output.WriteLine("                  --ecosystem auto|nuget|npm|pypi|cargo|go|maven|composer  --allow <spdx,...>  --deny <spdx,...>  --fail-on-unknown  --catalog <file>  --format table|json|md|html  --out <file>");
         output.WriteLine("  bench --cases <manifest.json>  Compare the baselines (B1 CVSS, B2 KEV/EPSS/CVSS, B3 reachable-only) with the risk model on labeled cases");
         output.WriteLine("                  --split dev|test|all  --samples <n>  --seed <n>  --rank-by <stat>  --risk-params <file>  --bootstrap <n>  --analyzer <file>");
         output.WriteLine("                  --timeout <seconds>  --strict  --format table|json  --out <file>");

@@ -60,7 +60,7 @@ public sealed class McpCommandTests
 
         Assert.Single(responses);
         JsonArray tools = responses[0]["result"]!["tools"]!.AsArray();
-        Assert.Equal(10, tools.Count);
+        Assert.Equal(11, tools.Count);
 
         HashSet<string> names = new(StringComparer.Ordinal);
         foreach (JsonNode? item in tools)
@@ -84,6 +84,7 @@ public sealed class McpCommandTests
         Assert.Contains("deprisk_explain", names);
         Assert.Contains("deprisk_plan", names);
         Assert.Contains("deprisk_verify", names);
+        Assert.Contains("deprisk_license", names);
         Assert.Contains("deprisk_audit_verify", names);
 
         // Mutating commands must never be exposed via MCP

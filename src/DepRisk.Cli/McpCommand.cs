@@ -452,6 +452,18 @@ internal static class McpCommand
                 return (cli, null);
             }
 
+            case "deprisk_license":
+                cli.Add("license");
+                AppendOptionalPositional(cli, args, "path");
+                AppendOptionalOption(cli, args, "ecosystem", "--ecosystem");
+                AppendOptionalOption(cli, args, "allow", "--allow");
+                AppendOptionalOption(cli, args, "deny", "--deny");
+                AppendOptionalFlag(cli, args, "failOnUnknown", "--fail-on-unknown");
+                AppendOptionalOption(cli, args, "catalog", "--catalog");
+                cli.Add("--format");
+                cli.Add("json");
+                return (cli, null);
+
             case "deprisk_audit_verify":
                 cli.Add("audit");
                 cli.Add("verify");
@@ -765,6 +777,18 @@ internal static class McpCommand
                 ("catalog", "string", "Path to offline catalog.v1 JSON file."),
                 ("kernel", "string", "Optional path to Ada/SPARK deprisk-kernel binary."),
                 ("budget", "string", "Optional effort budget override."),
+            ]),
+        new(
+            "deprisk_license",
+            "Evaluate offline SPDX license metadata (SBOMs, catalog.v1, package-lock.json, pnpm-lock.yaml, composer.lock, pom.xml) against allow/deny policies (read-only).",
+            [],
+            [
+                ("path", "string", "Project directory, lockfile, or SBOM path."),
+                ("ecosystem", "string", "Optional ecosystem override: auto|nuget|npm|pypi|cargo|go|maven|composer."),
+                ("allow", "string", "Optional comma-separated allowed SPDX license identifiers."),
+                ("deny", "string", "Optional comma-separated denied SPDX license identifiers."),
+                ("failOnUnknown", "boolean", "When true, fail the gate if any package has unknown license metadata."),
+                ("catalog", "string", "Optional path to offline catalog.v1 JSON file with license metadata."),
             ]),
         new(
             "deprisk_audit_verify",

@@ -60,6 +60,7 @@ All tools declare `readOnlyHint: true`, `destructiveHint: false`, and `openWorld
 | `deprisk_explain` | `deprisk explain <id> [path] --advisories <...> --format json` | No |
 | `deprisk_plan` | `deprisk plan [path] --advisories <...> --catalog <...> --format json` | No |
 | `deprisk_verify` | `deprisk verify <plan> [path] --advisories <...> --catalog <...> --format json` | No |
+| `deprisk_license` | `deprisk license [path] [--allow ...] [--deny ...] [--fail-on-unknown] --format json` | No |
 | `deprisk_audit_verify` | `deprisk audit verify [path]` | No |
 
 > **Security boundary:** State-mutating commands (`init`, `apply --write`, `bundle create/import`, `catalog build`) are intentionally **not** exposed over MCP. An AI agent can inspect your project, explain every finding, and compute/verify a remediation plan (`plan.v1`), while applying changes to your repository always requires explicit human execution via `deprisk apply --write`.

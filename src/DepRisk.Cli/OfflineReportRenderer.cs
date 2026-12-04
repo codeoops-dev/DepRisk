@@ -4,6 +4,7 @@ using DepRisk.Core;
 using DepRisk.Core.Cvss;
 using DepRisk.Core.Model;
 using DepRisk.Core.Planning;
+using DepRisk.Core.Policy;
 using DepRisk.Core.Reach;
 using DepRisk.Data;
 
@@ -340,6 +341,65 @@ footer { margin-top: 28px; padding-top: 12px; border-top: 1px solid var(--border
             AppendHtmlList(sb, "What would change it", item.WhatWouldChange);
         }
 
+        sb.Append(HtmlFoot);
+        return sb.ToString();
+    }
+
+    // ---- LICENSE -----------------------------------------------------------------------------------------------------------------
+
+    public static string RenderLicenseMarkdown(LicenseResult result)
+    {
+        StringBuilder sb = new();
+        bool failed = LicensePolicyEvaluator.GateFailed(result);
+        sb.Append("## DepRisk `license` Summary\n\n");
+        sb.Append($"- **Ecosystem:** `{Md(Ecosystem.FromId(result.Ecosystem).DisplayName, 40)}` | **Status:** **{(failed ? "FAIL" : "PASS")}**\n");
+        sb.Append($"- **Packages:** `{result.Summary.Total}` total (`{result.Summary.Allowed}` allowed, `{result.Summary.Denied}` denied, `{result.Summary.Unknown}` unknown)\n\n");
+
+        if (result.Packages.Count == 0)
+        {
+            sb.Append("_No packages found._\n");
+            return sb.ToString();
+        }
+
+        sb.Append("| Status | Package | Version | SPDX License | Source | Reason |\n");
+        sb.Append("|---|---|---|---|---|---|\n");
+
+        foreach (LicenseFinding f in result.Packages)
+        {
+            sb.Append($"| `{Md(f.Status, 16)}` | `{Md(f.Package, 80)}` | `{Md(f.Version, 40)}` | `{Md(f.License ?? "unknown", 60)}` | `{Md(f.Source, 24)}` | {Md(f.Reason, 100)} |\n");
+        }
+
+        return sb.ToString();
+    }
+
+    public static string RenderLicenseHtml(LicenseResult result)
+    {
+        bool failed = LicensePolicyEvaluator.GateFailed(result);
+        string sub = $"Ecosystem: {Ecosystem.FromId(result.Ecosystem).DisplayName} · Policy: {(failed ? "FAILED" : "PASSED")}";
+        StringBuilder sb = new();
+        sb.Append(BuildHead("DepRisk License Policy Report", "DepRisk License Policy Report", sub));
+
+        sb.Append("<section class=\"cards\">");
+        AppendCard(sb, "Packages", result.Summary.Total.ToString(CultureInfo.InvariantCulture));
+        AppendCard(sb, "Allowed", result.Summary.Allowed.ToString(CultureInfo.InvariantCulture));
+        AppendCard(sb, "Denied", result.Summary.Denied.ToString(CultureInfo.InvariantCulture));
+        AppendCard(sb, "Unknown", result.Summary.Unknown.ToString(CultureInfo.InvariantCulture));
+        sb.Append("</section>\n");
+
+        sb.Append("<h2>Package License Inventory</h2>\n<table><thead><tr><th>Status</th><th>Package</th><th>Version</th><th>SPDX License</th><th>Source</th><th>Reason</th></tr></thead><tbody>\n");
+
+        foreach (LicenseFinding f in result.Packages)
+        {
+            string cls = f.Status switch
+            {
+                LicensePolicyEvaluator.StatusAllowed => "b-pass",
+                LicensePolicyEvaluator.StatusDenied => "b-fail",
+                _ => "b-unk",
+            };
+            sb.Append($"<tr><td><span class=\"badge {cls}\">{H(f.Status, 16)}</span></td><td><code>{H(f.Package, 80)}</code></td><td><code>{H(f.Version, 40)}</code></td><td><code>{H(f.License ?? "unknown", 60)}</code></td><td>{H(f.Source, 24)}</td><td>{H(f.Reason, 120)}</td></tr>\n");
+        }
+
+        sb.Append("</tbody></table>\n");
         sb.Append(HtmlFoot);
         return sb.ToString();
     }

@@ -10,7 +10,7 @@ Use this skill whenever the user asks you to audit dependencies, triage CVEs/GHS
 ## Core Security & Epistemic Rules
 
 1. **100% Offline, Zero Telemetry:** DepRisk never calls the network. Advisory feeds (OSV `.zip`/dir/JSON), EPSS CSVs, CISA KEV JSON, and symbol maps are always local files supplied by the user (or unpacked from a DSSE-signed offline bundle via `deprisk bundle import`). Never invent or hallucinate CVE/EPSS/KEV data.
-2. **Prefer `deprisk mcp` when connected:** If the `deprisk` MCP server (`deprisk mcp`) is configured in your environment, call its read-only tools (`deprisk_doctor`, `deprisk_scan`, `deprisk_graph`, `deprisk_match`, `deprisk_rank`, `deprisk_reach`, `deprisk_explain`, `deprisk_plan`, `deprisk_verify`, `deprisk_audit_verify`) first. Otherwise run `deprisk <command> --format json` via the terminal.
+2. **Prefer `deprisk mcp` when connected:** If the `deprisk` MCP server (`deprisk mcp`) is configured in your environment, call its read-only tools (`deprisk_doctor`, `deprisk_scan`, `deprisk_graph`, `deprisk_match`, `deprisk_rank`, `deprisk_reach`, `deprisk_explain`, `deprisk_plan`, `deprisk_verify`, `deprisk_license`, `deprisk_audit_verify`) first. Otherwise run `deprisk <command> --format json` via the terminal.
 3. **`unknown` Reachability Is Never Safe:**
    - `reachable`: static call-graph path found from entrypoint to vulnerable symbol.
    - `possibly-reachable`: path exists through dynamic dispatch/reflection.
@@ -33,10 +33,10 @@ Use this skill whenever the user asks you to audit dependencies, triage CVEs/GHS
 |---|---|---|---|
 | .NET / NuGet | `nuget` | `project.assets.json`, `packages.lock.json` | C# (`deprisk-reach`) |
 | JavaScript / TypeScript | `npm` | `package-lock.json` (v1–v3), `pnpm-lock.yaml` (v6/v9), `yarn.lock` (v1 & Berry v2+) | JS/TS (`deprisk-reach`) |
-| Python / PyPI | `pypi` | `uv.lock`, `poetry.lock`, pinned `requirements.txt` | Graph & OSV |
+| Python / PyPI | `pypi` | `uv.lock`, `poetry.lock`, pinned `requirements.txt` | Python (`deprisk-reach`, ADR 0061) |
 | Rust / Cargo | `cargo` | `Cargo.lock` | Graph & OSV |
 | Go | `go` | `go.mod` | Graph & OSV |
-| Java / Maven & Gradle | `maven` | `pom.xml` (XXE-hardened), `gradle.lockfile` | Graph & OSV |
+| Java / Maven & Gradle | `maven` | `pom.xml` (XXE-hardened), `gradle.lockfile` | Java (`deprisk-reach`, ADR 0061) |
 | PHP / Composer | `composer` | `composer.lock` | Graph & OSV |
 | SBOM | `auto` / explicit | CycloneDX 1.2–1.7 & SPDX 2.2–2.3 JSON | OSV & OpenVEX |
 

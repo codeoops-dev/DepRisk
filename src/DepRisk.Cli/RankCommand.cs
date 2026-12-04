@@ -38,6 +38,8 @@ internal static class RankCommand
         bool saveBaseline = false;
         string? storeDir = null;
         int? maxDataAgeDays = null;
+        List<string> cliLicenseAllow = [];
+        List<string> cliLicenseDeny = [];
         string format = "table";
         string? outFile = null;
         bool pathSet = false;
@@ -75,6 +77,14 @@ internal static class RankCommand
             else if (ci && OptionValue.TryValue(args, ref i, arg, "--store", null, out value))
             {
                 storeDir = value;
+            }
+            else if (ci && OptionValue.TryValue(args, ref i, arg, "--license-allow", null, out value))
+            {
+                cliLicenseAllow.AddRange(LicenseCommand.SplitList(value!));
+            }
+            else if (ci && OptionValue.TryValue(args, ref i, arg, "--license-deny", null, out value))
+            {
+                cliLicenseDeny.AddRange(LicenseCommand.SplitList(value!));
             }
             else if (ci && OptionValue.TryValue(args, ref i, arg, "--max-data-age", null, out value))
             {
@@ -238,6 +248,29 @@ internal static class RankCommand
             freshnessViolations = DataFreshness.Evaluate(context.Clock(), maxDays, sources);
         }
 
+        IReadOnlyList<LicenseFinding> licenseViolations = [];
+
+        if (ci && policy is { UsesLicense: true })
+        {
+            IReadOnlyList<string> allow = cliLicenseAllow.Count > 0 ? cliLicenseAllow : (loadedConfig?.Config.Policy.LicenseAllow ?? []);
+            IReadOnlyList<string> deny = cliLicenseDeny.Count > 0 ? cliLicenseDeny : (loadedConfig?.Config.Policy.LicenseDeny ?? []);
+            string? catalogPath = loadedConfig?.ResolvePath(loadedConfig.Config.Plan.Catalog);
+            LicenseOutcome licOutcome = LicenseService.Run(
+                new LicenseOptions(
+                    scanPath,
+                    pipelineOptions.Ecosystem,
+                    allow,
+                    deny,
+                    policy.ChecksLicenseUnknown,
+                    catalogPath is null ? null : Path.GetFullPath(catalogPath, context.WorkingDirectory)),
+                new ToolInfo(ProductInfo.CommandName, VersionInfo.Current));
+
+            licenseViolations = licOutcome.Result.Packages
+                .Where(p => (policy.ChecksLicenseDenied && p.Status == LicensePolicyEvaluator.StatusDenied)
+                    || (policy.ChecksLicenseUnknown && p.Status == LicensePolicyEvaluator.StatusUnknown))
+                .ToList();
+        }
+
         List<AuditChange> changes = [];
 
         if (outFile is not null)
@@ -290,7 +323,7 @@ internal static class RankCommand
             output.Write($"Wrote {format} ranking to {outFile} ({outcome.Result.Findings.Count} finding(s))\n");
         }
 
-        return ci ? ReportGate(error, policy, outcome.Result.Findings.Count, gateCandidates.Count, inBaselineCount, onlyNew, tripped, maxDataAgeDays, freshnessViolations) : ExitCode.Success;
+        return ci ? ReportGate(error, policy, outcome.Result.Findings.Count, gateCandidates.Count, inBaselineCount, onlyNew, tripped, maxDataAgeDays, freshnessViolations, licenseViolations) : ExitCode.Success;
     }
 
     /// <summary>The verdict goes to the error stream so that json and sarif on standard output stay clean.</summary>
@@ -303,7 +336,8 @@ internal static class RankCommand
         bool onlyNew,
         IReadOnlyList<RankedFinding> tripped,
         int? maxDataAgeDays,
-        IReadOnlyList<FreshnessViolation> freshnessViolations)
+        IReadOnlyList<FreshnessViolation> freshnessViolations,
+        IReadOnlyList<LicenseFinding> licenseViolations)
     {
         bool failed = false;
 
@@ -355,6 +389,17 @@ internal static class RankCommand
                 {
                     error.Write($"  - {v.Reason}\n");
                 }
+            }
+        }
+
+        if (licenseViolations.Count > 0)
+        {
+            failed = true;
+            error.Write($"{ProductInfo.CommandName}: ci: license gate FAILED ({licenseViolations.Count} package(s)):\n");
+
+            foreach (LicenseFinding lf in licenseViolations.Take(10))
+            {
+                error.Write($"  [{lf.Status}] {TerminalText.Safe(lf.Package, 80)} {TerminalText.Safe(lf.Version, 40)}  license={TerminalText.Safe(lf.License ?? "unknown", 40)} ({lf.Reason})\n");
             }
         }
 

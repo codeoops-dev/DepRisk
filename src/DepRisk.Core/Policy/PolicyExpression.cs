@@ -34,6 +34,15 @@ public sealed class PolicyExpression
     /// <summary>True if any term gates on Monte Carlo risk quantiles (requires --model risk and calibrated --risk-params).</summary>
     public bool UsesRiskQuantiles => _clauses.Any(clause => clause.Any(term => term.UsesRiskQuantiles));
 
+    /// <summary>True if any term gates on SPDX license policy (license-denied or license-unknown).</summary>
+    public bool UsesLicense => _clauses.Any(clause => clause.Any(term => term.UsesLicense));
+
+    /// <summary>True if the expression contains a <c>license-denied</c> term.</summary>
+    public bool ChecksLicenseDenied => _clauses.Any(clause => clause.Any(term => term.LicenseKind == LicensePolicyEvaluator.StatusDenied));
+
+    /// <summary>True if the expression contains a <c>license-unknown</c> term.</summary>
+    public bool ChecksLicenseUnknown => _clauses.Any(clause => clause.Any(term => term.LicenseKind == LicensePolicyEvaluator.StatusUnknown));
+
     public static bool TryParse(string? text, out PolicyExpression? expression, out string error)
     {
         expression = null;
@@ -87,16 +96,21 @@ public sealed class PolicyExpression
     {
         private readonly Func<RankedFinding, bool> _predicate;
 
-        private Term(Func<RankedFinding, bool> predicate, bool usesReachability = false, bool usesRiskQuantiles = false)
+        private Term(Func<RankedFinding, bool> predicate, bool usesReachability = false, bool usesRiskQuantiles = false, string? licenseKind = null)
         {
             _predicate = predicate;
             UsesReachability = usesReachability;
             UsesRiskQuantiles = usesRiskQuantiles;
+            LicenseKind = licenseKind;
         }
 
         public bool UsesReachability { get; }
 
         public bool UsesRiskQuantiles { get; }
+
+        public string? LicenseKind { get; }
+
+        public bool UsesLicense => LicenseKind is not null;
 
         public bool Holds(RankedFinding finding) => _predicate(finding);
 
@@ -144,6 +158,12 @@ public sealed class PolicyExpression
                     return true;
                 case "not-unreachable":
                     term = ReachTerm(label => label != ReachLabels.Unreachable);
+                    return true;
+                case "license-denied":
+                    term = new Term(_ => false, licenseKind: LicensePolicyEvaluator.StatusDenied);
+                    return true;
+                case "license-unknown":
+                    term = new Term(_ => false, licenseKind: LicensePolicyEvaluator.StatusUnknown);
                     return true;
             }
 
