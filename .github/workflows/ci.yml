@@ -1379,6 +1379,12 @@ jobs:
           "${CLI[@]}" bundle verify offline-bundle.zip --pubkey "$OFFLINE_WORK/sign.pub"
           "${CLI[@]}" bundle import offline-bundle.zip --pubkey "$OFFLINE_WORK/sign.pub" --dest "$OFFLINE_WORK/imported"
           "${CLI[@]}" ci "$OFFLINE_WORK/proj" --advisories "$OFFLINE_WORK/osv" --format sarif --out deprisk.sarif
+          "${CLI[@]}" rank "$OFFLINE_WORK/proj" --advisories "$OFFLINE_WORK/osv" --format html --out rank.html
+          "${CLI[@]}" rank "$OFFLINE_WORK/proj" --advisories "$OFFLINE_WORK/osv" --format md --out rank.md
+          "${CLI[@]}" plan "$OFFLINE_WORK/proj" --advisories "$OFFLINE_WORK/osv" --catalog "$OFFLINE_WORK/catalog.json" --budget 10h --solver milp --format html --out plan.html
+          "${CLI[@]}" explain DEPRISK-EXAMPLE-0001 "$OFFLINE_WORK/proj" --advisories "$OFFLINE_WORK/osv" --format md --out explain.md
+          grep -q "default-src 'none'" rank.html
+          ! grep -Eiq '<script|<link[^>]+href="http|src="http' rank.html plan.html
           "${CLI[@]}" audit verify
           printf '%s\n%s\n%s\n' \
             '{"jsonrpc":"2.0","id":1,"method":"initialize","params":{"protocolVersion":"2025-03-26","capabilities":{}}}' \

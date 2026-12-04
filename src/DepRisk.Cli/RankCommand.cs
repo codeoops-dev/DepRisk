@@ -25,7 +25,7 @@ namespace DepRisk.Cli;
 /// </summary>
 internal static class RankCommand
 {
-    private static readonly string[] SupportedFormats = ["table", "json", "sarif"];
+    private static readonly string[] SupportedFormats = ["table", "json", "sarif", "md", "html"];
 
     public static ExitCode Run(string[] args, TextWriter output, CliContext context) =>
         Run(args, output, TextWriter.Null, context, "rank", ci: false);
@@ -202,17 +202,19 @@ internal static class RankCommand
                 $"saved baseline ecosystem '{baseline.Ecosystem}' does not match this scan's ecosystem '{outcome.Result.Ecosystem}'.");
         }
 
+        IReadOnlyList<RankedFinding> gateCandidates = baseline is null ? outcome.Result.Findings : baseline.FilterNew(outcome.Result.Findings);
+        int inBaselineCount = outcome.Result.Findings.Count - gateCandidates.Count;
+        IReadOnlyList<RankedFinding> tripped = policy is null ? [] : policy.Evaluate(gateCandidates);
+
         string json = RankingResultJson.Serialize(outcome.Result);
         string text = format switch
         {
             "json" => json,
             "sarif" => SarifWriter.Serialize(outcome.Result),
+            "md" => OfflineReportRenderer.RenderRankMarkdown(outcome, commandName, policy?.Text, policy is null ? null : tripped, pipeline.Reach?.Result),
+            "html" => OfflineReportRenderer.RenderRankHtml(outcome, commandName, policy?.Text, policy is null ? null : tripped, pipeline.Reach?.Result),
             _ => RenderTable(outcome),
         };
-
-        IReadOnlyList<RankedFinding> gateCandidates = baseline is null ? outcome.Result.Findings : baseline.FilterNew(outcome.Result.Findings);
-        int inBaselineCount = outcome.Result.Findings.Count - gateCandidates.Count;
-        IReadOnlyList<RankedFinding> tripped = policy is null ? [] : policy.Evaluate(gateCandidates);
 
         IReadOnlyList<FreshnessViolation> freshnessViolations = [];
 

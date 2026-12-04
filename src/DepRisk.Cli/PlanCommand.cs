@@ -18,7 +18,7 @@ namespace DepRisk.Cli;
 internal static class PlanCommand
 {
     private const int DefaultBudgetMinutes = 360; // 6h
-    private static readonly string[] SupportedFormats = ["table", "json"];
+    private static readonly string[] SupportedFormats = ["table", "json", "md", "html"];
 
     public static ExitCode Run(string[] args, TextWriter output, CliContext context)
     {
@@ -169,7 +169,13 @@ internal static class PlanCommand
             AppContext.BaseDirectory);
 
         string json = PlanJson.Serialize(outcome.Plan);
-        string text = format == "json" ? json : RenderTable(outcome.Plan);
+        string text = format switch
+        {
+            "json" => json,
+            "md" => OfflineReportRenderer.RenderPlanMarkdown(outcome.Plan),
+            "html" => OfflineReportRenderer.RenderPlanHtml(outcome.Plan),
+            _ => RenderTable(outcome.Plan),
+        };
 
         List<AuditChange> changes = [];
 

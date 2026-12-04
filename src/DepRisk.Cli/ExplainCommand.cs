@@ -16,7 +16,7 @@ namespace DepRisk.Cli;
 /// </summary>
 internal static class ExplainCommand
 {
-    private static readonly string[] SupportedFormats = ["table", "json"];
+    private static readonly string[] SupportedFormats = ["table", "json", "md", "html"];
 
     public static ExitCode Run(string[] args, TextWriter output, CliContext context)
     {
@@ -91,7 +91,13 @@ internal static class ExplainCommand
         ExplainResult result = Explainer.Explain(pipeline.Ranking.Result, pipeline.Reach?.Result, tool, query, package);
 
         string json = ExplainResultJson.Serialize(result);
-        string text = format == "json" ? json : RenderTable(result);
+        string text = format switch
+        {
+            "json" => json,
+            "md" => OfflineReportRenderer.RenderExplainMarkdown(result),
+            "html" => OfflineReportRenderer.RenderExplainHtml(result),
+            _ => RenderTable(result),
+        };
 
         List<AuditChange> changes = [];
 

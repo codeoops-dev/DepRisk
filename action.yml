@@ -56,13 +56,17 @@ inputs:
     required: false
     default: ''
   format:
-    description: 'Output format: table, json, or sarif.'
+    description: 'Output format: table, json, sarif, md, or html.'
     required: false
     default: 'sarif'
   out:
     description: 'Output file path (default: deprisk.sarif).'
     required: false
     default: 'deprisk.sarif'
+  step-summary:
+    description: 'When "true", also append a GitHub-Flavored Markdown summary to $GITHUB_STEP_SUMMARY (ADR 0063).'
+    required: false
+    default: 'false'
 
 outputs:
   exit-code:
@@ -93,6 +97,7 @@ runs:
         INPUT_MAX_DATA_AGE: ${{ inputs.max-data-age }}
         INPUT_FORMAT: ${{ inputs.format }}
         INPUT_OUT: ${{ inputs.out }}
+        INPUT_STEP_SUMMARY: ${{ inputs.step-summary }}
       run: |
         set -euo pipefail
 
@@ -151,6 +156,22 @@ runs:
         "${DEPRISK_CMD[@]}" "${ARGS[@]}"
         RC=$?
         set -e
+
+        if [ "$INPUT_STEP_SUMMARY" = "true" ] && [ -n "${GITHUB_STEP_SUMMARY:-}" ]; then
+          if [ "$INPUT_FORMAT" = "md" ] && [ -n "$INPUT_OUT" ] && [ -f "$INPUT_OUT" ]; then
+            cat "$INPUT_OUT" >> "$GITHUB_STEP_SUMMARY"
+          else
+            declare -a MD_ARGS=(ci "$INPUT_PATH" --format md)
+            [ -n "$ADV" ] && MD_ARGS+=(--advisories "$ADV")
+            [ -n "$EPSS" ] && MD_ARGS+=(--epss "$EPSS")
+            [ -n "$KEV" ] && MD_ARGS+=(--kev "$KEV")
+            [ -n "$SYMBOLS" ] && MD_ARGS+=(--symbols "$SYMBOLS")
+            [ -n "$INPUT_FAIL_ON" ] && MD_ARGS+=(--fail-on "$INPUT_FAIL_ON")
+            [ "$INPUT_ONLY_NEW" = "true" ] && MD_ARGS+=(--only-new)
+            [ -n "$INPUT_MAX_DATA_AGE" ] && MD_ARGS+=(--max-data-age "$INPUT_MAX_DATA_AGE")
+            "${DEPRISK_CMD[@]}" "${MD_ARGS[@]}" >> "$GITHUB_STEP_SUMMARY" || true
+          fi
+        fi
 
         echo "exit-code=$RC" >> "$GITHUB_OUTPUT"
         echo "output-file=$INPUT_OUT" >> "$GITHUB_OUTPUT"
