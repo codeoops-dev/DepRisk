@@ -3,6 +3,7 @@ using DepRisk.Core;
 using DepRisk.Core.Model;
 using DepRisk.Data.NuGet;
 using DepRisk.Data.Npm;
+using DepRisk.Data.PyPi;
 using DepRisk.Data.Sbom;
 
 namespace DepRisk.Data;
@@ -84,7 +85,8 @@ public static class ScanService
         if (requested is null
             || name.Equals(AssetsFileLocator.FileName, StringComparison.OrdinalIgnoreCase)
             || name.Equals(NuGetLockFileLocator.FileName, StringComparison.OrdinalIgnoreCase)
-            || name.Equals(NpmLockFileLocator.FileName, StringComparison.OrdinalIgnoreCase))
+            || name.Equals(NpmLockFileLocator.FileName, StringComparison.OrdinalIgnoreCase)
+            || PyPiLockFileLocator.IsRecognizedFileName(name))
         {
             return false;
         }
@@ -113,7 +115,11 @@ public static class ScanService
     {
         if (requested is not null)
         {
-            IReadOnlyList<string> found = requested == Ecosystem.Npm ? NpmLockFileLocator.Find(fullPath) : FindNuGet(fullPath);
+            IReadOnlyList<string> found = requested == Ecosystem.Npm
+                ? NpmLockFileLocator.Find(fullPath)
+                : requested == Ecosystem.PyPI
+                    ? PyPiLockFileLocator.Find(fullPath)
+                    : FindNuGet(fullPath);
 
             if (found.Count == 0)
             {
@@ -138,9 +144,15 @@ public static class ScanService
                 return (Ecosystem.Npm, [fullPath]);
             }
 
+            if (PyPiLockFileLocator.IsRecognizedFileName(name))
+            {
+                return (Ecosystem.PyPI, [fullPath]);
+            }
+
             throw new InvalidInputException(
                 $"'{displayPath}' is not a dependency file DepRisk recognizes by name (expected {AssetsFileLocator.FileName} or {NuGetLockFileLocator.FileName} "
-                + $"for NuGet, {NpmLockFileLocator.FileName} for npm, or bom.json, sbom.json, *.cdx.json or *.spdx.json for an SBOM). If it has another name, say what it is with --ecosystem nuget|npm.");
+                + $"for NuGet, {NpmLockFileLocator.FileName} for npm, {PyPiLockFileLocator.UvLockFileName}/{PyPiLockFileLocator.PoetryLockFileName}/{PyPiLockFileLocator.RequirementsFileName} for PyPI, "
+                + "or bom.json, sbom.json, *.cdx.json or *.spdx.json for an SBOM). If it has another name, say what it is with --ecosystem nuget|npm|pypi.");
         }
 
         if (!Directory.Exists(fullPath))
@@ -150,27 +162,42 @@ public static class ScanService
 
         IReadOnlyList<string> nuget = MergeNuGet(AssetsFileLocator.FindIn(fullPath), NuGetLockFileLocator.FindIn(fullPath));
         IReadOnlyList<string> npm = NpmLockFileLocator.FindIn(fullPath);
+        IReadOnlyList<string> pypi = PyPiLockFileLocator.FindIn(fullPath);
 
-        if (nuget.Count > 0 && npm.Count > 0)
-        {
-            throw new InvalidInputException(
-                $"'{displayPath}' has both NuGet ({DescribeNuGet(nuget)}) and npm ({npm.Count} {NpmLockFileLocator.FileName}) dependency files. "
-                + "Choose one with --ecosystem nuget or --ecosystem npm.");
-        }
-
+        List<(Ecosystem Eco, string Summary, IReadOnlyList<string> Files)> detected = [];
         if (nuget.Count > 0)
         {
-            return (Ecosystem.NuGet, nuget);
+            detected.Add((Ecosystem.NuGet, $"NuGet ({DescribeNuGet(nuget)})", nuget));
         }
 
         if (npm.Count > 0)
         {
-            return (Ecosystem.Npm, npm);
+            detected.Add((Ecosystem.Npm, $"npm ({npm.Count} {NpmLockFileLocator.FileName})", npm));
+        }
+
+        if (pypi.Count > 0)
+        {
+            detected.Add((Ecosystem.PyPI, $"PyPI ({pypi.Count} lock/requirements)", pypi));
+        }
+
+        if (detected.Count > 1)
+        {
+            string foundList = string.Join(" and ", detected.Select(d => d.Summary));
+            string choices = detected.Count == 2
+                ? $"--ecosystem {detected[0].Eco.Id} or --ecosystem {detected[1].Eco.Id}"
+                : string.Join(", ", detected.Select(d => $"--ecosystem {d.Eco.Id}"));
+            throw new InvalidInputException($"'{displayPath}' has {foundList} dependency files. Choose one with {choices}.");
+        }
+
+        if (detected.Count == 1)
+        {
+            return (detected[0].Eco, detected[0].Files);
         }
 
         throw new InvalidInputException(
-            $"no {AssetsFileLocator.FileName} or {NuGetLockFileLocator.FileName} (NuGet) or {NpmLockFileLocator.FileName} (npm) found under '{displayPath}'. "
-            + "Run 'dotnet restore' or 'npm install' first, or pass the path to the file (a CycloneDX or SPDX SBOM is read only when its path is given).");
+            $"no {AssetsFileLocator.FileName} or {NuGetLockFileLocator.FileName} (NuGet), {NpmLockFileLocator.FileName} (npm), or "
+            + $"{PyPiLockFileLocator.UvLockFileName}/{PyPiLockFileLocator.PoetryLockFileName}/{PyPiLockFileLocator.RequirementsFileName} (PyPI) found under '{displayPath}'. "
+            + "Run 'dotnet restore', 'npm install', or 'uv lock' first, or pass the path to the file (a CycloneDX or SPDX SBOM is read only when its path is given).");
     }
 
     /// <summary>
@@ -237,8 +264,10 @@ public static class ScanService
     private static string NothingFoundMessage(string displayPath, Ecosystem ecosystem) =>
         ecosystem == Ecosystem.Npm
             ? $"no {NpmLockFileLocator.FileName} found under '{displayPath}'. Run 'npm install' (or 'npm install --package-lock-only') first, or pass the path to a {NpmLockFileLocator.FileName}."
-            : $"no {AssetsFileLocator.FileName} or {NuGetLockFileLocator.FileName} found under '{displayPath}'. Run 'dotnet restore' first "
-              + $"(a {NuGetLockFileLocator.FileName} is written when the project uses lock files), or pass the path to one of these files.";
+            : ecosystem == Ecosystem.PyPI
+                ? $"no {PyPiLockFileLocator.UvLockFileName}, {PyPiLockFileLocator.PoetryLockFileName}, or {PyPiLockFileLocator.RequirementsFileName} found under '{displayPath}'. Run 'uv lock', 'poetry lock', or 'pip freeze > requirements.txt' first, or pass the path to the file."
+                : $"no {AssetsFileLocator.FileName} or {NuGetLockFileLocator.FileName} found under '{displayPath}'. Run 'dotnet restore' first "
+                  + $"(a {NuGetLockFileLocator.FileName} is written when the project uses lock files), or pass the path to one of these files.";
 
     private static Loaded Load(string file, string root, Ecosystem ecosystem)
     {
@@ -267,6 +296,39 @@ public static class ScanService
             string? packageJson = File.Exists(manifestPath) ? manifestDisplay : null;
             List<(string Digest, string Name)> extra = manifestBytes is null ? [] : [(Digest.Sha256Hex(manifestBytes), manifestDisplay)];
             return new Loaded(npm with { ProjectFile = packageJson }, Digest.Sha256Hex(bytes), extra);
+        }
+
+        if (ecosystem == Ecosystem.PyPI)
+        {
+            string pyFallback = Path.GetFileName(fileDirectory) is { Length: > 0 } pyName ? pyName : "unknown";
+            string fileName = Path.GetFileName(file);
+            string pyProjectPath = Path.Combine(fileDirectory, "pyproject.toml");
+            string pyProjectDisplay = directoryPart + "pyproject.toml";
+            string? manifestFile = File.Exists(pyProjectPath) ? pyProjectDisplay : null;
+
+            if (fileName.Contains("uv.lock", StringComparison.OrdinalIgnoreCase)
+                || json.Contains("[[package]]", StringComparison.Ordinal) && json.Contains("source = {", StringComparison.Ordinal))
+            {
+                ProjectGraph uvGraph = UvLockParser.Parse(json, display, pyFallback);
+                return new Loaded(uvGraph with { ProjectFile = manifestFile }, Digest.Sha256Hex(bytes), []);
+            }
+
+            if (fileName.Contains("poetry.lock", StringComparison.OrdinalIgnoreCase)
+                || json.Contains("[[package]]", StringComparison.Ordinal))
+            {
+                byte[]? pyProjectBytes = null;
+                ProjectGraph poetryGraph = PoetryLockParser.Parse(json, display, pyFallback, () =>
+                {
+                    pyProjectBytes = ReadManifest(pyProjectPath, pyProjectDisplay);
+                    return pyProjectBytes is null ? null : DecodeText(pyProjectBytes);
+                });
+
+                List<(string Digest, string Name)> extraPy = pyProjectBytes is null ? [] : [(Digest.Sha256Hex(pyProjectBytes), pyProjectDisplay)];
+                return new Loaded(poetryGraph with { ProjectFile = manifestFile }, Digest.Sha256Hex(bytes), extraPy);
+            }
+
+            ProjectGraph reqGraph = RequirementsTxtParser.Parse(json, display, pyFallback);
+            return new Loaded(reqGraph with { ProjectFile = manifestFile ?? display }, Digest.Sha256Hex(bytes), []);
         }
 
         if (Path.GetFileName(file).Equals(NuGetLockFileLocator.FileName, StringComparison.OrdinalIgnoreCase))

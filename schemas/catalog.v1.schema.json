@@ -12,7 +12,7 @@
     },
     "ecosystem": {
       "type": "string",
-      "enum": ["nuget", "npm"]
+      "enum": ["nuget", "npm", "pypi"]
     },
     "generatedAt": {
       "type": ["string", "null"]

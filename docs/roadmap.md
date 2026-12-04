@@ -109,6 +109,14 @@ Items that wait for real data and are not scheduled until it exists: the micro-a
 3. **S51 (DONE, ADR 0052):** official multi-stage non-root Docker image on GHCR (`ghcr.io/codeoops-dev/deprisk`, `linux/amd64`, Option C) bundling `deprisk`, `deprisk-reach` (ADR 0034 SHA-256 verified), and `deprisk-kernel`, with `--network none` CI smoke tests and OCI build provenance attestation.
 4. **S52 (DONE):** recorded dogfooding & distribution validation results (`docs/validation-results/README.md`) and `1.1.0` release.
 
+## v1.2: additional ecosystems and empirical calibration
+
+**In progress:**
+
+1. **S53 (DONE, ADR 0053):** Python / PyPI ecosystem support (`--ecosystem pypi`, `uv.lock`, `poetry.lock`, pinned `requirements.txt`, PEP 440 versions/ranges, PEP 503 normalization, OSV `PyPI` matching, hypergraph, `pkg:pypi` SBOM/OpenVEX, and schema contract tests).
+2. **S54 (ADR 0054):** Rust / Cargo and/or Go ecosystem support.
+3. **S55:** labeled real-world benchmark dataset and calibrated risk parameters (`deprisk bench calibrate`).
+
 ## Rules that stay true in every phase
 
 Offline analysis, no execution of scanned code, every command audited, every output deterministic and schema-validated, and no verdict quieter than the evidence for it.

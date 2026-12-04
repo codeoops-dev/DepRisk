@@ -20,23 +20,29 @@ public static class HypergraphBuilder
             .Select(p => new ProjectHypergraph(
                 p.Name,
                 p.ProjectFile,
-                p.Targets.Select(t => scan.Ecosystem == Ecosystem.Npm.Id ? NpmHypergraphBuilder.BuildTarget(p.Name, t) : BuildTarget(p.Name, t)).ToList()))
+                p.Targets.Select(t => scan.Ecosystem == Ecosystem.Npm.Id
+                    ? NpmHypergraphBuilder.BuildTarget(p.Name, t)
+                    : BuildTarget(p.Name, t, Ecosystem.TryFromId(scan.Ecosystem, out Ecosystem? eco) && eco is not null ? eco : Ecosystem.NuGet)).ToList()))
             .ToList();
 
         return new HypergraphResult(HypergraphResult.CurrentSchemaVersion, scan.Tool, scan.Ecosystem, projects);
     }
 
     /// <summary>Builds the hypergraph of one NuGet target. For npm see <see cref="NpmHypergraphBuilder"/>; <see cref="Build"/> picks by ecosystem.</summary>
-    public static TargetHypergraph BuildTarget(string projectName, TargetGraph target)
+    public static TargetHypergraph BuildTarget(string projectName, TargetGraph target) =>
+        BuildTarget(projectName, target, Ecosystem.NuGet);
+
+    public static TargetHypergraph BuildTarget(string projectName, TargetGraph target, Ecosystem ecosystem)
     {
         ArgumentNullException.ThrowIfNull(projectName);
         ArgumentNullException.ThrowIfNull(target);
+        ArgumentNullException.ThrowIfNull(ecosystem);
 
         Dictionary<string, ResolvedPackage> resolved = new(StringComparer.OrdinalIgnoreCase);
 
         foreach (ResolvedPackage package in target.Packages)
         {
-            resolved[package.Id] = package;
+            resolved[ecosystem.NormalizePackageName(package.Id)] = package;
         }
 
         List<HypergraphNode> nodes = target.Packages
@@ -59,7 +65,8 @@ public static class HypergraphBuilder
                 "project",
                 projectName,
                 direct.Select(p => (p.Id, p.Requested)),
-                resolved));
+                resolved,
+                ecosystem));
         }
 
         foreach (ResolvedPackage package in target.Packages
@@ -72,7 +79,8 @@ public static class HypergraphBuilder
                 "package",
                 $"{package.Id}@{package.Version}",
                 package.Dependencies.Select(d => (d.Id, (string?)d.Range)),
-                resolved));
+                resolved,
+                ecosystem));
         }
 
         return new TargetHypergraph(target.Name, nodes, edges, Stats(nodes, edges));
@@ -83,11 +91,12 @@ public static class HypergraphBuilder
         string kind,
         string owner,
         IEnumerable<(string Package, string? Range)> requires,
-        Dictionary<string, ResolvedPackage> resolved)
+        Dictionary<string, ResolvedPackage> resolved,
+        Ecosystem ecosystem)
     {
         List<Requirement> requirements = requires
             .OrderBy(r => r.Package, StringComparer.OrdinalIgnoreCase)
-            .Select(r => Check(r.Package, r.Range, resolved))
+            .Select(r => Check(r.Package, r.Range, resolved, ecosystem))
             .ToList();
 
         // The scope is the package ids the hyperedge constrains: for a package hyperedge that includes the owner's own id.
@@ -111,11 +120,24 @@ public static class HypergraphBuilder
         return new Hyperedge(id, kind, owner, scope, requirements, satisfied);
     }
 
-    private static Requirement Check(string package, string? range, Dictionary<string, ResolvedPackage> resolved)
+    private static Requirement Check(string package, string? range, Dictionary<string, ResolvedPackage> resolved, Ecosystem ecosystem)
     {
-        if (!resolved.TryGetValue(package, out ResolvedPackage? found))
+        if (!resolved.TryGetValue(ecosystem.NormalizePackageName(package), out ResolvedPackage? found))
         {
             return new Requirement(package, range, null, null);
+        }
+
+        if (ecosystem == Ecosystem.PyPI)
+        {
+            if (!Pep440Version.TryParse(found.Version, out Pep440Version? pepVersion)
+                || pepVersion is null
+                || !Pep440VersionRange.TryParse(range, out Pep440VersionRange? pepRange)
+                || pepRange is null)
+            {
+                return new Requirement(package, range, found.Version, null);
+            }
+
+            return new Requirement(package, range, found.Version, pepRange.Contains(pepVersion));
         }
 
         if (!NuGetVersion.TryParse(found.Version, out NuGetVersion? version)

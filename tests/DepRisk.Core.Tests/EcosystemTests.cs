@@ -14,12 +14,14 @@ public class EcosystemTests
         Assert.Equal("NuGet", nuget!.OsvName);
         Assert.True(Ecosystem.TryFromId("npm", out Ecosystem? npm));
         Assert.Equal("npm", npm!.OsvName);
+        Assert.True(Ecosystem.TryFromId("pypi", out Ecosystem? pypi));
+        Assert.Equal("PyPI", pypi!.OsvName);
 
         Assert.False(Ecosystem.TryFromId("NuGet", out _));
         Assert.False(Ecosystem.TryFromId("auto", out _));
         Assert.False(Ecosystem.TryFromId("", out _));
         Assert.False(Ecosystem.TryFromId(null, out _));
-        Assert.Throws<ArgumentException>(() => Ecosystem.FromId("pypi"));
+        Assert.Throws<ArgumentException>(() => Ecosystem.FromId("maven"));
     }
 
     [Theory]

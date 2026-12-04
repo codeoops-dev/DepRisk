@@ -200,6 +200,43 @@ jobs:
           print("npm graph matches the schema; nested resolution OK")
           PY
 
+      # Contract test: Python / PyPI lockfiles (uv.lock, poetry.lock, requirements.txt) through scan, graph, match, and rank (ADR 0053).
+      - name: PyPI outputs match the schemas
+        if: runner.os == 'Linux'
+        run: |
+          adv="$(mktemp -d)"
+          cat > "$adv/DEPRISK-CI-PYPI-0001.json" <<'JSON'
+          {
+            "id": "DEPRISK-CI-PYPI-0001",
+            "summary": "Synthetic PyPI advisory used by the CI contract test",
+            "database_specific": { "severity": "HIGH" },
+            "affected": [
+              {
+                "package": { "ecosystem": "PyPI", "name": "urllib3" },
+                "ranges": [ { "type": "ECOSYSTEM", "events": [ { "introduced": "2.0.0" }, { "fixed": "2.0.7" } ] } ]
+              }
+            ]
+          }
+          JSON
+          cli="dotnet run --no-build -c Release --project src/DepRisk.Cli --"
+          $cli scan tests/fixtures/pypi/uv.lock.fixture --ecosystem pypi --format json --out pypi-scan.json
+          $cli graph tests/fixtures/pypi/poetry.lock.fixture --ecosystem pypi --format json --out pypi-graph.json
+          $cli match tests/fixtures/pypi/uv.lock.fixture --ecosystem pypi --advisories "$adv" --format json --out pypi-findings.json
+          $cli rank tests/fixtures/pypi/requirements.fixture.txt --ecosystem pypi --advisories "$adv" --format json --out pypi-ranking.json
+          python3 -m check_jsonschema --schemafile schemas/scan-result.v1.schema.json pypi-scan.json
+          python3 -m check_jsonschema --schemafile schemas/graph.v1.schema.json pypi-graph.json
+          python3 -m check_jsonschema --schemafile schemas/findings.v1.schema.json pypi-findings.json
+          python3 -m check_jsonschema --schemafile schemas/ranking.v1.schema.json pypi-ranking.json
+          python3 - <<'PY'
+          import json
+          findings = json.load(open("pypi-findings.json", encoding="utf-8"))
+          assert findings["ecosystem"] == "pypi", findings["ecosystem"]
+          assert [f["package"]["id"] for f in findings["findings"]] == ["urllib3"], findings["findings"]
+          graph = json.load(open("pypi-graph.json", encoding="utf-8"))
+          assert graph["ecosystem"] == "pypi" and graph["projects"][0]["targets"][0]["stats"]["violated"] == 0, graph
+          print("PyPI scan, graph, match, and rank match the schemas")
+          PY
+
       # Contract test: SARIF for this repository's own projects must validate against the official SARIF 2.1.0 schema,
       # which is fetched here and pinned by its SHA-256, and the policy gate must behave.
       - name: SARIF output validates against the official schema, and the policy gate works

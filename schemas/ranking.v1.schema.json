@@ -45,7 +45,8 @@
     "ecosystem": {
       "enum": [
         "nuget",
-        "npm"
+        "npm",
+        "pypi"
       ]
     },
     "method": {

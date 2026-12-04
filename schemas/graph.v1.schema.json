@@ -36,7 +36,8 @@
     "ecosystem": {
       "enum": [
         "nuget",
-        "npm"
+        "npm",
+        "pypi"
       ]
     },
     "projects": {

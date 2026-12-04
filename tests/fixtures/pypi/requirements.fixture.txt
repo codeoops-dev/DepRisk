@@ -1,0 +1,6 @@
+# Sample pinned requirements fixture
+Django==4.2.7
+requests[security]==2.31.0 ; python_version >= "3.8"
+urllib3==2.0.4 \
+    --hash=sha256:0000000000000000000000000000000000000000000000000000000000000000
+unpinned-lib>=1.0

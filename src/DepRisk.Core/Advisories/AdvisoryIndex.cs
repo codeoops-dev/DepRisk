@@ -49,10 +49,12 @@ public sealed class AdvisoryIndex
                     continue;
                 }
 
-                if (!index._byPackage.TryGetValue(affected.Name, out List<Entry>? entries))
+                string normalizedName = ecosystem.NormalizePackageName(affected.Name);
+
+                if (!index._byPackage.TryGetValue(normalizedName, out List<Entry>? entries))
                 {
                     entries = [];
-                    index._byPackage[affected.Name] = entries;
+                    index._byPackage[normalizedName] = entries;
                 }
 
                 entries.Add(new Entry(advisory, Compile(affected, ecosystem)));
@@ -74,7 +76,9 @@ public sealed class AdvisoryIndex
         ArgumentNullException.ThrowIfNull(packageId);
         ArgumentNullException.ThrowIfNull(version);
 
-        if (!_byPackage.TryGetValue(packageId, out List<Entry>? entries))
+        string normalizedId = Ecosystem.NormalizePackageName(packageId);
+
+        if (!_byPackage.TryGetValue(normalizedId, out List<Entry>? entries))
         {
             return [];
         }

@@ -514,7 +514,7 @@ public sealed class SbomParserTests
         string json = CycloneDx("""
             [ { "bom-ref": "a", "name": "a", "purl": "pkg:npm/a@1.0.0" },
               { "bom-ref": "m", "name": "m", "purl": "pkg:maven/org.x/m@1.0.0" },
-              { "bom-ref": "p", "name": "p", "purl": "pkg:pypi/p@1.0.0" },
+              { "bom-ref": "p", "name": "p", "purl": "pkg:gem/p@1.0.0" },
               { "bom-ref": "n", "name": "n", "version": "1.0.0" } ]
             """);
 
@@ -533,7 +533,9 @@ public sealed class SbomParserTests
             """, """[ { "ref": "root", "dependsOn": [ "a", "n" ] } ]""");
 
         InvalidInputException error = Assert.Throws<InvalidInputException>(() => Parse(json));
-        Assert.Contains("both NuGet and npm", error.Message);
+        Assert.Contains("multiple ecosystems", error.Message);
+        Assert.Contains("NuGet", error.Message);
+        Assert.Contains("npm", error.Message);
         Assert.Contains("--ecosystem", error.Message);
 
         Assert.Equal("a", Packages(Parse(json, Ecosystem.Npm).Graph).Single().Id);
@@ -553,7 +555,7 @@ public sealed class SbomParserTests
     {
         string json = CycloneDx("""[ { "bom-ref": "m", "purl": "pkg:maven/org.x/m@1.0.0" } ]""");
 
-        Assert.Contains("no NuGet or npm components", Assert.Throws<InvalidInputException>(() => Parse(json)).Message);
+        Assert.Contains("no NuGet, npm, or PyPI components", Assert.Throws<InvalidInputException>(() => Parse(json)).Message);
     }
 
     [Fact]

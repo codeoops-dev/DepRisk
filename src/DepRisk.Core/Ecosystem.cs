@@ -1,32 +1,43 @@
+using System.Text;
 using DepRisk.Core.Versioning;
 
 namespace DepRisk.Core;
 
 /// <summary>
 /// A package ecosystem DepRisk can read: how it is named in result files, how OSV names it, and which version
-/// strings count as valid for it. Ecosystems are a closed set (ADR 0010); adding one is a deliberate change.
+/// strings count as valid for it. Ecosystems are a closed set (ADR 0010, ADR 0053); adding one is a deliberate change.
 /// </summary>
 public sealed class Ecosystem
 {
-    /// <summary>NuGet: <c>project.assets.json</c>, versions are NuGet versions (SemVer 2 plus an optional fourth part).</summary>
-    public static readonly Ecosystem NuGet = new("nuget", "NuGet", "NuGet", strictSemVer: false);
+    private enum VersionKind
+    {
+        NuGet,
+        StrictSemVer,
+        Pep440,
+    }
+
+    /// <summary>NuGet: <c>project.assets.json</c> or <c>packages.lock.json</c>, versions are NuGet versions (SemVer 2 plus an optional fourth part).</summary>
+    public static readonly Ecosystem NuGet = new("nuget", "NuGet", "NuGet", VersionKind.NuGet);
 
     /// <summary>npm: <c>package-lock.json</c>, versions are strict SemVer 2.0 (exactly three numeric parts).</summary>
-    public static readonly Ecosystem Npm = new("npm", "npm", "npm", strictSemVer: true);
+    public static readonly Ecosystem Npm = new("npm", "npm", "npm", VersionKind.StrictSemVer);
 
-    private readonly bool _strictSemVer;
+    /// <summary>PyPI: <c>uv.lock</c>, <c>poetry.lock</c>, or pinned <c>requirements.txt</c>, versions follow PEP 440 (ADR 0053).</summary>
+    public static readonly Ecosystem PyPI = new("pypi", "PyPI", "PyPI", VersionKind.Pep440);
 
-    private Ecosystem(string id, string osvName, string displayName, bool strictSemVer)
+    private readonly VersionKind _versionKind;
+
+    private Ecosystem(string id, string osvName, string displayName, VersionKind versionKind)
     {
         Id = id;
         OsvName = osvName;
         DisplayName = displayName;
-        _strictSemVer = strictSemVer;
+        _versionKind = versionKind;
     }
 
-    public static IReadOnlyList<Ecosystem> All { get; } = [NuGet, Npm];
+    public static IReadOnlyList<Ecosystem> All { get; } = [NuGet, Npm, PyPI];
 
-    /// <summary>The identifier used in result files and on the command line (<c>nuget</c>, <c>npm</c>).</summary>
+    /// <summary>The identifier used in result files and on the command line (<c>nuget</c>, <c>npm</c>, <c>pypi</c>).</summary>
     public string Id { get; }
 
     /// <summary>The ecosystem name OSV uses in <c>affected[].package.ecosystem</c> (matched exactly, ignoring case).</summary>
@@ -48,16 +59,70 @@ public sealed class Ecosystem
             : throw new ArgumentException($"'{id}' is not a known ecosystem.", nameof(id));
 
     /// <summary>
-    /// Parses a version of this ecosystem. For npm the text must be a valid SemVer 2.0 version: three numeric parts without
-    /// leading zeros, numeric prerelease identifiers without leading zeros, no leading "v", no ranges. Ordering and equality
-    /// use <see cref="NuGetVersion"/>, which implements SemVer 2.0 precedence; the one known difference is that it compares
-    /// alphanumeric prerelease identifiers ignoring case, where SemVer compares them as plain ASCII (ADR 0010).
+    /// Canonical package name key for matching across lockfiles and advisories. For PyPI this applies PEP 503
+    /// normalization (lowercase, any run of <c>[-_.]</c> collapsed to a single <c>-</c>); for NuGet and npm it returns
+    /// <paramref name="name"/> unchanged.
+    /// </summary>
+    public string NormalizePackageName(string name)
+    {
+        ArgumentNullException.ThrowIfNull(name);
+        return _versionKind == VersionKind.Pep440 ? NormalizePep503(name) : name;
+    }
+
+    /// <summary>PEP 503 canonical PyPI package name: lowercase with runs of <c>[-_.]</c> collapsed to <c>-</c>.</summary>
+    public static string NormalizePep503(string name)
+    {
+        ArgumentNullException.ThrowIfNull(name);
+
+        StringBuilder sb = new(name.Length);
+        bool inSep = false;
+
+        foreach (char c in name.Trim())
+        {
+            if (c is '-' or '_' or '.')
+            {
+                if (!inSep && sb.Length > 0)
+                {
+                    sb.Append('-');
+                    inSep = true;
+                }
+            }
+            else
+            {
+                sb.Append(char.ToLowerInvariant(c));
+                inSep = false;
+            }
+        }
+
+        if (sb.Length > 0 && sb[^1] == '-')
+        {
+            sb.Length--;
+        }
+
+        return sb.ToString();
+    }
+
+    /// <summary>
+    /// Parses a version of this ecosystem. For npm the text must be a valid SemVer 2.0 version; for PyPI it must be a
+    /// valid PEP 440 version (projected into <see cref="NuGetVersion"/> for shared APIs, while <see cref="Pep440Version"/>
+    /// handles exact PEP 440 ordering in advisory matching and hypergraph checks).
     /// </summary>
     public bool TryParseVersion(string? text, out NuGetVersion? version)
     {
         version = null;
 
-        if (_strictSemVer && !IsStrictSemVer(text))
+        if (_versionKind == VersionKind.Pep440)
+        {
+            if (!Pep440Version.TryParse(text, out Pep440Version? pep) || pep is null)
+            {
+                return false;
+            }
+
+            version = pep.ToNuGetProjection();
+            return true;
+        }
+
+        if (_versionKind == VersionKind.StrictSemVer && !IsStrictSemVer(text))
         {
             return false;
         }

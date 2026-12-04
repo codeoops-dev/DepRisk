@@ -125,10 +125,14 @@ public static class OpenVexWriter
         return statement;
     }
 
-    /// <summary>A Package URL (https://github.com/package-url/purl-spec): <c>pkg:nuget/Id@Version</c>, <c>pkg:npm/%40scope/name@Version</c>.</summary>
+    /// <summary>A Package URL (https://github.com/package-url/purl-spec): <c>pkg:nuget/Id@Version</c>, <c>pkg:npm/%40scope/name@Version</c>, <c>pkg:pypi/name@Version</c>.</summary>
     public static string PackageUrl(string ecosystem, string id, string version)
     {
-        string type = ecosystem == Ecosystem.Npm.Id ? "npm" : "nuget";
+        string type = ecosystem == Ecosystem.Npm.Id
+            ? "npm"
+            : ecosystem == Ecosystem.PyPI.Id
+                ? "pypi"
+                : "nuget";
         string name = string.Join('/', id.Split('/').Select(Uri.EscapeDataString));
 
         return new StringBuilder("pkg:").Append(type).Append('/').Append(name).Append('@').Append(Uri.EscapeDataString(version)).ToString();

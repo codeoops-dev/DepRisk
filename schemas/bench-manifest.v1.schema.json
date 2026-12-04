@@ -129,7 +129,8 @@
           "ecosystem": {
             "enum": [
               "nuget",
-              "npm"
+              "npm",
+        "pypi"
             ]
           },
           "entrypoints": {

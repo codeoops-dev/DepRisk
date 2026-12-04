@@ -2,6 +2,7 @@ using System.Text.Json;
 using DepRisk.Core;
 using DepRisk.Core.Model;
 using DepRisk.Data.Npm;
+using DepRisk.Data.PyPi;
 
 namespace DepRisk.Data.Sbom;
 
@@ -385,6 +386,7 @@ public static class SbomParser
         {
             "nuget" => Ecosystem.NuGet,
             "npm" => Ecosystem.Npm,
+            "pypi" => Ecosystem.PyPI,
             _ => null,
         };
 
@@ -396,13 +398,16 @@ public static class SbomParser
         string id = purl.Namespace is null ? purl.Name : purl.Namespace + "/" + purl.Name;
         bool validId = ecosystem == Ecosystem.Npm
             ? NpmLockParser.IsValidPackageName(id)
-            : purl.Namespace is null && id.Length is > 0 and <= MaxIdLength && !id.Any(c => char.IsControl(c) || char.IsWhiteSpace(c) || c is '/' or '\\');
+            : ecosystem == Ecosystem.PyPI
+                ? purl.Namespace is null && RequirementsTxtParser.IsValidPyPiPackageName(id)
+                : purl.Namespace is null && id.Length is > 0 and <= MaxIdLength && !id.Any(c => char.IsControl(c) || char.IsWhiteSpace(c) || c is '/' or '\\');
 
         if (!validId)
         {
             throw new InvalidInputException($"{displayPath}: the package URL '{SafeText.Clean(purlText, 100)}' has an invalid {ecosystem.DisplayName} package name.");
         }
 
+        string canonicalId = ecosystem.NormalizePackageName(id);
         string? version = purl.Version ?? declaredVersion;
 
         if (version is not null && (version.Length > MaxVersionLength || version.Any(c => char.IsControl(c) || char.IsWhiteSpace(c))))
@@ -410,7 +415,7 @@ public static class SbomParser
             throw new InvalidInputException($"{displayPath}: the package URL '{SafeText.Clean(purlText, 100)}' has an invalid version.");
         }
 
-        component = new Component(reference, ecosystem, id, string.IsNullOrEmpty(version) ? UnknownVersion : UrlCredentials.Mask(version));
+        component = new Component(reference, ecosystem, canonicalId, string.IsNullOrEmpty(version) ? UnknownVersion : UrlCredentials.Mask(version));
         return true;
     }
 
@@ -435,9 +440,9 @@ public static class SbomParser
 
         return present.Count switch
         {
-            0 => throw new InvalidInputException($"{displayPath}: the SBOM has no NuGet or npm components (components with a package URL of type nuget or npm)."),
+            0 => throw new InvalidInputException($"{displayPath}: the SBOM has no NuGet, npm, or PyPI components (components with a package URL of type nuget, npm, or pypi)."),
             1 => present[0],
-            _ => throw new InvalidInputException($"{displayPath}: the SBOM has both NuGet and npm components. Choose one with --ecosystem nuget or --ecosystem npm."),
+            _ => throw new InvalidInputException($"{displayPath}: the SBOM has multiple ecosystems ({string.Join(", ", present.Select(e => e.DisplayName))}). Choose one with {string.Join(", ", present.Select(e => $"--ecosystem {e.Id}")) }."),
         };
     }
 
