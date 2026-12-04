@@ -177,6 +177,7 @@ public sealed partial class DocsConsistencyTests
             "Not built yet: the optimizer, the SPARK kernel",
             "*(Planned with the bundles.)*",
             "Option B: prebuilt binaries (planned)",
+            "Option C: Docker (planned)",
         })
         {
             Assert.DoesNotContain(stale, readme);

@@ -988,3 +988,58 @@ jobs:
           test "${{ steps.deprisk.outputs.exit-code }}" = "0"
           test -s /tmp/ga-out.sarif
           grep -q "DEPRISK-EXAMPLE-0001" /tmp/ga-out.sarif
+
+  # Multi-stage non-root Docker image smoke test (Option C, ADR 0052).
+  docker-smoke:
+    name: Docker image (build, non-root, offline smoke)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: docker/setup-buildx-action@v3
+
+      - name: Build Docker image
+        uses: docker/build-push-action@v6
+        with:
+          context: .
+          platforms: linux/amd64
+          load: true
+          tags: deprisk:ci
+          cache-from: type=gha
+          cache-to: type=gha,mode=max
+
+      - name: Verify non-root user, CLI, bundled analyzer, and SPARK kernel (--network none)
+        run: |
+          set -euo pipefail
+
+          uid="$(docker run --rm --network none --entrypoint id deprisk:ci -u)"
+          echo "Container UID: $uid"
+          test "$uid" != "0"
+
+          docker run --rm --network none deprisk:ci --version
+          docker run --rm --network none deprisk:ci doctor --format json | tee docker-doctor.json
+          grep -q "deprisk-reach" docker-doctor.json
+
+          docker run --rm --network none \
+            -v "$PWD/tests/fixtures/reach:/work:ro" \
+            deprisk:ci reach /work/assets \
+            --advisories /work/osv \
+            --symbols /work/symbols \
+            --source /work/csharp \
+            --format json | tee docker-reach.json
+          grep -q '"label": "reachable"' docker-reach.json
+
+          kernel_out="$(docker run --rm --network none -i --entrypoint /opt/deprisk/deprisk-kernel deprisk:ci <<'EOF'
+          KERNEL_INPUT 1
+          COUNTS 1 1 0 0 1 1
+          BUDGET 120 60
+          PKG 1 2 2 0
+          CAND 1 1 0
+          CAND 1 2 60
+          FIX 1 1 2
+          CLAIM 1
+          END
+          EOF
+          )"
+          echo "Container SPARK kernel: $kernel_out"
+          test "$kernel_out" = "ACCEPT"

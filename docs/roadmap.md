@@ -106,7 +106,7 @@ Items that wait for real data and are not scheduled until it exists: the micro-a
 
 1. **S49 (DONE, ADR 0050):** automated GitHub Releases on `v*` tags (`release.yml` `github-release` job with `SHA256SUMS` and `--generate-notes`), live Shields.io version/download/CI badges in `README.md`, and zero-telemetry weekly public metrics snapshot workflow (`metrics-snapshot.yml`).
 2. **S50 (DONE, ADR 0051):** standalone self-contained native archives (`linux-x64`, `osx-arm64`, `win-x64`) with bundled Rust reachability analyzer (ADR 0034 SHA-256 verified) and GNATprove-verified `deprisk-kernel` (`linux-x64`), `SHA256SUMS`, and build provenance attestations (Option B).
-3. **S51 (ADR 0052):** official multi-stage non-root Docker image on GHCR (`ghcr.io/codeoops-dev/deprisk`, Option C).
+3. **S51 (DONE, ADR 0052):** official multi-stage non-root Docker image on GHCR (`ghcr.io/codeoops-dev/deprisk`, `linux/amd64`, Option C) bundling `deprisk`, `deprisk-reach` (ADR 0034 SHA-256 verified), and `deprisk-kernel`, with `--network none` CI smoke tests and OCI build provenance attestation.
 4. **S52:** real-world validation results under `docs/validation-results/` and `1.1.0` release.
 
 ## Rules that stay true in every phase
