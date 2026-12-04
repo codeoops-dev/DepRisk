@@ -64,3 +64,7 @@ The harness writes a complete, audit-logged evidence folder:
 - Never edit `validation-report.md`, `rank.json`, `plan.json`, or `verdict.json` by hand.
 - Always record the exact feed SHA-256 digests (`advisoriesDigest`, `catalogDigest`, `planDigest`) and DepRisk version (`deprisk --version`).
 - Report negative results (missing symbols, false positives, unfixable transitive pins) alongside positive results.
+
+## 5. Published validation reports
+
+Reproducible dogfooding and distribution verification reports are recorded in [docs/validation-results/README.md](validation-results/README.md).

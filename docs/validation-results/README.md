@@ -1,0 +1,51 @@
+# Validation Results
+
+This directory records reproducible, untouched validation runs produced with DepRisk (see [docs/real-world-validation.md](../real-world-validation.md) for the full protocol and honesty rules).
+
+> **Honesty rule:** No accuracy, precision/recall, or benchmark figure is ever hand-written here. Statistical benchmark results belong under `benchmarks/results/` once a real labeled dataset is run with `deprisk bench` (planned for `v1.2.0`).
+
+---
+
+## 1. DepRisk `1.1.0` Self-Validation (Dogfooding & Distribution Matrix)
+
+Recorded on `2026-12-04` using DepRisk `1.1.0` with **zero network calls** during analysis.
+
+### A. Self-scan & hypergraph checks (NuGet & npm lockfiles)
+
+| Target | Ecosystem | Projects / Targets | Resolved Packages | Hyperedges | Violated Constraints |
+|---|---|---:|---:|---:|---:|
+| DepRisk product assemblies (`src/`) | NuGet | 5 targets | 3 internal refs (0 external NuGet packages) | 1 | 0 |
+| `tests/fixtures/npm/simple.package-lock.json` | npm | 1 target | 26 | 7 | 0 |
+| `tests/fixtures/npm/workspaces.package-lock.json` | npm | 1 target | 5 | 3 | 0 |
+
+Reproduce locally:
+
+```bash
+dotnet restore
+deprisk scan . --format json
+deprisk graph . --format json
+deprisk scan tests/fixtures/npm/simple.package-lock.json --ecosystem npm --format json
+deprisk graph tests/fixtures/npm/simple.package-lock.json --ecosystem npm --format json
+```
+
+### B. Multi-channel distribution & offline verification matrix (`1.1.0`)
+
+Every release artifact is smoke-tested in CI prior to publication:
+
+| Channel | Target Platforms | Verified Offline Behavior | Integrity / Proof Gate |
+|---|---|---|---|
+| **Option A: NuGet Global Tool** (`DepRisk.Cli`) | 7 platforms (`linux-x64`, `linux-musl-x64`, `linux-arm64`, `osx-x64`, `osx-arm64`, `win-x64`, `win-arm64`) | `deprisk doctor`, C# & npm `reach` with bundled `deprisk-reach` | Run-time SHA-256 tamper test exits `3` (ADR 0034); OIDC Trusted Publishing + build provenance |
+| **Option B: Standalone Archives** (`GitHub Releases`) | `linux-x64`, `osx-arm64`, `win-x64` | `DOTNET_ROOT="" ./deprisk --version`, `doctor`, C# `reach` (+ `deprisk-kernel` `ACCEPT` on Linux) | Embedded SHA-256 (ADR 0034), `SHA256SUMS`, build provenance (ADR 0051) |
+| **Option C: Official Docker Image** (`ghcr.io/codeoops-dev/deprisk`) | `linux/amd64` | Non-root UID `10001`, `--network none`, `doctor`, C# `reach`, statically-linked `deprisk-kernel` (`ACCEPT`) | Embedded SHA-256 (ADR 0034), OCI build provenance (ADR 0052) |
+| **Formal Verification Kernel** (`kernel/spark/`) | Ada/SPARK (`GNATprove`) | E2E C# CLI `plan` → `verify --kernel` (`ACCEPT` on valid plan, exit `2` on tampered cost) → `apply --write` | `gnatprove --mode=prove --level=2 --warnings=error` (0 unproven VCs, P1–P6, ADR 0045) |
+
+---
+
+## 2. Running on Your Own Repositories
+
+To generate and archive a full validation report (including OSV matching, EPSS/KEV ranking, reachability, MILP+CVaR planning, Ada/SPARK verification, and signed audit log verification) on an external NuGet or npm repository, run:
+
+- Windows: `.\scripts\validate-real-project.ps1`
+- Linux / macOS: `./scripts/validate-real-project.sh`
+
+See [docs/real-world-validation.md](../real-world-validation.md) for feed URLs and exact invocation flags.

@@ -12,7 +12,7 @@ inputs:
     required: false
     default: '.'
   version:
-    description: 'DepRisk.Cli NuGet package version to install (leave empty for latest prerelease).'
+    description: 'DepRisk.Cli NuGet package version to install (leave empty for latest stable release).'
     required: false
     default: ''
   cli-path:
@@ -105,7 +105,7 @@ runs:
           if [ -n "$INPUT_VERSION" ]; then
             dotnet tool install DepRisk.Cli --tool-path "$TOOL_DIR" --version "$INPUT_VERSION" >/dev/null
           else
-            dotnet tool install DepRisk.Cli --tool-path "$TOOL_DIR" --prerelease >/dev/null
+            dotnet tool install DepRisk.Cli --tool-path "$TOOL_DIR" >/dev/null
           fi
           DEPRISK_CMD=("$TOOL_DIR/deprisk")
         fi
