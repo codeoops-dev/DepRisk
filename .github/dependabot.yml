@@ -4,16 +4,40 @@ updates:
     directory: "/"
     schedule:
       interval: "weekly"
+    open-pull-requests-limit: 5
+    groups:
+      # Group GitHub Actions updates into one weekly PR instead of one per action.
+      github-actions:
+        patterns:
+          - "*"
+
   - package-ecosystem: "nuget"
     directory: "/"
     schedule:
       interval: "weekly"
+    open-pull-requests-limit: 5
+    groups:
+      # Product assemblies have zero NuGet dependencies; group all test-project packages
+      # so Dependabot opens one PR instead of duplicating across every test .csproj.
+      dotnet-test-dependencies:
+        patterns:
+          - "Microsoft.NET.Test.Sdk"
+          - "coverlet.collector"
+          - "xunit*"
+
   - package-ecosystem: "cargo"
     directory: "/analyzers/reach"
     schedule:
       interval: "weekly"
+    open-pull-requests-limit: 5
     groups:
       # The grammar and the runtime move together; one pull request, one CI run.
       tree-sitter:
         patterns:
+          - "tree-sitter*"
+      # Group remaining Rust crates (serde, serde_json, sha2, etc.) into one PR.
+      rust-crates:
+        patterns:
+          - "*"
+        exclude-patterns:
           - "tree-sitter*"

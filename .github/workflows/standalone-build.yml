@@ -35,7 +35,7 @@ jobs:
       - name: Prove P1-P6 with GNATprove (zero unproven VCs)
         run: alr -n exec -- gnatprove -P deprisk_kernel.gpr --mode=prove --level=2 --warnings=error
 
-      - uses: actions/upload-artifact@v6
+      - uses: actions/upload-artifact@v7
         with:
           name: spark-kernel-linux-x64
           path: kernel/spark/bin/deprisk-kernel
@@ -61,14 +61,14 @@ jobs:
           dotnet-version: 10.0.x
 
       - name: Download matching Rust reachability analyzer
-        uses: actions/download-artifact@v7
+        uses: actions/download-artifact@v8
         with:
           name: analyzer-${{ matrix.rid }}
           path: src/DepRisk.Cli/analyzers/${{ matrix.rid }}
 
       - name: Download GNATprove-verified SPARK kernel (linux-x64)
         if: matrix.rid == 'linux-x64'
-        uses: actions/download-artifact@v7
+        uses: actions/download-artifact@v8
         with:
           name: spark-kernel-linux-x64
           path: staging-kernel
@@ -193,7 +193,7 @@ jobs:
           Compress-Archive -Path "stage/deprisk-$ver-$rid" -DestinationPath "dist/deprisk-$ver-$rid.zip" -Force
           Get-ChildItem dist
 
-      - uses: actions/upload-artifact@v6
+      - uses: actions/upload-artifact@v7
         with:
           name: standalone-${{ matrix.rid }}
           path: dist/deprisk-*
