@@ -13,13 +13,16 @@ COPY analyzers/reach/ ./
 RUN cargo build --release --locked
 
 # 2. Build the formally verified Ada/SPARK plan checker (GNATprove P1-P6 enforced in CI)
+# Link libgnat statically (-bargs -static) so the minimal runtime image needs no libgnat-*.so.
 FROM debian:bookworm-slim AS kernel-builder
 RUN apt-get update \
     && apt-get install --yes --no-install-recommends gnat gprbuild \
     && rm -rf /var/lib/apt/lists/*
 WORKDIR /src/kernel/spark
 COPY kernel/spark/ ./
-RUN gprbuild -P deprisk_kernel.gpr
+RUN gprbuild -P deprisk_kernel.gpr -bargs -static \
+    && ldd bin/deprisk-kernel \
+    && ! ldd bin/deprisk-kernel | grep -q libgnat
 
 # 3. Publish self-contained single-file DepRisk CLI with embedded analyzer SHA-256 (ADR 0034)
 FROM mcr.microsoft.com/dotnet/sdk:10.0 AS cli-builder
