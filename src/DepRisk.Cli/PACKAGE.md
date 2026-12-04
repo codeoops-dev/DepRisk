@@ -10,7 +10,7 @@ Reachability-aware, uncertainty-driven dependency vulnerability triage and verif
 dotnet tool install -g DepRisk.Cli
 
 dotnet restore                                # NuGet; for npm, a package-lock.json is enough
-deprisk scan .                                # resolved dependency graph (--ecosystem nuget|npm to choose)
+deprisk scan .                                # resolved dependency graph (--ecosystem auto|nuget|npm|pypi|cargo|go|maven|composer)
 deprisk match --advisories NuGet.zip          # known vulnerabilities in those versions (npm: npm.zip)
 deprisk rank --advisories NuGet.zip --kev known_exploited_vulnerabilities.json --epss epss_scores-current.csv.gz
 deprisk symbols template --advisories NuGet.zip --out draft.json   # which advisory/package pairs still need a symbol map entry

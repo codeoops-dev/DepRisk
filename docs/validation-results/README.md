@@ -2,7 +2,7 @@
 
 This directory records reproducible, untouched validation runs produced with DepRisk (see [docs/real-world-validation.md](../real-world-validation.md) for the full protocol and honesty rules).
 
-> **Honesty rule:** No accuracy, precision/recall, or benchmark figure is ever hand-written here. Statistical benchmark results belong under `benchmarks/results/` once a real labeled dataset is run with `deprisk bench` (planned for `v1.2.0`).
+> **Honesty rule:** No accuracy, precision/recall, or benchmark figure is ever hand-written here. Statistical benchmark results belong under `benchmarks/results/` once a real labeled dataset is run with `deprisk bench`.
 
 ---
 
@@ -35,7 +35,7 @@ deprisk scan tests/fixtures/npm/simple.package-lock.json --ecosystem npm --forma
 deprisk graph tests/fixtures/npm/simple.package-lock.json --ecosystem npm --format json
 ```
 
-### B. Multi-channel distribution & offline verification matrix (`1.1.0`)
+### B. Multi-channel distribution & offline verification matrix (`1.4.0`)
 
 Every release artifact is smoke-tested in CI prior to publication:
 

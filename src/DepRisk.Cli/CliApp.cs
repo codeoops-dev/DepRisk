@@ -148,11 +148,11 @@ internal static class CliApp
         output.WriteLine();
         output.WriteLine("Commands:");
         output.WriteLine("  init [path]   Start a signed audit log in this project (creates .deprisk/); --key-file <file>, --encrypt");
-        output.WriteLine("  scan [path]   Read the restored dependency graph: NuGet (project.assets.json, packages.lock.json), npm (package-lock.json) or a CycloneDX/SPDX SBOM");
+        output.WriteLine("  scan [path]   Read the resolved dependency graph: NuGet (project.assets.json, packages.lock.json), npm/pnpm/Yarn (package-lock.json, pnpm-lock.yaml, yarn.lock), PyPI, Cargo, Go, Maven/Gradle, Composer, or CycloneDX/SPDX SBOM");
         output.WriteLine("                  --ecosystem auto|nuget|npm|pypi|cargo|go|maven|composer   what to read (default: auto, from the files found)");
         output.WriteLine("                  --format table|json   output format (default: table)");
         output.WriteLine("                  --out <file>          write the result to a file");
-        output.WriteLine("  graph [path]  Dependency hypergraph of the resolved graph; checks every requirement (NuGet and npm)");
+        output.WriteLine("  graph [path]  Dependency hypergraph of the resolved graph; checks every requirement across all 7 ecosystems");
         output.WriteLine("                  --format table|json|dot  --out <file>  --ecosystem auto|nuget|npm|pypi|cargo|go|maven|composer");
         output.WriteLine("  match [path]  Match dependencies against local OSV advisories (offline)");
         output.WriteLine("                  --advisories <dir|.zip|.json>   advisory data (required)");
@@ -173,7 +173,7 @@ internal static class CliApp
         output.WriteLine("                  --advisories <...>  --catalog <file>  --budget 6h  --solver greedy|milp|external  --optimizer <exe>  --pin <pkg>  --no-major <pkg>  --license-allow <spdx>  --format table|json  --out <file>");
         output.WriteLine("  verify <plan> [path]  Independently verify a plan.v1 file with the SPARK kernel (--kernel <exe>, P1-P6) or C# reference verifier (P1-P5)");
         output.WriteLine("                  --advisories <...>  --catalog <file>  [--kernel <exe>]  [--budget 6h]  [--pin <pkg>]  [--no-major <pkg>]  [--license-allow <spdx>]  --format table|json  --out <file>");
-        output.WriteLine("  apply <plan>  Preview manifest edits from a plan.v1 file (--dry-run is required; read-only)");
+        output.WriteLine("  apply <plan>  Preview (--dry-run) or verified-apply (--write --advisories <...> --catalog <file> [--kernel <exe>]) manifest edits from a plan.v1 file");
         output.WriteLine("  explain <id> [path]  Why a finding stands where it does: evidence, reachability path, risk, what would change it");
         output.WriteLine("                  --advisories <...>  --package <id>  (analysis options as for rank)  --format table|json  --out <file>");
         output.WriteLine("  vex [path]    OpenVEX 0.2.0 statements for the findings (not_affected only for proven unreachable ones)");

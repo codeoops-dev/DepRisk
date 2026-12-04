@@ -68,7 +68,7 @@ DepRisk answers all three, from the terminal, offline if you need it.
 
 ## What DepRisk does differently
 
-Every capability below is implemented and tested in `1.3.0`; full status (including which statistical priors remain uncalibrated until fitted on real data) is tracked in [Feature status](#feature-status) and [docs/stability.md](docs/stability.md).
+Every capability below is implemented and tested in `1.4.0`; full status (including which statistical priors remain uncalibrated until fitted on real data) is tracked in [Feature status](#feature-status) and [docs/stability.md](docs/stability.md).
 
 - **Reachability-aware** *(experimental calibration)*. Maps each advisory to vulnerable symbols and checks whether your code can reach them (C# and JS/TS via the bundled Rust analyzer with run-time SHA-256 verification). Findings are labeled `reachable`, `possibly-reachable`, `unreachable`, or `unknown`, never silently dropped.
 - **Uncertainty-driven** *(experimental defaults)*. Risk is modeled as a probability distribution (seeded Monte Carlo `R = Reach x Exploit x Impact`), and `deprisk plan --solver milp` optimizes expected risk *and* tail risk (Rockafellar–Uryasev CVaR).
@@ -123,6 +123,9 @@ deprisk apply plan.json --write . --advisories NuGet.zip --catalog catalog.json 
 deprisk bundle create --key bundle.key --out offline-bundle.zip --advisories NuGet.zip --kev kev.json --epss epss.csv.gz
 deprisk bundle verify offline-bundle.zip --pubkey bundle.pub
 deprisk bundle import offline-bundle.zip --pubkey bundle.pub --dest ./offline-data
+
+# 7. Native offline AI Agent integration (read-only MCP stdio server + SKILL.md)
+deprisk mcp                       # see docs/ai-agents.md and skills/deprisk/SKILL.md
 ```
 
 Advisory data (OSV dumps), EPSS scores, and the CISA KEV list are files you download on a connected machine and pass in; DepRisk never downloads anything. For a full end-to-end validation harness and recorded dogfooding/distribution results, see [docs/real-world-validation.md](docs/real-world-validation.md) and [docs/validation-results/README.md](docs/validation-results/README.md).
@@ -191,10 +194,10 @@ Commands marked *(planned)* do not exist yet; the table in [Feature status](#fea
 | Command | Purpose |
 |---|---|
 | `deprisk init [path]` | Create `.deprisk/` with a signing key and start the signed audit log. Never overwrites anything. `--encrypt` encrypts the key with the passphrase in `DEPRISK_KEY_PASSPHRASE` (or in the file named by `DEPRISK_KEY_PASSPHRASE_FILE`); never given on the command line. `--key-file <file>` writes the key there instead; commands find it through `DEPRISK_KEY_FILE`. |
-| `deprisk scan [path]` | Read the resolved dependency graph: NuGet (`project.assets.json`, written by `dotnet restore`, or `packages.lock.json`; a project's assets file wins over its lock file), npm (`package-lock.json`, lockfileVersion 1, 2 and 3; version 1 needs the `package.json` beside it), Python/PyPI (`uv.lock`, `poetry.lock`, or pinned `requirements.txt`, ADR 0053), Rust/Cargo (`Cargo.lock`, ADR 0054), Go (`go.mod`, ADR 0054), or a CycloneDX (1.2 to 1.7) or SPDX (2.2, 2.3) JSON SBOM when its path is given (`bom.json`, `sbom.json`, `*.cdx.json`, `*.spdx.json`, or any name with `--ecosystem`; a directory scan never picks one up). An SBOM must record the project and its dependency relationships, and has no version ranges or install paths (so `graph` refuses it). `--ecosystem auto\|nuget\|npm\|pypi\|cargo\|go` (default: detect; a tree or an SBOM with multiple ecosystems asks you to choose), `--format table\|json`, `--out`. Offline and deterministic. |
+| `deprisk scan [path]` | Read the resolved dependency graph: NuGet (`project.assets.json` or `packages.lock.json`), npm/pnpm/Yarn (`package-lock.json` v1–v3, `pnpm-lock.yaml` v6/v9, `yarn.lock` v1/Berry, ADR 0058), Python/PyPI (`uv.lock`, `poetry.lock`, or pinned `requirements.txt`, ADR 0053), Rust/Cargo (`Cargo.lock`, ADR 0054), Go (`go.mod`, ADR 0054), Java/Maven (`pom.xml`, `gradle.lockfile`, ADR 0059), PHP/Composer (`composer.lock`, ADR 0059), or a CycloneDX (1.2 to 1.7) or SPDX (2.2, 2.3) JSON SBOM when its path is given (`bom.json`, `sbom.json`, `*.cdx.json`, `*.spdx.json`, or any name with `--ecosystem`; a directory scan never picks one up). `--ecosystem auto\|nuget\|npm\|pypi\|cargo\|go\|maven\|composer` (default: detect; a tree or an SBOM with multiple ecosystems asks you to choose), `--format table\|json`, `--out`. Offline and deterministic. |
 | `deprisk match [path]` | Match the resolved dependencies against local OSV advisories: `--advisories <dir\|.zip\|.json>` (required), `--ecosystem`, `--format table\|json`, `--out`, `--strict`. Offline; matching is by version only. |
 | `deprisk rank [path]` | Like `match`, ordered by the baseline method: CISA KEV, then EPSS, then CVSS base score (v3.x or v4.0). `--advisories <...>` (required), `--epss <csv[.gz]>`, `--kev <json>`, `--ecosystem`, `--format table\|json\|sarif`, `--out`, `--strict`; optionally `--symbols <file\|dir>` (with `--source`, `--analyzer`, `--entrypoints`, `--entrypoint`, `--timeout`) adds a reachability verdict to each finding without changing the order. Offline; the reference (B2) for the later model. |
-| `deprisk graph [path]` | The dependency hypergraph of the resolved graph: nodes, hyperedges (one per package version that requires something, plus a project hyperedge), every requirement checked against the resolved version (violated and undecided ones are listed), statistics. NuGet and npm (for npm, requirements are resolved the way Node does it and ranges are node-semver). `--ecosystem`, `--format table\|json\|dot`, `--out`. Offline. |
+| `deprisk graph [path]` | The dependency hypergraph of the resolved graph across all 7 ecosystems (NuGet, npm/pnpm/Yarn, PyPI, Cargo, Go, Maven/Gradle, Composer): nodes, hyperedges, every requirement checked against the resolved version (violated and undecided ones are listed), statistics. `--ecosystem`, `--format table\|json\|dot`, `--out`. Offline. |
 | `deprisk reach [path]` | For every advisory that applies, can the vulnerable code be reached from your application (C# for NuGet, JavaScript and TypeScript for npm)? `--advisories <...>` and `--symbols <file\|dir>` (required; see [docs/symbol-maps.md](docs/symbol-maps.md)), `--source <dir>`, `--entrypoints auto\|public-api\|none`, `--entrypoint <Ns.Type.Method>` (C#) or `--entrypoint <path/file.js::name>` (npm), `--analyzer <file>` (or `DEPRISK_REACH`) to use another analyzer binary; by default the one bundled with the NuGet package is used (linux-x64, linux-arm64, osx-x64, osx-arm64, win-x64; elsewhere build it from `analyzers/reach`), `--timeout`, `--format table\|json`, `--out`. Offline. |
 | `deprisk symbols template [path]` | Which advisory and package pairs of your project have no symbol map entry yet, and a draft for them. `--advisories <...>` (required), `--symbols <file\|dir>` (leave out what is already covered), `--ecosystem`, `--format table\|json`, `--out <file>` (never replaces an existing file without `--force`), `--strict`. The draft has empty `symbols`, `complete: null` and an empty `source` on purpose: `reach` and the other commands refuse it until you have filled in all three; no symbols are proposed ([docs/symbol-maps.md](docs/symbol-maps.md), ADR 0024). Offline. |
 | `deprisk symbols check [path]` | Do the symbol maps still fit this project? Counts the entries that apply and lists the unused ones, the incomplete ones (`complete: false`), complete ones on transitive-only packages, and the pairs still missing. `--advisories <...>` and `--symbols <file\|dir>` (required), `--fail-on missing,incomplete,unused` (exit 1 when a condition holds), `--ecosystem`, `--strict`. Table output; checks fit, not the correctness of the symbols ([docs/symbol-maps.md](docs/symbol-maps.md), ADR 0025). Offline. |
@@ -541,9 +544,9 @@ jobs:
           dotnet-version: 10.0.x
       - run: dotnet restore    # deprisk reads obj/project.assets.json
       - name: DepRisk gate (official Action)
-        uses: codeoops-dev/DepRisk@v1.3.0
+        uses: codeoops-dev/DepRisk@v1.4.0
         with:
-          version: 1.3.0
+          version: 1.4.0
           bundle: offline-bundle.zip
           bundle-pubkey: release.pub
           fail-on: 'kev&fixable,cvss>=9'
@@ -561,7 +564,7 @@ The advisory, EPSS, and KEV files (or signed bundle) are supplied by *your* work
 
 All analysis and planning commands (`scan`, `graph`, `match`, `rank`, `ci`, `reach`, `explain`, `vex`, `symbols`, `plan`, `verify`, `apply`) read `./deprisk.toml` when present (`--config <file>` to choose another file, `--no-config` to ignore it; CLI options always override, and `deprisk doctor` validates it; ADR 0035, ADR 0040). It is a strict subset of TOML parsed by DepRisk itself (zero dependencies; any unknown key is an error, exit code 4). For security reasons, executable paths (`--analyzer`, `--optimizer`, `--kernel`, `--git`), signing keys (`--key`), and output paths (`--out`) cannot be set in `deprisk.toml`.
 
-Complete `deprisk.toml` (`1.3.0`):
+Complete `deprisk.toml` (`1.4.0`):
 
 ```toml
 [project]
@@ -681,14 +684,14 @@ Legend: ✅ implemented (built, tested, behaves as documented) · 🧪 experimen
 | Ingest | npm lockfiles (`package-lock.json`, lockfileVersion 2 and 3, workspaces, aliases) via `deprisk scan`; `rank` and `ci` work for npm too | ✅ |
 | Ingest | npm lockfileVersion 1 (read with the `package.json` beside it) | ✅ |
 | Ingest | Modern frontend lockfiles: pnpm (`pnpm-lock.yaml` v6/v9) and Yarn (`yarn.lock` Classic v1 and Berry v2+) under `Ecosystem.Npm` with full JS/TS `reach`, `graph`, `vex`, and `ci` support (ADR 0058) | ✅ |
-| Ingest | CycloneDX 1.2 to 1.7 and SPDX 2.2/2.3 SBOM (JSON; NuGet, npm, PyPI, Cargo, and Go components with a package URL) | ✅ |
+| Ingest | CycloneDX 1.2 to 1.7 and SPDX 2.2/2.3 SBOM (JSON; NuGet, npm, PyPI, Cargo, Go, Maven, and Composer components with a package URL) | ✅ |
 | Ingest | Python / PyPI lockfiles (`uv.lock`, `poetry.lock`, pinned `requirements.txt`), PEP 503 package normalization, PEP 440 versions & specifiers, OSV `PyPI` matching, and `graph` support (ADR 0053) | ✅ |
 | Ingest | Rust / Cargo (`Cargo.lock`, OSV `crates.io`) and Go (`go.mod`, OSV `Go`) lockfile/module ingest, `graph` support, and `pkg:cargo`/`pkg:golang` SBOM & OpenVEX (ADR 0054) | ✅ |
 | Ingest | Java / Maven (`pom.xml` XXE-hardened, `gradle.lockfile`, OSV `Maven`) and PHP / Composer (`composer.lock`, OSV `Packagist`) ingest, `graph`, and `pkg:maven`/`pkg:composer` SBOM & OpenVEX (ADR 0059) | ✅ |
-| Match | Advisory matching: OSV records (dir, .zip, .json), NuGet and npm (SemVer) version ranges, offline, via `deprisk match` | ✅ |
+| Match | Advisory matching: OSV records (dir, .zip, .json) across all 7 ecosystems (NuGet, npm, PyPI, Cargo, Go, Maven, Packagist), offline, via `deprisk match` | ✅ |
 | Rank | Baseline ranking (KEV, EPSS, CVSS v3.x and v4.0 base score; no reachability or uncertainty) via `deprisk rank` | ✅ |
 | Rank | CVSS v4.0 base scoring (checked against FIRST's reference calculator on all 104,976 base vectors) | ✅ |
-| Model | Dependency hypergraph of the resolved graph (NuGet; npm with Node-style path resolution and node-semver ranges), requirement checks, DOT/JSON export via `deprisk graph` | ✅ |
+| Model | Dependency hypergraph of the resolved graph across all 7 ecosystems, requirement checks, DOT/JSON export via `deprisk graph` | ✅ |
 | Model | Hypergraph with candidate versions and allowed dependency tuples (offline catalog pruning + MILP/CVaR constraints + SPARK kernel bitmask rules, ADR 0039, ADR 0043, ADR 0045) | ✅ |
 | Analysis | Reachability analyzer (`analyzers/reach`: standalone Rust process with a JSON protocol, conservative call graph, labels reachable / possibly-reachable / unreachable / unknown) for C# and for JavaScript and TypeScript (ADR 0012, ADR 0019); bundled with the NuGet package for linux-x64, linux-musl-x64, linux-arm64, osx-x64, osx-arm64, win-x64 and win-arm64 (ADR 0022, ADR 0033), elsewhere build it from source | 🧪 |
 | Analysis | `deprisk reach` and the reachability labels in `rank`, `ci`, `explain` and `vex`, for NuGet and npm projects, with symbol maps ([format](docs/symbol-maps.md), ADR 0013, ADR 0020); shown, not used for the order. Symbol data for real advisories has to be written (the fixtures are synthetic) | 🧪 |
@@ -709,7 +712,7 @@ Legend: ✅ implemented (built, tested, behaves as documented) · 🧪 experimen
 | Audit | Passphrase-protected audit key (`init --encrypt`, environment variable or file, interoperable with OpenSSL); streaming verification of large logs | ✅ |
 | Audit | Merkle checkpoints and external anchoring *(post-v1.0 / Later)* | 🗺️ |
 | Offline | Signed offline data bundles (`deprisk bundle create\|verify\|import`, DSSE ECDSA P-256 manifest + SHA-256 verification before extraction, ADR 0047) | ✅ |
-| Offline | Zero-network & zero-exfiltration proof gate: static API/subprocess/zero-NuGet ban tests + kernel-level Linux `unshare -n` CI proof across all 26 CLI commands (ADR 0055) | ✅ |
+| Offline | Zero-network & zero-exfiltration proof gate: static API/subprocess/zero-NuGet ban tests + kernel-level Linux `unshare -n` CI proof across all 29 CLI commands including `deprisk mcp` (ADR 0055, ADR 0060) | ✅ |
 | Offline | Secret zero-leakage canary suite + malicious-repo red-team tests (config smuggling, JSON depth bombs, zip-slip, symlink escape, ANSI/CRLF injection, ADR 0056) | ✅ |
 | Distribution | Supply-chain & memory-safety gate: Rust `#![forbid(unsafe_code)]`, `cargo audit`, Rust & Ada/SPARK adversarial fuzzing, and deterministic CycloneDX 1.5 Self-SBOM on every release (ADR 0057) | ✅ |
 | Output | SARIF 2.1.0 and JSON for ranked findings (`rank`, `ci`) | ✅ |
@@ -743,7 +746,7 @@ Legend: ✅ implemented (built, tested, behaves as documented) · 🧪 experimen
 - **v1.2** *(released in `1.2.0`)* Python / PyPI (`uv.lock`, `poetry.lock`, pinned `requirements.txt`, PEP 440/503, ADR 0053); Rust / Cargo (`Cargo.lock`, OSV `crates.io`) and Go (`go.mod`, OSV `Go`, ADR 0054); `pkg:pypi`/`pkg:cargo`/`pkg:golang` SBOM & OpenVEX; reproducible benchmark & calibration scripts ([benchmarks/README.md](benchmarks/README.md)) and academic paper artifact guide ([paper/README.md](paper/README.md)).
 - **v1.3** *(released in `1.3.0`)* Deep security self-audit: static network/process/zero-NuGet API ban + kernel-level Linux `unshare -n` offline CI proof (ADR 0055); secret zero-leakage canary & malicious-repo red-team suites (ADR 0056); Rust `#![forbid(unsafe_code)]`, `cargo audit`, Rust & Ada/SPARK adversarial fuzzing, and deterministic CycloneDX 1.5 Self-SBOM (ADR 0057); complete threat-to-proof dossier ([docs/security-assurance.md](docs/security-assurance.md)).
 - **v1.4** *(released in `1.4.0`)* Modern frontend lockfiles (`pnpm-lock.yaml` v6/v9, `yarn.lock` v1/Berry, ADR 0058); Java/Maven (`pom.xml`, `gradle.lockfile`) and PHP/Composer (`composer.lock`, ADR 0059); native offline AI agent integration (`deprisk mcp` read-only stdio server + [skills/deprisk/SKILL.md](skills/deprisk/SKILL.md), ADR 0060).
-- **Later** Deep security self-audit (`unshare --net` + red-team suite), PostgreSQL team mode, transparency-log checkpoints, richer API-diff-based cost model.
+- **Later** Additional reachability frontends (Python, Rust, Go, Java), real-world labeled benchmark publication, PostgreSQL team mode, transparency-log checkpoints, richer API-diff-based cost model.
 
 ## For teams and companies
 
