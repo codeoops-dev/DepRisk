@@ -111,11 +111,20 @@ Items that wait for real data and are not scheduled until it exists: the micro-a
 
 ## v1.2: additional ecosystems and empirical calibration
 
-**In progress:**
+**Released in `1.2.0`:**
 
 1. **S53 (DONE, ADR 0053):** Python / PyPI ecosystem support (`--ecosystem pypi`, `uv.lock`, `poetry.lock`, pinned `requirements.txt`, PEP 440 versions/ranges, PEP 503 normalization, OSV `PyPI` matching, hypergraph, `pkg:pypi` SBOM/OpenVEX, and schema contract tests).
 2. **S54 (DONE, ADR 0054):** Rust / Cargo (`--ecosystem cargo`, `Cargo.lock`, OSV `crates.io`, `pkg:cargo` SBOM/OpenVEX) and Go (`--ecosystem go`, `go.mod`, OSV `Go`, `pkg:golang` SBOM/OpenVEX) ecosystem support and CI schema contract tests.
-3. **S55:** labeled real-world benchmark dataset and calibrated risk parameters (`deprisk bench calibrate`).
+3. **S55 (DONE):** reproducible benchmark & calibration scripts (`benchmarks/README.md`, `run-benchmark.ps1`/`.sh`), technical paper artifact guide (`paper/README.md`), 5-ecosystem dogfooding validation report (`docs/validation-results/README.md`), and `1.2.0` release.
+
+## v1.3: deep security self-audit, red-team, and zero-leakage assurance
+
+**Planned (`S56–S59`):**
+
+1. **S56 (ADR 0055):** static network/process API ban test + kernel-level Linux `unshare --net` offline CI proof.
+2. **S57 (ADR 0056):** secret zero-leakage canary suite + symlink-escape, DoS/bomb, config-smuggling, and terminal/log injection red-team tests.
+3. **S58 (ADR 0057):** Rust `#![forbid(unsafe_code)]`, `cargo audit`, adversarial fuzzing (Rust + SPARK kernel), and self-SBOM.
+4. **S59:** reproducible security assurance report (`docs/security-assurance.md`) and threat-model closure.
 
 ## Rules that stay true in every phase
 

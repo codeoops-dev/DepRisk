@@ -6,17 +6,20 @@ This directory records reproducible, untouched validation runs produced with Dep
 
 ---
 
-## 1. DepRisk `1.1.0` Self-Validation (Dogfooding & Distribution Matrix)
+## 1. DepRisk `1.2.0` Self-Validation (Dogfooding & Distribution Matrix)
 
-Recorded on `2026-12-04` using DepRisk `1.1.0` with **zero network calls** during analysis.
+Recorded on `2026-12-04` using DepRisk `1.2.0` with **zero network calls** during analysis.
 
-### A. Self-scan & hypergraph checks (NuGet & npm lockfiles)
+### A. Self-scan & hypergraph checks (5 ecosystems: NuGet, npm, PyPI, Cargo, Go)
 
 | Target | Ecosystem | Projects / Targets | Resolved Packages | Hyperedges | Violated Constraints |
 |---|---|---:|---:|---:|---:|
 | DepRisk product assemblies (`src/`) | NuGet | 5 targets | 3 internal refs (0 external NuGet packages) | 1 | 0 |
+| DepRisk Rust reachability analyzer (`analyzers/reach/Cargo.lock`) | Cargo | 1 target | 38 crates (7 direct) | 23 (60 requirements) | 0 |
 | `tests/fixtures/npm/simple.package-lock.json` | npm | 1 target | 26 | 7 | 0 |
 | `tests/fixtures/npm/workspaces.package-lock.json` | npm | 1 target | 5 | 3 | 0 |
+| `tests/fixtures/pypi/poetry.lock.fixture` | PyPI | 1 target | 3 (1 direct) | 2 | 0 |
+| `tests/fixtures/go/go.mod.fixture` | Go | 1 target | 4 (2 direct, 2 indirect) | 1 | 0 |
 
 Reproduce locally:
 
