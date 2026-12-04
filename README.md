@@ -412,7 +412,7 @@ deprisk/
 ├── scripts/                    # Reproducible real-world validation scripts (.ps1 / .sh)
 ├── build/                      # packaging and bundled-checksum verification scripts
 ├── docs/
-│   ├── adr/                    # 55 architecture decision records (ADR 0001–0055)
+│   ├── adr/                    # 56 architecture decision records (ADR 0001–0056)
 │   ├── stability.md            # v1.0 stability & compatibility contract
 │   ├── real-world-validation.md # end-to-end validation protocol for real repositories
 │   ├── method.md               # full mathematical specification
@@ -707,6 +707,7 @@ Legend: ✅ implemented (built, tested, behaves as documented) · 🧪 experimen
 | Audit | Merkle checkpoints and external anchoring *(post-v1.0 / Later)* | 🗺️ |
 | Offline | Signed offline data bundles (`deprisk bundle create\|verify\|import`, DSSE ECDSA P-256 manifest + SHA-256 verification before extraction, ADR 0047) | ✅ |
 | Offline | Zero-network & zero-exfiltration proof gate: static API/subprocess/zero-NuGet ban tests + kernel-level Linux `unshare -n` CI proof across all 26 CLI commands (ADR 0055) | ✅ |
+| Offline | Secret zero-leakage canary suite + malicious-repo red-team tests (config smuggling, JSON depth bombs, zip-slip, symlink escape, ANSI/CRLF injection, ADR 0056) | ✅ |
 | Output | SARIF 2.1.0 and JSON for ranked findings (`rank`, `ci`) | ✅ |
 | Output | OpenVEX 0.2.0 export via `deprisk vex` (`not_affected` only under strict conditions, ADR 0016), checked in CI against the official OpenVEX JSON schema; signed as a DSSE envelope with an in-toto statement and verifiable with `deprisk vex verify` (ADR 0021). A statement is only as sound as the reachability verdict under it | ✅ |
 | Output | `deprisk explain`: evidence, reachability path, risk, and what would change it, as text or JSON (every sentence from a fixed template) | ✅ |
