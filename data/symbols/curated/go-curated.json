@@ -1,0 +1,45 @@
+{
+  "schemaVersion": 1,
+  "language": "go",
+  "entries": [
+    {
+      "advisory": "CVE-2023-44487",
+      "package": "golang.org/x/net",
+      "symbols": [
+        "golang.org/x/net/http2.ConfigureServer",
+        "golang.org/x/net/http2.Server.ServeConn"
+      ],
+      "complete": false,
+      "source": "curated: HTTP/2 Rapid Reset DoS in golang.org/x/net/http2"
+    },
+    {
+      "advisory": "CVE-2024-45337",
+      "package": "golang.org/x/crypto",
+      "symbols": [
+        "golang.org/x/crypto/ssh.NewServerConn",
+        "golang.org/x/crypto/ssh.NewClientConn"
+      ],
+      "complete": false,
+      "source": "curated: golang.org/x/crypto/ssh PublicKeyCallback authorization bypass"
+    },
+    {
+      "advisory": "CVE-2022-32149",
+      "package": "golang.org/x/text",
+      "symbols": [
+        "golang.org/x/text/language.ParseAcceptLanguage"
+      ],
+      "complete": false,
+      "source": "curated: golang.org/x/text Accept-Language parsing DoS"
+    },
+    {
+      "advisory": "CVE-2020-26160",
+      "package": "github.com/dgrijalva/jwt-go",
+      "symbols": [
+        "github.com/dgrijalva/jwt-go.Parse",
+        "github.com/dgrijalva/jwt-go.ParseWithClaims"
+      ],
+      "complete": false,
+      "source": "curated: jwt-go audience claim validation bypass"
+    }
+  ]
+}

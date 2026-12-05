@@ -40,7 +40,10 @@
         "csharp",
         "javascript",
         "python",
-        "java"
+        "java",
+        "rust",
+        "go",
+        "php"
       ]
     },
     "sourceDigest": {

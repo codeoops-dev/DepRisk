@@ -27,17 +27,32 @@ public sealed class CuratedSymbolPackTests
     }
 
     [Fact]
-    public void Curated_symbol_pack_loads_all_four_languages_cleanly()
+    public void Curated_symbol_pack_loads_all_seven_languages_cleanly()
     {
         string curatedDir = Path.Combine(RepoRoot(), "data", "symbols", "curated");
         LoadedSymbolMaps loaded = SymbolMapLoader.Load(curatedDir);
 
-        Assert.Equal(4, loaded.Info.Files);
-        Assert.Equal(32, loaded.Map.Count);
+        Assert.Equal(7, loaded.Info.Files);
+        Assert.Equal(44, loaded.Map.Count);
         Assert.Equal(12, loaded.Map.CountFor(SymbolLanguages.CSharp));
         Assert.Equal(12, loaded.Map.CountFor(SymbolLanguages.JavaScript));
         Assert.Equal(4, loaded.Map.CountFor(SymbolLanguages.Python));
         Assert.Equal(4, loaded.Map.CountFor(SymbolLanguages.Java));
+        Assert.Equal(4, loaded.Map.CountFor(SymbolLanguages.Rust));
+        Assert.Equal(4, loaded.Map.CountFor(SymbolLanguages.Go));
+        Assert.Equal(4, loaded.Map.CountFor(SymbolLanguages.Php));
+    }
+
+    [Fact]
+    public void ReachService_maps_all_seven_ecosystems_to_analyzer_languages()
+    {
+        Assert.Equal(SymbolLanguages.CSharp, ReachService.LanguageOf("nuget"));
+        Assert.Equal(SymbolLanguages.JavaScript, ReachService.LanguageOf("npm"));
+        Assert.Equal(SymbolLanguages.Python, ReachService.LanguageOf("pypi"));
+        Assert.Equal(SymbolLanguages.Java, ReachService.LanguageOf("maven"));
+        Assert.Equal(SymbolLanguages.Rust, ReachService.LanguageOf("cargo"));
+        Assert.Equal(SymbolLanguages.Go, ReachService.LanguageOf("go"));
+        Assert.Equal(SymbolLanguages.Php, ReachService.LanguageOf("composer"));
     }
 
     [Fact]

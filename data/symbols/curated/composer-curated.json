@@ -1,0 +1,46 @@
+{
+  "schemaVersion": 1,
+  "language": "php",
+  "entries": [
+    {
+      "advisory": "CVE-2022-24894",
+      "package": "symfony/http-foundation",
+      "symbols": [
+        "Symfony\\Component\\HttpFoundation\\Request::createFromGlobals",
+        "Symfony\\Component\\HttpFoundation\\Response::prepare"
+      ],
+      "complete": false,
+      "source": "curated: Symfony HttpKernel/HttpFoundation cache poisoning"
+    },
+    {
+      "advisory": "CVE-2022-31090",
+      "package": "guzzlehttp/guzzle",
+      "symbols": [
+        "GuzzleHttp\\Client::request",
+        "GuzzleHttp\\Client::send"
+      ],
+      "complete": false,
+      "source": "curated: Guzzle Authorization header leakage on cross-host redirect"
+    },
+    {
+      "advisory": "CVE-2022-39261",
+      "package": "twig/twig",
+      "symbols": [
+        "Twig\\Environment::render",
+        "Twig\\Loader\\FilesystemLoader::addPath"
+      ],
+      "complete": false,
+      "source": "curated: Twig FilesystemLoader path traversal"
+    },
+    {
+      "advisory": "CVE-2016-10033",
+      "package": "phpmailer/phpmailer",
+      "symbols": [
+        "PHPMailer\\PHPMailer\\PHPMailer::send",
+        "PHPMailer\\PHPMailer\\PHPMailer::setFrom"
+      ],
+      "complete": false,
+      "source": "curated: PHPMailer remote code execution via sender address"
+    }
+  ]
+}

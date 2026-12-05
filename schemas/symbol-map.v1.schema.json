@@ -15,12 +15,15 @@
       "const": 1
     },
     "language": {
-      "description": "csharp: NuGet packages (C#). javascript: npm packages (JS/TS). python: PyPI packages (Python). java: Maven packages (Java).",
+      "description": "csharp: NuGet (C#). javascript: npm (JS/TS). python: PyPI (Python). java: Maven (Java). rust: Cargo (Rust). go: Go Modules (Go). php: Composer (PHP).",
       "enum": [
         "csharp",
         "javascript",
         "python",
-        "java"
+        "java",
+        "rust",
+        "go",
+        "php"
       ]
     },
     "entries": {

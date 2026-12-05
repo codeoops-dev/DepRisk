@@ -54,6 +54,9 @@ public static class ReachService
                         {
                             SymbolLanguages.JavaScript => $"--entrypoint '{SafeText.Clean(name, 80)}' is not a function id for JavaScript or TypeScript (path/to/file.js::name, path/to/file.ts::Class.method, or path/to/file.js::* for every function of a file).",
                             SymbolLanguages.Python => $"--entrypoint '{SafeText.Clean(name, 80)}' is not a function id for Python (path/to/file.py::name, path/to/file.py::Class.method, or path/to/file.py::* for every function of a file).",
+                            SymbolLanguages.Rust => $"--entrypoint '{SafeText.Clean(name, 80)}' is not a Rust function id (crate::func or mod::Type::method).",
+                            SymbolLanguages.Go => $"--entrypoint '{SafeText.Clean(name, 80)}' is not a Go function id (pkg.Func or pkg.Type.Method).",
+                            SymbolLanguages.Php => $"--entrypoint '{SafeText.Clean(name, 80)}' is not a PHP function id (Namespace\\Class::method or Namespace\\func).",
                             _ => $"--entrypoint '{SafeText.Clean(name, 80)}' is not a method name (Namespace.Type.Method, or Namespace.Type.* for every member).",
                         });
                 }
@@ -179,12 +182,20 @@ public static class ReachService
         : ecosystemId == Ecosystem.Npm.Id ? SymbolLanguages.JavaScript
         : ecosystemId == Ecosystem.PyPI.Id ? SymbolLanguages.Python
         : ecosystemId == Ecosystem.Maven.Id ? SymbolLanguages.Java
+        : ecosystemId == Ecosystem.Cargo.Id ? SymbolLanguages.Rust
+        : ecosystemId == Ecosystem.Go.Id ? SymbolLanguages.Go
+        : ecosystemId == Ecosystem.Composer.Id ? SymbolLanguages.Php
         : null;
 
     private static bool ExplicitEntrypointIsValid(string language, string name) =>
-        language is SymbolLanguages.JavaScript or SymbolLanguages.Python
-            ? SymbolSyntax.IsValidJsFunctionId(name)
-            : SymbolSyntax.IsValid(name) && !name.EndsWith(".#ctor", StringComparison.Ordinal);
+        language switch
+        {
+            SymbolLanguages.JavaScript or SymbolLanguages.Python => SymbolSyntax.IsValidJsFunctionId(name),
+            SymbolLanguages.Rust => SymbolSyntax.IsValidRust(name),
+            SymbolLanguages.Go => SymbolSyntax.IsValidGo(name),
+            SymbolLanguages.Php => SymbolSyntax.IsValidPhp(name),
+            _ => SymbolSyntax.IsValid(name) && !name.EndsWith(".#ctor", StringComparison.Ordinal),
+        };
 
     private static string ResolveSourceRoot(ReachOptions options)
     {

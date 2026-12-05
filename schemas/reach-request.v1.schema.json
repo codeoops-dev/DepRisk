@@ -20,12 +20,15 @@
       "minLength": 1
     },
     "language": {
-      "description": "The language of the sources. javascript covers JavaScript and TypeScript (ADR 0019); python and java added in ADR 0061.",
+      "description": "The language of the sources. javascript covers JavaScript and TypeScript (ADR 0019); python and java added in ADR 0061; rust, go, and php added in ADR 0065.",
       "enum": [
         "csharp",
         "javascript",
         "python",
-        "java"
+        "java",
+        "rust",
+        "go",
+        "php"
       ],
       "default": "csharp"
     },

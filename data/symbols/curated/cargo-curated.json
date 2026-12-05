@@ -1,0 +1,48 @@
+{
+  "schemaVersion": 1,
+  "language": "rust",
+  "entries": [
+    {
+      "advisory": "CVE-2022-24713",
+      "package": "regex",
+      "symbols": [
+        "regex::Regex::new",
+        "regex::RegexBuilder::build",
+        "regex::RegexSet::new"
+      ],
+      "complete": false,
+      "source": "curated: rust-lang/regex ReDoS on untrusted regex patterns"
+    },
+    {
+      "advisory": "CVE-2023-3817",
+      "package": "openssl",
+      "symbols": [
+        "openssl::dh::Dh::from_pem",
+        "openssl::ssl::SslConnector::builder"
+      ],
+      "complete": false,
+      "source": "curated: rust-openssl DH parameter validation DoS"
+    },
+    {
+      "advisory": "CVE-2021-32714",
+      "package": "hyper",
+      "symbols": [
+        "hyper::server::Server::bind",
+        "hyper::client::Client::request"
+      ],
+      "complete": false,
+      "source": "curated: hyper integer overflow in chunked transfer decoding"
+    },
+    {
+      "advisory": "RUSTSEC-2022-0010",
+      "package": "serde_yaml",
+      "symbols": [
+        "serde_yaml::from_str",
+        "serde_yaml::from_slice",
+        "serde_yaml::from_reader"
+      ],
+      "complete": false,
+      "source": "curated: serde_yaml uncontrolled recursion on deeply nested YAML"
+    }
+  ]
+}

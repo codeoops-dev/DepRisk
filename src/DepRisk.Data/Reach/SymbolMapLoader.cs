@@ -144,7 +144,7 @@ public static class SymbolMapLoader
 
             if (!SymbolLanguages.IsKnown(languageName))
             {
-                throw new InvalidInputException($"{display}: 'language' must be \"csharp\", \"javascript\", \"python\", or \"java\".");
+                throw new InvalidInputException($"{display}: 'language' must be \"csharp\", \"javascript\", \"python\", \"java\", \"rust\", \"go\", or \"php\".");
             }
 
             if (!root.TryGetProperty("entries", out JsonElement entries) || entries.ValueKind != JsonValueKind.Array)
@@ -183,7 +183,13 @@ public static class SymbolMapLoader
         bool javascript = languageName == SymbolLanguages.JavaScript;
         bool python = languageName == SymbolLanguages.Python;
         bool java = languageName == SymbolLanguages.Java;
-        Func<char, bool> pkgChars = javascript ? IsJsPackageChar : java ? IsJavaPackageChar : IsPackageChar;
+        bool rust = languageName == SymbolLanguages.Rust;
+        bool go = languageName == SymbolLanguages.Go;
+        bool php = languageName == SymbolLanguages.Php;
+        Func<char, bool> pkgChars = javascript ? IsJsPackageChar
+            : java ? IsJavaPackageChar
+            : (go || php) ? IsSlashPackageChar
+            : IsPackageChar;
         string package = RequiredString(entry, "package", where, 200, pkgChars);
 
         if (javascript && !SymbolSyntax.IsValidJsPackage(package))
@@ -214,7 +220,13 @@ public static class SymbolMapLoader
                 ? SymbolSyntax.ComposeJs(package, text)
                 : python
                     ? (SymbolSyntax.IsValidPython(text) ? text : null)
-                    : (SymbolSyntax.IsValid(text) ? text : null);
+                    : rust
+                        ? (SymbolSyntax.IsValidRust(text) ? text : null)
+                        : go
+                            ? (SymbolSyntax.IsValidGo(text) ? text : null)
+                            : php
+                                ? (SymbolSyntax.IsValidPhp(text) ? text : null)
+                                : (SymbolSyntax.IsValid(text) ? text : null);
 
             if (composed is null)
             {
@@ -223,7 +235,13 @@ public static class SymbolMapLoader
                         ? $"{where}: '{SafeText.Clean(text ?? "(not a string)", 80)}' is not a valid symbol for '{SafeText.Clean(package, 60)}' (a path such as parse, Parser.parse, Parser.*, default, or *; or package::path with the package or a subpath of it)."
                         : python
                             ? $"{where}: '{SafeText.Clean(text ?? "(not a string)", 80)}' is not a valid Python symbol (module.func, pkg.Class.method, or module.*)."
-                            : $"{where}: '{SafeText.Clean(text ?? "(not a string)", 80)}' is not a valid symbol (Namespace.Type.Member, Namespace.Type.#ctor, or Namespace.Type.*).");
+                            : rust
+                                ? $"{where}: '{SafeText.Clean(text ?? "(not a string)", 80)}' is not a valid Rust symbol (crate::func, crate::Type::method, or crate::*)."
+                                : go
+                                    ? $"{where}: '{SafeText.Clean(text ?? "(not a string)", 80)}' is not a valid Go symbol (import/path.Symbol or import/path.*)."
+                                    : php
+                                        ? $"{where}: '{SafeText.Clean(text ?? "(not a string)", 80)}' is not a valid PHP symbol (Namespace\\Class::method or Namespace\\func)."
+                                        : $"{where}: '{SafeText.Clean(text ?? "(not a string)", 80)}' is not a valid symbol (Namespace.Type.Member, Namespace.Type.#ctor, or Namespace.Type.*).");
             }
 
             list.Add(composed);
@@ -262,6 +280,8 @@ public static class SymbolMapLoader
     private static bool IsPackageChar(char c) => char.IsAsciiLetterOrDigit(c) || c is '.' or '_' or '-';
 
     private static bool IsJavaPackageChar(char c) => char.IsAsciiLetterOrDigit(c) || c is '.' or '_' or '-' or ':';
+
+    private static bool IsSlashPackageChar(char c) => char.IsAsciiLetterOrDigit(c) || c is '.' or '_' or '-' or '/';
 
     private static bool IsJsPackageChar(char c) => char.IsAsciiLetterOrDigit(c) || c is '.' or '_' or '-' or '@' or '/' or '~';
 }

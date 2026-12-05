@@ -7,8 +7,11 @@ public static class SymbolLanguages
     public const string JavaScript = "javascript";
     public const string Python = "python";
     public const string Java = "java";
+    public const string Rust = "rust";
+    public const string Go = "go";
+    public const string Php = "php";
 
-    public static bool IsKnown(string? language) => language is CSharp or JavaScript or Python or Java;
+    public static bool IsKnown(string? language) => language is CSharp or JavaScript or Python or Java or Rust or Go or Php;
 
     public static string DisplayName(string language) =>
         language switch
@@ -17,6 +20,9 @@ public static class SymbolLanguages
             JavaScript => "JavaScript and TypeScript (npm)",
             Python => "Python (PyPI)",
             Java => "Java (Maven)",
+            Rust => "Rust (Cargo)",
+            Go => "Go (Go Modules)",
+            Php => "PHP (Composer)",
             _ => language,
         };
 }
@@ -155,6 +161,82 @@ public static class SymbolSyntax
 
     /// <summary>A Python function id as the analyzer reports it: <c>path/to/file.py::name</c>, <c>path/to/file.py::Class.method</c>, or <c>path/to/file.py::*</c>.</summary>
     public static bool IsValidPythonFunctionId(string? id) => IsValidJsFunctionId(id);
+
+    /// <summary>A Rust symbol: <c>::</c>-separated ASCII identifiers (<c>crate::func</c>, <c>regex::Regex::new</c>, <c>hyper::*</c>), ADR 0065.</summary>
+    public static bool IsValidRust(string? symbol)
+    {
+        if (string.IsNullOrEmpty(symbol) || symbol.Length > MaxLength)
+        {
+            return false;
+        }
+
+        string[] parts = symbol.Split("::", StringSplitOptions.None);
+        if (parts.Length < 2)
+        {
+            return false;
+        }
+
+        string last = parts[^1];
+        return (IsIdentifier(last) || last == "*") && parts[..^1].All(IsIdentifier);
+    }
+
+    /// <summary>A Go symbol: <c>&lt;import/path&gt;.&lt;Symbol&gt;</c> or <c>&lt;import/path&gt;.*</c>, ADR 0065.</summary>
+    public static bool IsValidGo(string? symbol)
+    {
+        if (string.IsNullOrEmpty(symbol) || symbol.Length > MaxLength)
+        {
+            return false;
+        }
+
+        int dot = symbol.LastIndexOf('.');
+        if (dot <= 0 || dot >= symbol.Length - 1)
+        {
+            return false;
+        }
+
+        string owner = symbol[..dot];
+        string member = symbol[(dot + 1)..];
+        if (owner.Contains("..", StringComparison.Ordinal) || owner.StartsWith('/') || owner.EndsWith('/')
+            || !owner.All(c => char.IsAsciiLetterOrDigit(c) || c is '/' or '.' or '-' or '_'))
+        {
+            return false;
+        }
+
+        return IsIdentifier(member) || member == "*";
+    }
+
+    /// <summary>A PHP symbol: <c>Namespace\Class::method</c>, <c>Namespace\Class::*</c>, <c>Namespace\func</c>, or <c>Namespace\*</c>, ADR 0065.</summary>
+    public static bool IsValidPhp(string? symbol)
+    {
+        if (string.IsNullOrEmpty(symbol) || symbol.Length > MaxLength)
+        {
+            return false;
+        }
+
+        string clean = symbol.TrimStart('\\');
+        string owner;
+        string member;
+        int sep = clean.LastIndexOf("::", StringComparison.Ordinal);
+        if (sep > 0)
+        {
+            owner = clean[..sep];
+            member = clean[(sep + 2)..];
+        }
+        else
+        {
+            int slash = clean.LastIndexOf('\\');
+            if (slash <= 0)
+            {
+                return false;
+            }
+
+            owner = clean[..slash];
+            member = clean[(slash + 1)..];
+        }
+
+        string[] ownerParts = owner.Split('\\');
+        return ownerParts.Length > 0 && ownerParts.All(IsIdentifier) && (IsIdentifier(member) || member == "*");
+    }
 
     private static bool IsJsIdentifier(string part) =>
         part.Length > 0

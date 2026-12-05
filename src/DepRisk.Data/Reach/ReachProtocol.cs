@@ -83,6 +83,9 @@ public static class ReachProtocol
                     SymbolLanguages.JavaScript => "JavaScript and TypeScript",
                     SymbolLanguages.Python => "Python",
                     SymbolLanguages.Java => "Java",
+                    SymbolLanguages.Rust => "Rust",
+                    SymbolLanguages.Go => "Go",
+                    SymbolLanguages.Php => "PHP",
                     _ => expectedLanguage,
                 };
                 throw Invalid($"not the {label} reachability analyzer");

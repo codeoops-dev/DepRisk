@@ -97,12 +97,14 @@ public static class SymbolTemplate
 
         bool javascript = language == SymbolLanguages.JavaScript;
         bool java = language == SymbolLanguages.Java;
+        bool slashPkg = language is SymbolLanguages.Go or SymbolLanguages.Php;
 
         bool packageChars = package.Length is > 0 and <= MaxPackageLength
             && package.All(c => char.IsAsciiLetterOrDigit(c)
                 || c is '.' or '_' or '-'
                 || (javascript && c is '@' or '/' or '~')
-                || (java && c == ':'));
+                || (java && c == ':')
+                || (slashPkg && c == '/'));
 
         if (!packageChars || (javascript && !SymbolSyntax.IsValidJsPackage(package)))
         {
