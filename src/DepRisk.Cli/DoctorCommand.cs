@@ -58,7 +58,7 @@ internal static class DoctorCommand
             new(Status.Ok, "runtime", RuntimeInformation.FrameworkDescription),
             new(Status.Ok, "platform", $"{RuntimeInformation.OSDescription} ({RuntimeInformation.OSArchitecture})"),
             CheckAnalyzer(context),
-            CheckCompanion("deprisk-kernel", "verification kernel (planned, v0.4)"),
+            CheckCompanion("deprisk-kernel", "optional Ada/SPARK verification kernel (bundled in Linux standalone/Docker builds)"),
             CheckAudit(context),
             CheckStore(context),
             CheckConfig(context),
