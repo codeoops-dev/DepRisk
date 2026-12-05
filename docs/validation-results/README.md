@@ -6,9 +6,9 @@ This directory records reproducible, untouched validation runs produced with Dep
 
 ---
 
-## 1. DepRisk `1.4.0` Self-Validation (Dogfooding & Distribution Matrix)
+## 1. DepRisk `1.5.0` Self-Validation (Dogfooding & Distribution Matrix)
 
-Recorded on `2026-12-04` using DepRisk `1.4.0` with **zero network calls** during analysis (verified in CI inside a kernel-isolated Linux `unshare -n` network namespace across 29 commands including `deprisk mcp`).
+Recorded using DepRisk `1.5.0` with **zero network calls** during analysis (verified in CI inside a kernel-isolated Linux `unshare -n` network namespace across 34 commands including `deprisk mcp`, `deprisk license`, and offline HTML/Markdown reports).
 
 ### A. Self-scan & hypergraph checks (7 ecosystems: NuGet, npm/pnpm/Yarn, PyPI, Cargo, Go, Maven/Gradle, Composer)
 
@@ -35,7 +35,7 @@ deprisk scan tests/fixtures/npm/simple.package-lock.json --ecosystem npm --forma
 deprisk graph tests/fixtures/npm/simple.package-lock.json --ecosystem npm --format json
 ```
 
-### B. Multi-channel distribution & offline verification matrix (`1.4.0`)
+### B. Multi-channel distribution & offline verification matrix (`1.5.0`)
 
 Every release artifact is smoke-tested in CI prior to publication:
 

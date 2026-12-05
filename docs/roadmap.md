@@ -135,6 +135,17 @@ Items that wait for real data and are not scheduled until it exists: the micro-a
 3. **S62 (DONE, ADR 0060):** native offline AI agent integration (`deprisk mcp` read-only stdio MCP server + `skills/deprisk/SKILL.md` + `docs/ai-agents.md`).
 4. **S63 (DONE):** Node 24 GitHub Actions upgrade, validation & documentation sync, and `1.4.0` release.
 
+## v1.5: multi-language reachability, curated symbol pack, offline reports, and SPDX license gate
+
+**Released in `1.5.0`:**
+
+1. **S64 (DONE):** Dependabot grouping (`github-actions`, `dotnet-test-dependencies`, `tree-sitter`, `rust-crates`), Actions upgraded (`upload-artifact@v7`, `download-artifact@v8`, `attest-build-provenance@v4`), `protect-main` Ruleset, GitHub Topics, and `DepRisk Security Gate` published to GitHub Marketplace.
+2. **S65 (DONE, ADR 0061):** Python (`tree-sitter-python`) and Java (`tree-sitter-java`) conservative static reachability in Rust (`#![forbid(unsafe_code)]`, 119 Rust tests + adversarial fuzzing) wired into `.NET` CLI, `symbols mine`, schemas, and `deprisk mcp`.
+3. **S66 (DONE, ADR 0062):** 32-CVE curated 4-language symbol pack (`data/symbols/curated/`) and reproducible 4-language benchmark/calibration corpus (`benchmarks/datasets/v1.5-curated/`, untouched outputs in `benchmarks/results/`).
+4. **S67 (DONE, ADR 0063):** Self-contained offline HTML (`default-src 'none'` CSP, pure-C# XSS encoding) and GitHub PR Markdown reports (`--format html|md`) across `rank`, `ci`, `plan`, `explain`, and `license`, plus `step-summary: true` in `action.yml`.
+5. **S68 (DONE, ADR 0064):** Offline SPDX license inventory and policy gate (`deprisk license`, `ci --fail-on license-denied,license-unknown`, `[policy] license_deny`, and read-only `deprisk_license` MCP tool).
+6. **S69 (DONE):** Full pre-tag audit, documentation & `--help` sync, and `1.5.0` release.
+
 ## Rules that stay true in every phase
 
 Offline analysis, no execution of scanned code, every command audited, every output deterministic and schema-validated, and no verdict quieter than the evidence for it.

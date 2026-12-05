@@ -68,7 +68,7 @@ DepRisk answers all three, from the terminal, offline if you need it.
 
 ## What DepRisk does differently
 
-Every capability below is implemented and tested in `1.4.0`; full status (including which statistical priors remain uncalibrated until fitted on real data) is tracked in [Feature status](#feature-status) and [docs/stability.md](docs/stability.md).
+Every capability below is implemented and tested in `1.5.0`; full status (including which statistical priors remain uncalibrated until fitted on real longitudinal data) is tracked in [Feature status](#feature-status) and [docs/stability.md](docs/stability.md).
 
 - **Reachability-aware** *(experimental calibration)*. Maps each advisory to vulnerable symbols and checks whether your code can reach them (C# and JS/TS via the bundled Rust analyzer with run-time SHA-256 verification). Findings are labeled `reachable`, `possibly-reachable`, `unreachable`, or `unknown`, never silently dropped.
 - **Uncertainty-driven** *(experimental defaults)*. Risk is modeled as a probability distribution (seeded Monte Carlo `R = Reach x Exploit x Impact`), and `deprisk plan --solver milp` optimizes expected risk *and* tail risk (Rockafellar–Uryasev CVaR).
@@ -82,7 +82,7 @@ Every capability below is implemented and tested in `1.4.0`; full status (includ
 
 ## Quick start
 
-Everything works offline in **`1.4.0`**:
+Everything works offline in **`1.5.0`**:
 
 ```bash
 # 1. Install the .NET global tool
@@ -269,7 +269,7 @@ deprisk bundle import offline-bundle.zip --pubkey bundle.pub --dest ./offline-da
 GitHub Actions (`action.yml`, ADR 0048):
 
 ```yaml
-- uses: codeoops-dev/DepRisk@v1.4.0
+- uses: codeoops-dev/DepRisk@v1.5.0
   with:
     bundle: offline-bundle.zip
     bundle-pubkey: bundle.pub
@@ -545,9 +545,9 @@ jobs:
           dotnet-version: 10.0.x
       - run: dotnet restore    # deprisk reads obj/project.assets.json
       - name: DepRisk gate (official Action)
-        uses: codeoops-dev/DepRisk@v1.4.0
+        uses: codeoops-dev/DepRisk@v1.5.0
         with:
-          version: 1.4.0
+          version: 1.5.0
           bundle: offline-bundle.zip
           bundle-pubkey: release.pub
           fail-on: 'kev&fixable,cvss>=9'
@@ -565,7 +565,7 @@ The advisory, EPSS, and KEV files (or signed bundle) are supplied by *your* work
 
 All analysis and planning commands (`scan`, `graph`, `match`, `rank`, `ci`, `reach`, `explain`, `vex`, `symbols`, `plan`, `verify`, `apply`) read `./deprisk.toml` when present (`--config <file>` to choose another file, `--no-config` to ignore it; CLI options always override, and `deprisk doctor` validates it; ADR 0035, ADR 0040). It is a strict subset of TOML parsed by DepRisk itself (zero dependencies; any unknown key is an error, exit code 4). For security reasons, executable paths (`--analyzer`, `--optimizer`, `--kernel`, `--git`), signing keys (`--key`), and output paths (`--out`) cannot be set in `deprisk.toml`.
 
-Complete `deprisk.toml` (`1.4.0`):
+Complete `deprisk.toml` (`1.5.0`):
 
 ```toml
 [project]
@@ -694,13 +694,13 @@ Legend: ✅ implemented (built, tested, behaves as documented) · 🧪 experimen
 | Rank | CVSS v4.0 base scoring (checked against FIRST's reference calculator on all 104,976 base vectors) | ✅ |
 | Model | Dependency hypergraph of the resolved graph across all 7 ecosystems, requirement checks, DOT/JSON export via `deprisk graph` | ✅ |
 | Model | Hypergraph with candidate versions and allowed dependency tuples (offline catalog pruning + MILP/CVaR constraints + SPARK kernel bitmask rules, ADR 0039, ADR 0043, ADR 0045) | ✅ |
-| Analysis | Reachability analyzer (`analyzers/reach`: standalone Rust process with a JSON protocol, conservative call graph, labels reachable / possibly-reachable / unreachable / unknown) for C# and for JavaScript and TypeScript (ADR 0012, ADR 0019); bundled with the NuGet package for linux-x64, linux-musl-x64, linux-arm64, osx-x64, osx-arm64, win-x64 and win-arm64 (ADR 0022, ADR 0033), elsewhere build it from source | 🧪 |
-| Analysis | `deprisk reach` and the reachability labels in `rank`, `ci`, `explain` and `vex`, for NuGet and npm projects, with symbol maps ([format](docs/symbol-maps.md), ADR 0013, ADR 0020); shown, not used for the order. Symbol data for real advisories has to be written (the fixtures are synthetic) | 🧪 |
+| Analysis | Reachability analyzer (`analyzers/reach`: standalone Rust process with `#![forbid(unsafe_code)]`, conservative call graph, labels reachable / possibly-reachable / unreachable / unknown) for **C#, JavaScript/TypeScript, Python (`tree-sitter-python`), and Java (`tree-sitter-java`)** (ADR 0012, ADR 0019, ADR 0061); bundled with the NuGet package for 7 platforms (ADR 0022, ADR 0033) | ✅ |
+| Analysis | `deprisk reach` and reachability labels in `rank`, `ci`, `explain`, `vex`, and `deprisk mcp` for NuGet, npm/pnpm/Yarn, PyPI, and Maven projects, shipping with starter maps (`data/symbols/*-starter.json`) and a **32-CVE curated 4-language symbol pack** (`data/symbols/curated/`, ADR 0013, ADR 0020, ADR 0061, ADR 0062). Field precision/recall on external production repos has not yet been measured empirically | 🧪 |
 | Analysis | Guards: an answer is never `unreachable` for a symbol list that is not declared complete (ADR 0023), and an analyzer answer whose label, reason, symbol, and call path contradict each other is refused (ADR 0026, ADR 0037) | ✅ |
 | Analysis | `deprisk symbols template` (worklist and draft entries, refused until filled in; no symbols are proposed) and `deprisk symbols check` (do the maps still fit the project, optional `--fail-on` gate); ADR 0024, ADR 0025 | ✅ |
-| Analysis | Symbol mining from fix commits (`deprisk symbols mine --repo <dir> --commit <rev>`, offline, hardened `git`, drafts keep `complete: null`, ADR 0038) | ✅ |
-| Risk | Uncertainty model: `rank --model risk` gives each finding a risk distribution (seeded Monte Carlo over Reach x Exploit x Impact; mean, p50, p90, p95, cvar95) next to its baseline rank. The parameters are **uncalibrated placeholders** (shown in every result) until fitted on real labeled cases | 🧪 |
-| Eval | `deprisk bench` and `bench calibrate`: labeled-case benchmark harness with baselines B1/B2/B3, a held-out split, a temporal leakage guard, reachability against ground truth, calibration measures and a fit of the Reach factor (ADR 0017, ADR 0018). Only a synthetic smoke dataset exists; **no benchmark result has been produced yet** | ✅ |
+| Analysis | Symbol mining from fix commits (`deprisk symbols mine --repo <dir> --commit <rev>`, offline, hardened `git`, supports `csharp\|javascript\|python\|java`, drafts keep `complete: null`, ADR 0038, ADR 0061) | ✅ |
+| Risk | Uncertainty model: `rank --model risk` gives each finding a risk distribution (seeded Monte Carlo over Reach x Exploit x Impact; mean, p50, p90, p95, cvar95) next to its baseline rank. Built-in parameters remain **uncalibrated placeholders** until fitted on a real longitudinal (`"synthetic": false`) dataset | 🧪 |
+| Eval | `deprisk bench` and `bench calibrate`: labeled-case benchmark harness with baselines B1/B2/B3, held-out split, temporal leakage guard, reachability against ground truth, and Beta posterior calibration (ADR 0017, ADR 0018). Ships a reproducible 4-language curated corpus (`benchmarks/datasets/v1.5-curated/`) with untouched outputs committed under `benchmarks/results/` (`"synthetic": true`, ADR 0062) | ✅ |
 | Plan | Offline candidate version catalog (`catalog.v1`, `deprisk catalog build\|check`, deterministic candidate pruning, ADR 0039) | ✅ |
 | Plan | Effort cost model (integer minutes, uncalibrated defaults), `plan.v1` schema, and `[plan]` policy config in `deprisk.toml` (ADR 0040) | ✅ |
 | Plan | Optimizer protocol (`optimize-request.v1` / `optimize-result.v1`), solver-free greedy baseline, and independent P1–P5 plan verifier (ADR 0041) | ✅ |
@@ -713,11 +713,10 @@ Legend: ✅ implemented (built, tested, behaves as documented) · 🧪 experimen
 | Audit | Passphrase-protected audit key (`init --encrypt`, environment variable or file, interoperable with OpenSSL); streaming verification of large logs | ✅ |
 | Audit | Merkle checkpoints and external anchoring *(post-v1.0 / Later)* | 🗺️ |
 | Offline | Signed offline data bundles (`deprisk bundle create\|verify\|import`, DSSE ECDSA P-256 manifest + SHA-256 verification before extraction, ADR 0047) | ✅ |
-| Offline | Zero-network & zero-exfiltration proof gate: static API/subprocess/zero-NuGet ban tests + kernel-level Linux `unshare -n` CI proof across all 29 CLI commands including `deprisk mcp` (ADR 0055, ADR 0060) | ✅ |
+| Offline | Zero-network & zero-exfiltration proof gate: static API/subprocess/zero-NuGet ban tests + kernel-level Linux `unshare -n` CI proof across all 34 CLI commands including `deprisk mcp`, `license`, and HTML/MD reports (ADR 0055, ADR 0060, ADR 0063, ADR 0064) | ✅ |
 | Offline | Secret zero-leakage canary suite + malicious-repo red-team tests (config smuggling, JSON depth bombs, zip-slip, symlink escape, ANSI/CRLF injection, ADR 0056) | ✅ |
 | Distribution | Supply-chain & memory-safety gate: Rust `#![forbid(unsafe_code)]`, `cargo audit`, Rust & Ada/SPARK adversarial fuzzing, and deterministic CycloneDX 1.5 Self-SBOM on every release (ADR 0057) | ✅ |
 | Output | SARIF 2.1.0, JSON, self-contained offline HTML (`--format html`, CSP `default-src 'none'`), and GitHub PR Markdown (`--format md` + `action.yml` `step-summary: true`) across `rank`, `ci`, `plan`, `explain`, and `license` (ADR 0063) | ✅ |
-| Reachability | Multi-language conservative static reachability in Rust (`deprisk-reach`, `#![forbid(unsafe_code)]`) for C#, JS/TS, Python (`tree-sitter-python`), and Java (`tree-sitter-java`), plus 32-CVE curated 4-language symbol pack (`data/symbols/curated/`) and reproducible benchmark corpus (`benchmarks/datasets/v1.5-curated/`, ADR 0061, ADR 0062) | ✅ |
 | License | Offline SPDX license inventory and policy gate (`deprisk license`, `ci --fail-on license-denied,license-unknown`, `[policy] license_allow`/`license_deny`, and read-only `deprisk_license` MCP tool, ADR 0064) | ✅ |
 | Output | OpenVEX 0.2.0 export via `deprisk vex` (`not_affected` only under strict conditions, ADR 0016), checked in CI against the official OpenVEX JSON schema; signed as a DSSE envelope with an in-toto statement and verifiable with `deprisk vex verify` (ADR 0021). A statement is only as sound as the reachability verdict under it | ✅ |
 | Output | `deprisk explain`: evidence, reachability path, risk, and what would change it, as text or JSON (every sentence from a fixed template) | ✅ |
@@ -735,7 +734,7 @@ Legend: ✅ implemented (built, tested, behaves as documented) · 🧪 experimen
 | CLI | `doctor --format json`, a different key location for `init` (`--key-file`, `DEPRISK_KEY_FILE`) | ✅ |
 | AI Agents | Offline, read-only MCP stdio server (`deprisk mcp`, JSON-RPC 2.0, in-process, zero network) + universal Agent Skill ([skills/deprisk/SKILL.md](skills/deprisk/SKILL.md)) and integration guide ([docs/ai-agents.md](docs/ai-agents.md)) (ADR 0060) | ✅ |
 
-*(Update this table as features land; it is the source of truth for what works today. ✅ means the feature does what its documentation says; it does not mean the numbers it produces have been validated. Where they have not been, the row is 🧪, and no accuracy figure appears anywhere in this README until a benchmark on real data has produced one. Shipped in `0.1.0-alpha.1`: the rows that were ✅ then; `0.2.0-alpha.1` added reachability, uncertainty, `explain`, `vex`, `symbols` and `bench`; `0.2.0-alpha.2` completed v0.2 with lockfiles/SBOMs, CVSS v4.0, encrypted audit keys, 7 bundled platforms with run-time SHA-256 verification, `deprisk.toml`, local store + `--only-new` + `--max-data-age`, path consistency, and `symbols mine`; `0.3.0-alpha.1` completed v0.3 with offline candidate catalogs, integer-minute effort budgets, `plan.v1`, greedy + exact MILP/CVaR + external optimizer protocol, independent P1–P5 verification, `plan`, and `apply --dry-run`; `0.4.0-alpha.1` completed v0.4 with `kernel-input.v1`, the GNATprove-verified Ada/SPARK kernel (P1–P6), and `deprisk verify`; `0.5.0-alpha.1` completed v0.5 with DSSE-signed offline data bundles (`deprisk bundle create|verify|import`) and the official GitHub Action wrapper (`action.yml`); `1.0.0` freezes all 21 `v1` schemas, exit codes `0..5`, calibrated risk-quantile gates, verified `apply --write` with rollback, real-world validation kit ([docs/real-world-validation.md](docs/real-world-validation.md)), and stability guarantees ([docs/stability.md](docs/stability.md)); `1.1.0` adds automated GitHub Releases with `SHA256SUMS` and zero-telemetry metrics (ADR 0050), standalone self-contained binaries for Linux/macOS/Windows (ADR 0051), official non-root GHCR Docker image (ADR 0052), and recorded validation results ([docs/validation-results/README.md](docs/validation-results/README.md)); `1.2.0` adds Python/PyPI (`uv.lock`, `poetry.lock`, pinned `requirements.txt`, PEP 440/503, ADR 0053), Rust/Cargo (`Cargo.lock`, OSV `crates.io`) and Go (`go.mod`, OSV `Go`, ADR 0054), `pkg:pypi`/`pkg:cargo`/`pkg:golang` SBOM & OpenVEX, and the reproducible benchmark & paper evaluation kit ([benchmarks/README.md](benchmarks/README.md), [paper/README.md](paper/README.md)); `1.3.0` completes the deep security self-audit with static API/subprocess/zero-NuGet bans + Linux `unshare -n` offline CI proof (ADR 0055), secret zero-leakage canary & malicious-repo red-team suites (ADR 0056), Rust `#![forbid(unsafe_code)]` + `cargo audit` + Rust/SPARK adversarial fuzzing + CycloneDX 1.5 Self-SBOM (ADR 0057), and the threat-to-proof dossier ([docs/security-assurance.md](docs/security-assurance.md)); `1.4.0` adds modern frontend lockfiles (`pnpm-lock.yaml` v6/v9, `yarn.lock` v1/Berry, ADR 0058), Java/Maven (`pom.xml`, `gradle.lockfile`) and PHP/Composer (`composer.lock`, ADR 0059), and native offline AI agent integration (`deprisk mcp` read-only stdio server + [skills/deprisk/SKILL.md](skills/deprisk/SKILL.md) + [docs/ai-agents.md](docs/ai-agents.md), ADR 0060).)*
+*(Update this table as features land; it is the source of truth for what works today. ✅ means the feature does what its documentation says; it does not mean the numbers it produces have been validated. Where they have not been, the row is 🧪, and no accuracy figure appears anywhere in this README until a benchmark on real data has produced one. Shipped in `0.1.0-alpha.1`: the rows that were ✅ then; `0.2.0-alpha.1` added reachability, uncertainty, `explain`, `vex`, `symbols` and `bench`; `0.2.0-alpha.2` completed v0.2 with lockfiles/SBOMs, CVSS v4.0, encrypted audit keys, 7 bundled platforms with run-time SHA-256 verification, `deprisk.toml`, local store + `--only-new` + `--max-data-age`, path consistency, and `symbols mine`; `0.3.0-alpha.1` completed v0.3 with offline candidate catalogs, integer-minute effort budgets, `plan.v1`, greedy + exact MILP/CVaR + external optimizer protocol, independent P1–P5 verification, `plan`, and `apply --dry-run`; `0.4.0-alpha.1` completed v0.4 with `kernel-input.v1`, the GNATprove-verified Ada/SPARK kernel (P1–P6), and `deprisk verify`; `0.5.0-alpha.1` completed v0.5 with DSSE-signed offline data bundles (`deprisk bundle create|verify|import`) and the official GitHub Action wrapper (`action.yml`); `1.0.0` freezes all 21 `v1` schemas, exit codes `0..5`, calibrated risk-quantile gates, verified `apply --write` with rollback, real-world validation kit ([docs/real-world-validation.md](docs/real-world-validation.md)), and stability guarantees ([docs/stability.md](docs/stability.md)); `1.1.0` adds automated GitHub Releases with `SHA256SUMS` and zero-telemetry metrics (ADR 0050), standalone self-contained binaries for Linux/macOS/Windows (ADR 0051), official non-root GHCR Docker image (ADR 0052), and recorded validation results ([docs/validation-results/README.md](docs/validation-results/README.md)); `1.2.0` adds Python/PyPI (`uv.lock`, `poetry.lock`, pinned `requirements.txt`, PEP 440/503, ADR 0053), Rust/Cargo (`Cargo.lock`, OSV `crates.io`) and Go (`go.mod`, OSV `Go`, ADR 0054), `pkg:pypi`/`pkg:cargo`/`pkg:golang` SBOM & OpenVEX, and the reproducible benchmark & paper evaluation kit ([benchmarks/README.md](benchmarks/README.md), [paper/README.md](paper/README.md)); `1.3.0` completes the deep security self-audit with static API/subprocess/zero-NuGet bans + Linux `unshare -n` offline CI proof (ADR 0055), secret zero-leakage canary & malicious-repo red-team suites (ADR 0056), Rust `#![forbid(unsafe_code)]` + `cargo audit` + Rust/SPARK adversarial fuzzing + CycloneDX 1.5 Self-SBOM (ADR 0057), and the threat-to-proof dossier ([docs/security-assurance.md](docs/security-assurance.md)); `1.4.0` adds modern frontend lockfiles (`pnpm-lock.yaml` v6/v9, `yarn.lock` v1/Berry, ADR 0058), Java/Maven (`pom.xml`, `gradle.lockfile`) and PHP/Composer (`composer.lock`, ADR 0059), and native offline AI agent integration (`deprisk mcp` read-only stdio server + [skills/deprisk/SKILL.md](skills/deprisk/SKILL.md) + [docs/ai-agents.md](docs/ai-agents.md), ADR 0060); `1.5.0` adds Python & Java static reachability (`tree-sitter-python`, `tree-sitter-java`, ADR 0061), a 32-CVE curated 4-language symbol pack and reproducible benchmark corpus (`data/symbols/curated/`, `benchmarks/results/`, ADR 0062), self-contained offline HTML & GitHub PR Markdown reports (`--format html|md`, `action.yml` `step-summary: true`, ADR 0063), and an offline SPDX license policy gate (`deprisk license`, `license-denied`/`license-unknown`, `deprisk_license` MCP tool, ADR 0064).)*
 
 ## Roadmap
 
