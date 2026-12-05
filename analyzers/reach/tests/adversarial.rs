@@ -150,3 +150,69 @@ fn hostile_java_sources_never_panic_and_never_claim_unreachable() {
     let label = doc["results"][0]["label"].as_str().unwrap();
     assert_ne!(label, "unreachable", "broken/unreadable Java files must never yield 'unreachable'");
 }
+
+#[test]
+fn hostile_rust_sources_never_panic_and_never_claim_unreachable() {
+    let nested = format!("fn main() {{ {} }}", "{".repeat(120) + &"}".repeat(120));
+    let truncated = b"use regex::Regex; fn main() { let x = (((";
+    let binary = b"\x00\x01\x02\xff\xfefn broken() { \x00";
+
+    let proj = TempDir::new(&[("src/nested.rs", nested.as_bytes()), ("src/truncated.rs", truncated), ("src/binary.rs", binary)]);
+    let req = json!({
+        "schemaVersion": 1,
+        "language": "rust",
+        "root": proj.dir.to_string_lossy(),
+        "entrypoints": { "mode": "auto" },
+        "targets": [{ "key": "t1", "symbols": ["regex::Regex::new"], "complete": true }]
+    });
+
+    let (code, stdout, stderr) = invoke(req.to_string().as_bytes());
+    assert_eq!(code, 0, "stderr: {}", String::from_utf8_lossy(&stderr));
+    let doc: Value = serde_json::from_slice(&stdout).unwrap();
+    let label = doc["results"][0]["label"].as_str().unwrap();
+    assert_ne!(label, "unreachable", "broken/unreadable Rust files must never yield 'unreachable'");
+}
+
+#[test]
+fn hostile_go_sources_never_panic_and_never_claim_unreachable() {
+    let nested = format!("package main\nfunc main() {{ _ = {} }}\n", "(".repeat(120) + "1" + &")".repeat(120));
+    let truncated = b"package main\nimport \"golang.org/x/net/html\"\nfunc main() { _ = (((";
+    let binary = b"\x00\x01\x02\xff\xfepackage broken\nfunc (\x00";
+
+    let proj = TempDir::new(&[("nested.go", nested.as_bytes()), ("truncated.go", truncated), ("binary.go", binary)]);
+    let req = json!({
+        "schemaVersion": 1,
+        "language": "go",
+        "root": proj.dir.to_string_lossy(),
+        "entrypoints": { "mode": "auto" },
+        "targets": [{ "key": "t1", "symbols": ["golang.org/x/net/html.Parse"], "complete": true }]
+    });
+
+    let (code, stdout, stderr) = invoke(req.to_string().as_bytes());
+    assert_eq!(code, 0, "stderr: {}", String::from_utf8_lossy(&stderr));
+    let doc: Value = serde_json::from_slice(&stdout).unwrap();
+    let label = doc["results"][0]["label"].as_str().unwrap();
+    assert_ne!(label, "unreachable", "broken/unreadable Go files must never yield 'unreachable'");
+}
+
+#[test]
+fn hostile_php_sources_never_panic_and_never_claim_unreachable() {
+    let nested = format!("<?php\n$x = {};\n", "(".repeat(120) + "1" + &")".repeat(120));
+    let truncated = b"<?php\nnamespace Bad;\nclass X { public function handle() { $a = (((";
+    let binary = b"<?php\n\x00\x01\x02\xff\xfefunction broken(\x00";
+
+    let proj = TempDir::new(&[("nested.php", nested.as_bytes()), ("truncated.php", truncated), ("binary.php", binary)]);
+    let req = json!({
+        "schemaVersion": 1,
+        "language": "php",
+        "root": proj.dir.to_string_lossy(),
+        "entrypoints": { "mode": "auto" },
+        "targets": [{ "key": "t1", "symbols": ["GuzzleHttp\\Client::request"], "complete": true }]
+    });
+
+    let (code, stdout, stderr) = invoke(req.to_string().as_bytes());
+    assert_eq!(code, 0, "stderr: {}", String::from_utf8_lossy(&stderr));
+    let doc: Value = serde_json::from_slice(&stdout).unwrap();
+    let label = doc["results"][0]["label"].as_str().unwrap();
+    assert_ne!(label, "unreachable", "broken/unreadable PHP files must never yield 'unreachable'");
+}
