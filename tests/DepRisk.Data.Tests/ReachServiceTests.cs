@@ -369,7 +369,7 @@ public sealed class ReachServiceTests : IDisposable
         Assert.Equal(1, fake.Calls);
         using JsonDocument request = JsonDocument.Parse(fake.LastRequest!);
         Assert.Equal("javascript", request.RootElement.GetProperty("language").GetString());
-        Assert.Equal(["ms::Clock.*", "ms::parse"], request.RootElement.GetProperty("targets")[0].GetProperty("symbols").EnumerateArray().Select(e => e.GetString()).ToArray());
+        Assert.Equal(["ms::Clock.*", "ms::parse"], request.RootElement.GetProperty("targets")[0].GetProperty("symbols").EnumerateArray().Select(e => e.GetString()!).ToArray());
         ReachVerdict verdict = Assert.Single(outcome.Result.Findings).Reachability;
         Assert.Equal(ReachLabels.Reachable, verdict.Label);
         Assert.Equal("ms::parse", verdict.Symbol);

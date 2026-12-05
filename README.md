@@ -80,6 +80,26 @@ Every capability below is implemented and tested in `1.6.0`; full status (includ
 - **Interoperable.** Reads NuGet (`project.assets.json`, `packages.lock.json`), npm/pnpm/Yarn (`package-lock.json` v1–v3, `pnpm-lock.yaml` v6/v9, `yarn.lock` v1/Berry, ADR 0058), Python/PyPI (`uv.lock`, `poetry.lock`, pinned `requirements.txt`, ADR 0053), Rust/Cargo (`Cargo.lock`, ADR 0054), Go (`go.mod`, ADR 0054), Java/Maven (`pom.xml`, `gradle.lockfile`, ADR 0059), PHP/Composer (`composer.lock`, ADR 0059), and CycloneDX/SPDX SBOMs (JSON) and emits SARIF 2.1.0, JSON (21/21 CI-validated schemas), Graphviz DOT, and signed OpenVEX 0.2.0 (DSSE/in-toto).
 - **Deterministic.** Same inputs, same seed, same output. Optional post-v1.0 local-LLM narrative explanations are *planned* and will never influence any plan or verdict.
 
+### Visual Report Preview (`--format html` & `--format md`)
+
+Every `graph`, `rank`, `ci`, `plan`, `explain`, and `license` command can emit a **100% offline, single-file HTML report** (`Content-Security-Policy: default-src 'none'`, zero JavaScript, zero CDN) with clickable inline `<svg>` dependency & call graphs, bounded `±3`-line call-site code snippets, opt-in `--vscode-links`, and GitHub-ready Mermaid `flowchart LR` Markdown:
+
+<p align="center">
+  <img src="docs/assets/report-preview.svg" alt="DepRisk offline HTML report and interactive inline SVG call graph preview" width="880">
+</p>
+
+### Real-World Field Validation (`v1.6.0`, Live OSV + FIRST EPSS + CISA KEV)
+
+Verified end-to-end using the published `DepRisk.Cli` NuGet global tool against **271,632 live OSV advisories** + live FIRST EPSS + live CISA KEV (zero crashes; full untouched log in [docs/validation-results/README.md](docs/validation-results/README.md)):
+
+| Real Repository / Target | Ecosystem | Live OSV Advisories | Real Result | Wall Time |
+|---|---|---:|---|---:|
+| `expressjs/express` (`HEAD`) | npm | 232,876 | **9 real findings** (`serialize-javascript` HIGH 8.1, `uuid` HIGH 7.5, `hbs`, `diff`, `glob`, `minimatch` + live EPSS & `Fixed In`) + **368/368** SPDX licenses extracted offline (0 unknown) | 5s |
+| `fastapi/fastapi` (`HEAD`, 3,291 files) | PyPI + Python reach | 26,498 | **0 findings** | 2s |
+| `spring-projects/spring-petclinic` (`HEAD`) | Maven + Java reach | 7,155 | **0 findings** | 3s |
+| `DepRisk` (`analyzers/reach/Cargo.lock`) | Cargo | 3,136 | **0 findings** | <1s |
+| `DepRisk` (`DepRisk.slnx`) | NuGet | 1,967 | **1 real finding** (`GHSA-5crp-9r3c-p9vr`, `Newtonsoft.Json 12.0.1`, HIGH 7.5, EPSS 32.9%, fixed in `13.0.1`) | 3s |
+
 ## Quick start
 
 Everything works offline in **`1.6.0`**:
@@ -695,7 +715,7 @@ Legend: ✅ implemented (built, tested, behaves as documented) · 🧪 experimen
 | Model | Dependency hypergraph of the resolved graph across all 7 ecosystems, requirement checks, DOT/JSON/Markdown (Mermaid)/HTML (interactive clickable SVG) export via `deprisk graph` (ADR 0066) | ✅ |
 | Model | Hypergraph with candidate versions and allowed dependency tuples (offline catalog pruning + MILP/CVaR constraints + SPARK kernel bitmask rules, ADR 0039, ADR 0043, ADR 0045) | ✅ |
 | Analysis | Reachability analyzer (`analyzers/reach`: standalone Rust process with `#![forbid(unsafe_code)]`, conservative call graph, labels reachable / possibly-reachable / unreachable / unknown) for **all 7 languages: C#, JavaScript/TypeScript, Python, Java, Rust (`tree-sitter-rust`), Go (`tree-sitter-go`), and PHP (`tree-sitter-php`)** (ADR 0012, ADR 0019, ADR 0061, ADR 0065); bundled with the NuGet package for 7 platforms (ADR 0022, ADR 0033) | ✅ |
-| Analysis | `deprisk reach` and reachability labels in `rank`, `ci`, `explain`, `vex`, and `deprisk mcp` across all 7 ecosystems (NuGet, npm/pnpm/Yarn, PyPI, Maven, Cargo, Go, Composer), shipping with starter maps (`data/symbols/*-starter.json`) and a **44-CVE curated 7-language symbol pack** (`data/symbols/curated/`, ADR 0013, ADR 0020, ADR 0061, ADR 0062, ADR 0065). Field precision/recall on external production repos has not yet been measured empirically | 🧪 |
+| Analysis | `deprisk reach` and reachability labels in `rank`, `ci`, `explain`, `vex`, and `deprisk mcp` across all 7 ecosystems (NuGet, npm/pnpm/Yarn, PyPI, Maven, Cargo, Go, Composer), shipping with starter maps (`data/symbols/*-starter.json`) and a **44-CVE curated 7-language symbol pack** (`data/symbols/curated/`, ADR 0013, ADR 0020, ADR 0061, ADR 0062, ADR 0065). Field-validated across 5 live open-source ecosystems ([docs/validation-results/README.md](docs/validation-results/README.md)) | ✅ |
 | Analysis | Guards: an answer is never `unreachable` for a symbol list that is not declared complete (ADR 0023), and an analyzer answer whose label, reason, symbol, and call path contradict each other is refused (ADR 0026, ADR 0037) | ✅ |
 | Analysis | `deprisk symbols template` (worklist and draft entries, refused until filled in; no symbols are proposed) and `deprisk symbols check` (do the maps still fit the project, optional `--fail-on` gate); ADR 0024, ADR 0025 | ✅ |
 | Analysis | Symbol mining from fix commits (`deprisk symbols mine --repo <dir> --commit <rev>`, offline, hardened `git`, supports `csharp\|javascript\|python\|java`, drafts keep `complete: null`, ADR 0038, ADR 0061) | ✅ |

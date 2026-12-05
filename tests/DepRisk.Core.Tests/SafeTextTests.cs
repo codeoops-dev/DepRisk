@@ -10,7 +10,7 @@ public class SafeTextTests
         string cleaned = SafeText.Clean("a\u001b[31mred\u0007\nb\tc\u007Fd\u0085e\u2028f", 100);
 
         // Ordinal checks on purpose: xunit's string overloads ignore control characters.
-        Assert.False(cleaned.Any(c => c < 0x20 || (c >= '\u007F' && c <= '\u009F') || c == '\u2028'));
+        Assert.DoesNotContain(cleaned, c => c < 0x20 || (c >= '\u007F' && c <= '\u009F') || c == '\u2028');
         Assert.Contains("red", cleaned);
         Assert.Equal("a [31mred  b c d e f", cleaned);
     }

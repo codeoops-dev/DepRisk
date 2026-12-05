@@ -41,7 +41,7 @@ public sealed class CandidateCatalogLoaderTests : IDisposable
         CandidateCatalog built = NuGetCacheCatalogBuilder.Build(Path.Combine(_root, "cache"));
 
         Assert.Equal("nuget", built.Ecosystem);
-        Assert.Equal(1, built.Packages.Count);
+        Assert.Single(built.Packages);
         Assert.Equal("Newtonsoft.Json", built.Packages[0].Id);
         Assert.Equal("13.0.1", built.Packages[0].Versions[0].Version);
         Assert.Equal("MIT", built.Packages[0].Versions[0].License);

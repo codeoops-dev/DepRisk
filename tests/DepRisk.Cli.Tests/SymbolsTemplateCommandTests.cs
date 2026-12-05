@@ -133,7 +133,7 @@ public sealed class SymbolsTemplateCommandTests : IDisposable
         Assert.Equal((int)ExitCode.Success, code);
         Assert.StartsWith("Wrote a draft with 4 entries", output);
         Assert.True(File.Exists(file));
-        Assert.False(output.Contains("schemaVersion"));
+        Assert.DoesNotContain("schemaVersion", output, StringComparison.Ordinal);
     }
 
     [Fact]
@@ -177,7 +177,7 @@ public sealed class SymbolsTemplateCommandTests : IDisposable
         Assert.Contains("covered (incomplete) DEPRISK-NPM-0004", output);
         Assert.Contains("Nothing to write", output);
         Assert.False(File.Exists(file));
-        Assert.False(output.Contains("symbols [], complete null"));
+        Assert.DoesNotContain("symbols [], complete null", output, StringComparison.Ordinal);
     }
 
     [Fact]
@@ -266,7 +266,7 @@ public sealed class SymbolsTemplateCommandTests : IDisposable
         Assert.Contains("no entry can be drafted for it", output);
 
         (_, string json, _) = Run(Template("--format", "json"));
-        Assert.False(json.Contains("BAD ID 1"));
+        Assert.DoesNotContain("BAD ID 1", json, StringComparison.Ordinal);
     }
 
     [Fact]

@@ -240,7 +240,7 @@ public class SarifWriterTests
         Assert.False(sarif.Contains('\u0007'));
         using JsonDocument document = JsonDocument.Parse(sarif);
         string message = document.RootElement.GetProperty("runs")[0].GetProperty("results")[0].GetProperty("message").GetProperty("text").GetString()!;
-        Assert.False(message.Any(char.IsControl));
+        Assert.DoesNotContain(message, char.IsControl);
         Assert.Contains("HACKED", message);
     }
 

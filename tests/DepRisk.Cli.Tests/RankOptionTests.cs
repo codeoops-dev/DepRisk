@@ -82,7 +82,7 @@ public sealed class RankOptionTests : IDisposable
 
         Assert.Equal((int)ExitCode.InvalidInput, code);
         Assert.Contains("--fail-on:", error);
-        Assert.False(error.Contains("only apply with --model risk"));
+        Assert.DoesNotContain("only apply with --model risk", error, StringComparison.Ordinal);
     }
 
     [Fact]
