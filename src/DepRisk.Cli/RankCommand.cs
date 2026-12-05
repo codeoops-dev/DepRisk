@@ -42,6 +42,7 @@ internal static class RankCommand
         List<string> cliLicenseDeny = [];
         string format = "table";
         string? outFile = null;
+        bool vsCodeLinks = false;
         bool pathSet = false;
         AnalysisArgs analysis = new();
 
@@ -61,6 +62,10 @@ internal static class RankCommand
             else if (OptionValue.TryValue(args, ref i, arg, "--out", "-o", out value))
             {
                 outFile = value;
+            }
+            else if (arg == "--vscode-links")
+            {
+                vsCodeLinks = true;
             }
             else if (ci && OptionValue.TryValue(args, ref i, arg, "--fail-on", null, out value))
             {
@@ -216,13 +221,17 @@ internal static class RankCommand
         int inBaselineCount = outcome.Result.Findings.Count - gateCandidates.Count;
         IReadOnlyList<RankedFinding> tripped = policy is null ? [] : policy.Evaluate(gateCandidates);
 
+        string? resolvedSourceRoot = pipelineOptions.Reach?.SourceRoot is { } sr
+            ? Path.GetFullPath(sr, context.WorkingDirectory)
+            : (Directory.Exists(pipelineOptions.ScanPath) ? pipelineOptions.ScanPath : Path.GetDirectoryName(pipelineOptions.ScanPath));
+
         string json = RankingResultJson.Serialize(outcome.Result);
         string text = format switch
         {
             "json" => json,
             "sarif" => SarifWriter.Serialize(outcome.Result),
             "md" => OfflineReportRenderer.RenderRankMarkdown(outcome, commandName, policy?.Text, policy is null ? null : tripped, pipeline.Reach?.Result),
-            "html" => OfflineReportRenderer.RenderRankHtml(outcome, commandName, policy?.Text, policy is null ? null : tripped, pipeline.Reach?.Result),
+            "html" => OfflineReportRenderer.RenderRankHtml(outcome, commandName, policy?.Text, policy is null ? null : tripped, pipeline.Reach?.Result, resolvedSourceRoot, vsCodeLinks),
             _ => RenderTable(outcome),
         };
 

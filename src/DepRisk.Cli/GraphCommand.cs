@@ -15,7 +15,7 @@ namespace DepRisk.Cli;
 /// </summary>
 internal static class GraphCommand
 {
-    private static readonly string[] SupportedFormats = ["table", "json", "dot"];
+    private static readonly string[] SupportedFormats = ["table", "json", "dot", "md", "html"];
 
     public static ExitCode Run(string[] args, TextWriter output, CliContext context)
     {
@@ -88,6 +88,8 @@ internal static class GraphCommand
         {
             "json" => json,
             "dot" => DotExporter.Export(outcome.Result),
+            "md" => OfflineReportRenderer.RenderGraphMarkdown(outcome.Result),
+            "html" => OfflineReportRenderer.RenderGraphHtml(outcome.Result),
             _ => RenderTable(outcome.Result),
         };
 

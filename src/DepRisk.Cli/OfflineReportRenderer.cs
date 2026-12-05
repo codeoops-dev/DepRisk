@@ -2,6 +2,7 @@ using System.Globalization;
 using System.Text;
 using DepRisk.Core;
 using DepRisk.Core.Cvss;
+using DepRisk.Core.Hypergraph;
 using DepRisk.Core.Model;
 using DepRisk.Core.Planning;
 using DepRisk.Core.Policy;
@@ -54,6 +55,14 @@ code { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; fo
 details { margin-top: 4px; }
 summary { cursor: pointer; color: var(--accent); font-size: 0.85rem; }
 .path { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 0.82rem; margin: 6px 0 0; padding: 8px; background: var(--card); border: 1px solid var(--border); border-radius: 6px; overflow-x: auto; }
+.graph-wrap { margin: 12px 0 20px; padding: 10px; background: var(--card); border: 1px solid var(--border); border-radius: 8px; overflow-x: auto; }
+.dep-svg a:hover rect { stroke-width: 2.5; filter: brightness(0.97); }
+tr:target { background: rgba(9, 105, 218, 0.12); outline: 2px solid var(--accent); }
+.snippet { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 0.8rem; margin: 6px 0 0; padding: 8px; background: var(--card); border: 1px solid var(--border); border-radius: 6px; overflow-x: auto; white-space: pre; }
+.snippet .ln { display: inline-block; width: 3.2em; color: var(--muted); user-select: none; }
+.snippet .hl { display: block; background: rgba(207, 34, 46, 0.14); border-left: 3px solid var(--red); padding-left: 4px; margin-left: -4px; }
+.vsc { display: inline-block; margin-top: 6px; font-size: 0.8rem; color: var(--accent); text-decoration: none; }
+.vsc:hover { text-decoration: underline; }
 footer { margin-top: 28px; padding-top: 12px; border-top: 1px solid var(--border); color: var(--muted); font-size: 0.82rem; }
 </style>
 </head>
@@ -130,6 +139,8 @@ footer { margin-top: 28px; padding-top: 12px; border-top: 1px solid var(--border
 
         if (withPaths.Count > 0)
         {
+            sb.Append("\n### Reachability Call Graph\n\n");
+            sb.Append(OfflineGraphVisualizer.RenderReachCallGraphMermaid(withPaths));
             sb.Append("\n### Reachability Call Paths\n\n");
 
             foreach ((RankedFinding f, IReadOnlyList<ReachPathEdge> path) in withPaths.Take(20))
@@ -146,10 +157,16 @@ footer { margin-top: 28px; padding-top: 12px; border-top: 1px solid var(--border
         string commandName,
         string? policyText = null,
         IReadOnlyList<RankedFinding>? tripped = null,
-        ReachabilityResult? reachResult = null)
+        ReachabilityResult? reachResult = null,
+        string? sourceRoot = null,
+        bool vsCodeLinks = false)
     {
         RankingResult r = outcome.Result;
         Dictionary<(string, string), IReadOnlyList<ReachPathEdge>> pathsByKey = BuildPathMap(reachResult);
+        List<(RankedFinding Finding, IReadOnlyList<ReachPathEdge> Path)> withPaths = r.Findings
+            .Select(f => (Finding: f, Path: pathsByKey.GetValueOrDefault((f.Id, f.Package.Id)) ?? []))
+            .Where(x => x.Path.Count > 0)
+            .ToList();
         string title = $"DepRisk {commandName} report — {Ecosystem.FromId(r.Ecosystem).DisplayName}";
         string sub = $"Ecosystem: {Ecosystem.FromId(r.Ecosystem).DisplayName} · Method: {r.Method} · Advisories: {r.Advisories.Source} ({r.Advisories.Count})";
         StringBuilder sb = new();
@@ -183,6 +200,12 @@ footer { margin-top: 28px; padding-top: 12px; border-top: 1px solid var(--border
             sb.Append($"<p><strong>Policy Gate:</strong> <code>{H(policyText, 160)}</code> — <span class=\"badge {cls}\">{H(status, 40)}</span></p>\n");
         }
 
+        if (withPaths.Count > 0)
+        {
+            sb.Append("<h2>Reachability Call Graph</h2>\n<p class=\"meta\">Click any node to jump to the finding below.</p>\n");
+            sb.Append(OfflineGraphVisualizer.RenderReachCallGraphSvg(withPaths));
+        }
+
         if (r.Findings.Count == 0)
         {
             sb.Append("<p>No matching advisories found.</p>\n");
@@ -201,10 +224,10 @@ footer { margin-top: 28px; padding-top: 12px; border-top: 1px solid var(--border
                 IReadOnlyList<ReachPathEdge> callPath = pathsByKey.GetValueOrDefault((f.Id, f.Package.Id)) ?? [];
                 string reachCell = f.Reachability is null
                     ? "<span class=\"badge b-gray\">n/a</span>"
-                    : $"<span class=\"badge {ReachClass(f.Reachability.Label)}\">{H(f.Reachability.Label, 24)}</span>" + RenderHtmlPathDetails(callPath);
+                    : $"<span class=\"badge {ReachClass(f.Reachability.Label)}\">{H(f.Reachability.Label, 24)}</span>" + RenderHtmlPathDetails(callPath, sourceRoot, vsCodeLinks);
                 string fixedCell = f.FixedVersions.Count == 0 ? "-" : $"<code>{H(string.Join(", ", f.FixedVersions.Take(3)), 80)}</code>";
 
-                sb.Append("<tr>");
+                sb.Append($"<tr id=\"finding-{f.Rank}\">");
                 sb.Append($"<td>{f.Rank}</td>");
                 sb.Append($"<td><code>{H(f.Id, 60)}</code>{(f.Summary is null ? string.Empty : $"<br><span class=\"meta\">{H(f.Summary, 160)}</span>")}</td>");
                 sb.Append($"<td><code>{H(f.Package.Id, 80)}</code><br><span class=\"meta\">{H(f.Package.Version, 40)}</span></td>");
@@ -435,15 +458,157 @@ footer { margin-top: 28px; padding-top: 12px; border-top: 1px solid var(--border
         return map;
     }
 
-    private static string RenderHtmlPathDetails(IReadOnlyList<ReachPathEdge> path)
+    // ---- GRAPH -------------------------------------------------------------------------------------------------------------------
+
+    public static string RenderGraphMarkdown(HypergraphResult result)
+    {
+        StringBuilder sb = new();
+        sb.Append("## DepRisk Dependency Hypergraph\n\n");
+        int totalNodes = result.Projects.Sum(p => p.Targets.Sum(t => t.Stats.Nodes));
+        int totalEdges = result.Projects.Sum(p => p.Targets.Sum(t => t.Stats.Hyperedges));
+        int totalViolated = result.Projects.Sum(p => p.Targets.Sum(t => t.Stats.Violated));
+        sb.Append($"- **Ecosystem:** `{Md(result.Ecosystem, 40)}` | **Projects:** `{result.Projects.Count}` | **Nodes:** `{totalNodes}` | **Hyperedges:** `{totalEdges}` | **Violated:** `{totalViolated}`\n\n");
+        sb.Append("### Visual Graph\n\n");
+        sb.Append(OfflineGraphVisualizer.RenderHypergraphMermaid(result));
+        sb.Append('\n');
+
+        foreach (ProjectHypergraph project in result.Projects)
+        {
+            foreach (TargetHypergraph target in project.Targets)
+            {
+                if (target.Hyperedges.Count == 0)
+                {
+                    continue;
+                }
+
+                sb.Append($"### `{Md(project.Name, 80)}` (`{Md(target.Name, 60)}`)\n\n");
+                sb.Append("| Owner | Requires | Range | Resolved | Satisfied |\n");
+                sb.Append("|---|---|---|---|---|\n");
+                foreach (Hyperedge edge in target.Hyperedges.Take(40))
+                {
+                    foreach (Requirement req in edge.Requires.Take(20))
+                    {
+                        string sat = req.Satisfied == true ? "ok" : req.Satisfied == false ? "VIOLATED" : "undecided";
+                        sb.Append($"| `{Md(edge.Owner, 80)}` | `{Md(req.Package, 80)}` | `{Md(req.Range ?? "-", 40)}` | `{Md(req.Resolved ?? "-", 40)}` | `{sat}` |\n");
+                    }
+                }
+
+                sb.Append('\n');
+            }
+        }
+
+        return sb.ToString();
+    }
+
+    public static string RenderGraphHtml(HypergraphResult result)
+    {
+        int totalNodes = result.Projects.Sum(p => p.Targets.Sum(t => t.Stats.Nodes));
+        int totalDirect = result.Projects.Sum(p => p.Targets.Sum(t => t.Stats.DirectNodes));
+        int totalEdges = result.Projects.Sum(p => p.Targets.Sum(t => t.Stats.Hyperedges));
+        int totalViolated = result.Projects.Sum(p => p.Targets.Sum(t => t.Stats.Violated));
+
+        Dictionary<string, int> anchors = new(StringComparer.Ordinal);
+        int seq = 1;
+        foreach (ProjectHypergraph project in result.Projects)
+        {
+            foreach (TargetHypergraph target in project.Targets)
+            {
+                foreach (Hyperedge edge in target.Hyperedges)
+                {
+                    anchors.TryAdd(edge.Owner, seq++);
+                    foreach (Requirement req in edge.Requires)
+                    {
+                        anchors.TryAdd(req.Package, seq++);
+                    }
+                }
+            }
+        }
+
+        string title = $"DepRisk Dependency Graph — {result.Ecosystem}";
+        string sub = $"Ecosystem: {result.Ecosystem} · Projects: {result.Projects.Count} · Nodes: {totalNodes} · Hyperedges: {totalEdges}";
+        StringBuilder sb = new();
+        sb.Append(BuildHead(title, "DepRisk Dependency Hypergraph", sub));
+
+        sb.Append("<section class=\"cards\">");
+        AppendCard(sb, "Projects", result.Projects.Count.ToString(CultureInfo.InvariantCulture));
+        AppendCard(sb, "Nodes", totalNodes.ToString(CultureInfo.InvariantCulture));
+        AppendCard(sb, "Direct", totalDirect.ToString(CultureInfo.InvariantCulture));
+        AppendCard(sb, "Hyperedges", totalEdges.ToString(CultureInfo.InvariantCulture));
+        AppendCard(sb, "Violated", totalViolated.ToString(CultureInfo.InvariantCulture));
+        sb.Append("</section>\n");
+
+        sb.Append("<h2>Visual Dependency Graph</h2>\n<p class=\"meta\">Click any node to jump to its constraint row below.</p>\n");
+        sb.Append(OfflineGraphVisualizer.RenderHypergraphSvg(result, anchors));
+
+        sb.Append("<h2>Requirements &amp; Constraints</h2>\n<table><thead><tr><th>Owner</th><th>Requires</th><th>Range</th><th>Resolved</th><th>Status</th></tr></thead><tbody>\n");
+        HashSet<int> emittedAnchors = [];
+        foreach (ProjectHypergraph project in result.Projects)
+        {
+            foreach (TargetHypergraph target in project.Targets)
+            {
+                foreach (Hyperedge edge in target.Hyperedges)
+                {
+                    foreach (Requirement req in edge.Requires)
+                    {
+                        string rowIdAttr = string.Empty;
+                        if (anchors.TryGetValue(req.Package, out int pkgAnchor) && emittedAnchors.Add(pkgAnchor))
+                        {
+                            rowIdAttr = $" id=\"node-{pkgAnchor}\"";
+                        }
+                        else if (anchors.TryGetValue(edge.Owner, out int ownerAnchor) && emittedAnchors.Add(ownerAnchor))
+                        {
+                            rowIdAttr = $" id=\"node-{ownerAnchor}\"";
+                        }
+
+                        string badge = req.Satisfied == true
+                            ? "<span class=\"badge b-pass\">ok</span>"
+                            : req.Satisfied == false
+                                ? "<span class=\"badge b-fail\">violated</span>"
+                                : "<span class=\"badge b-unk\">undecided</span>";
+
+                        sb.Append($"<tr{rowIdAttr}><td><code>{H(edge.Owner, 100)}</code></td><td><code>{H(req.Package, 100)}</code></td><td><code>{H(req.Range ?? "-", 60)}</code></td><td><code>{H(req.Resolved ?? "-", 40)}</code></td><td>{badge}</td></tr>\n");
+                    }
+                }
+            }
+        }
+
+        sb.Append("</tbody></table>\n");
+        sb.Append(HtmlFoot);
+        return sb.ToString();
+    }
+
+    private static string RenderHtmlPathDetails(IReadOnlyList<ReachPathEdge> path, string? sourceRoot, bool vsCodeLinks)
     {
         if (path.Count == 0)
         {
             return string.Empty;
         }
 
+        StringBuilder sb = new();
         string formatted = FormatPath(path);
-        return $"<details><summary>call path ({path.Count} hop{(path.Count == 1 ? string.Empty : "s")})</summary><div class=\"path\">{H(formatted, 600)}</div></details>";
+        sb.Append($"<details><summary>call path ({path.Count} hop{(path.Count == 1 ? string.Empty : "s")})</summary>");
+        sb.Append($"<div class=\"path\">{H(formatted, 600)}</div>");
+
+        ReachPathEdge last = path[^1];
+        OfflineSourceSnippetReader.SourceSnippet? snippet = OfflineSourceSnippetReader.TryRead(sourceRoot, last.File, last.Line, vsCodeLinks);
+        if (snippet is not null)
+        {
+            sb.Append("<div class=\"snippet\">");
+            foreach (OfflineSourceSnippetReader.SnippetLine sl in snippet.Lines)
+            {
+                string lineHtml = $"<span class=\"ln\">{sl.Number}</span>{H(sl.Text, 240)}";
+                sb.Append(sl.IsTarget ? $"<span class=\"hl\">{lineHtml}</span>" : $"{lineHtml}\n");
+            }
+
+            sb.Append("</div>");
+            if (snippet.VsCodeUri is not null)
+            {
+                sb.Append($"<a class=\"vsc\" href=\"{H(snippet.VsCodeUri, 600)}\">Open {H(snippet.RelativePath, 120)}:{snippet.Line} in VS Code</a>");
+            }
+        }
+
+        sb.Append("</details>");
+        return sb.ToString();
     }
 
     private static string FormatPath(IReadOnlyList<ReachPathEdge> path)
