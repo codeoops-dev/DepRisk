@@ -61,6 +61,17 @@ internal static class CliApp
         }
 
         string command = args[0];
+        string[] rest = args[1..];
+
+        if (command == "help" && rest.Length == 1 && CommandHelp.TryPrint(rest[0], output))
+        {
+            return ExitCode.Success;
+        }
+
+        if (command is not ("-h" or "--help" or "help") && CommandHelp.HasHelpFlag(rest) && CommandHelp.TryPrint(command, output))
+        {
+            return ExitCode.Success;
+        }
 
         switch (command)
         {
@@ -156,11 +167,11 @@ internal static class CliApp
         output.WriteLine("                  --format table|json   output format (default: table)");
         output.WriteLine("                  --out <file>          write the result to a file");
         output.WriteLine("  graph [path]  Dependency hypergraph of the resolved graph; checks every requirement across all 7 ecosystems");
-        output.WriteLine("                  --format table|json|dot  --out <file>  --ecosystem auto|nuget|npm|pypi|cargo|go|maven|composer");
+        output.WriteLine("                  --format table|json|dot|md|html  --out <file>  --ecosystem auto|nuget|npm|pypi|cargo|go|maven|composer");
         output.WriteLine("  match [path]  Match dependencies against local OSV advisories (offline)");
         output.WriteLine("                  --advisories <dir|.zip|.json>   advisory data (required)");
         output.WriteLine("                  --format table|json  --out <file>  --strict  --ecosystem auto|nuget|npm|pypi|cargo|go|maven|composer");
-        output.WriteLine("  reach [path]  Can the vulnerable code be reached from your application? (C#, JavaScript/TypeScript, Python, and Java; needs symbol maps and the analyzer)");
+        output.WriteLine("  reach [path]  Can the vulnerable code be reached from your application? (C#, JS/TS, Python, Java, Rust, Go, and PHP; needs symbol maps and the analyzer)");
         output.WriteLine("                  --advisories <...>  --symbols <file|dir>  --source <dir>  --entrypoints auto|public-api|none");
         output.WriteLine("                  --entrypoint <Ns.Type.Method>  --analyzer <file>  --timeout <seconds>  --format table|json  --out <file>");
         output.WriteLine("  symbols template [path]  Draft symbol map entries for the advisory and package pairs that have none (the draft is refused until filled in)");
@@ -168,7 +179,7 @@ internal static class CliApp
         output.WriteLine("  symbols check [path]  Do the symbol maps still fit this project? Unused, incomplete, missing entries; optional gate");
         output.WriteLine("                  --advisories <...>  --symbols <file|dir>  --fail-on missing,incomplete,unused  --strict  --ecosystem auto|nuget|npm|pypi|cargo|go|maven|composer");
         output.WriteLine("  symbols mine  Draft candidate symbols from a fix commit in a local git clone (offline; draft keeps complete: null)");
-        output.WriteLine("                  --repo <dir>  --commit <sha|ref>  --advisory <id>  --package <name>  [--language csharp|javascript|python|java]  --format table|json  --out <file>  --force  --git <path>");
+        output.WriteLine("                  --repo <dir>  --commit <sha|ref>  --advisory <id>  --package <name>  [--language csharp|javascript|python|java|rust|go|php]  --format table|json  --out <file>  --force  --git <path>");
         output.WriteLine("  catalog build [path]  Build an offline catalog.v1 of candidate versions from a local NuGet package cache");
         output.WriteLine("                  --cache <dir>  --all  --out <file>");
         output.WriteLine("  catalog check <file>  Validate a catalog.v1 candidate-version file offline");
@@ -204,8 +215,9 @@ internal static class CliApp
         output.WriteLine("  mcp           Start an offline, read-only Model Context Protocol (MCP) JSON-RPC 2.0 server on stdin/stdout (ADR 0060)");
         output.WriteLine("  doctor        Check that this installation is healthy (--format table|json)");
         output.WriteLine("  version       Print the version");
-        output.WriteLine("  help          Show this help");
+        output.WriteLine("  help [cmd]    Show this help, or detailed help for one command (also: deprisk <command> --help)");
         output.WriteLine();
+        output.WriteLine("Tip: run 'deprisk <command> --help' for options and examples.");
         output.WriteLine("Configuration: analysis commands read ./deprisk.toml when present (--config <file> or --no-config; CLI options override).");
         output.WriteLine($"Documentation: {ProductInfo.RepositoryUrl}");
     }
