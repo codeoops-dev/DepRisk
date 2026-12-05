@@ -1,4 +1,4 @@
-# DepRisk Security Assurance Dossier (`v1.5.0`)
+# DepRisk Security Assurance Dossier (`v1.6.0`)
 
 This document provides **machine-verifiable, reproducible evidence** for DepRisk's security claims. Every claim below maps directly to a concrete automated test, static ban, OS kernel-level isolation proof, formal GNATprove verification condition, or CI provenance gate that runs on every push and release.
 

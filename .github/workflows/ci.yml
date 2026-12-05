@@ -459,7 +459,7 @@ jobs:
           rustup show active-toolchain
 
       - name: Cache dependencies and build output
-        uses: actions/cache@v4
+        uses: actions/cache@v5
         with:
           path: |
             ~/.cargo/registry/index
@@ -542,7 +542,7 @@ jobs:
           rustup show active-toolchain
 
       - name: Cache dependencies and build output
-        uses: actions/cache@v4
+        uses: actions/cache@v5
         with:
           path: |
             ~/.cargo/registry/index
